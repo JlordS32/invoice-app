@@ -51,3 +51,10 @@ Outside a feature, only import from its `index.ts`.
 - Delegate chunks to subagents and run them **in parallel** (single message, multiple Agent calls). Never sequentially when work is independent.
 - After each completed chunk, write a git commit (Conventional Commits style, short subject, body only when "why" is non-obvious).
 
+## Commits - Mandatory per Task
+- **Every task ends with a commit.** No batching, no "will commit later". When a task is done, stage and commit before moving on.
+- Conventional Commits style: `feat(scope): subject`, `fix(scope): subject`, `refactor(scope): subject`, `chore(scope): subject`. Subject under 70 chars, lowercase imperative.
+- Multi-line body only when the *why* is non-obvious (cite the bug, the constraint, or the decision). Skip the body for routine work.
+- Never amend a pushed commit. Never skip hooks (`--no-verify`).
+- If multiple independent tasks land in one session, each gets its own commit.
+
