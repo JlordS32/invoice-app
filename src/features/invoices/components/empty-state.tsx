@@ -1,29 +1,25 @@
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState as SharedEmptyState } from "@/components/data-table";
 
-interface EmptyStateProps {
+interface InvoiceEmptyStateProps {
   onCreate?: () => void;
 }
 
-export function EmptyState({ onCreate }: EmptyStateProps) {
+export function EmptyState({ onCreate }: InvoiceEmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-20 text-center">
-      <EmptyIllustration />
-      <div className="mt-6 font-mono text-[11px] tracking-wider text-muted-foreground">
-        NOTHING HERE YET
-      </div>
-      <h2 className="mt-2 text-2xl font-semibold tracking-tight">
-        Create your first invoice.
-      </h2>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        Send a professional invoice in under a minute - add line items, terms, and your branding,
-        then share with a single link.
-      </p>
-      <Button onClick={onCreate} className="mt-6 gap-2">
-        <Plus className="size-4" />
-        New invoice
-      </Button>
-    </div>
+    <SharedEmptyState
+      illustration={<EmptyIllustration />}
+      eyebrow="NOTHING HERE YET"
+      title="Create your first invoice."
+      body="Send a professional invoice in under a minute - add line items, terms, and your branding, then share with a single link."
+      action={
+        <Button onClick={onCreate} className="gap-2">
+          <Plus className="size-4" />
+          New invoice
+        </Button>
+      }
+    />
   );
 }
 

@@ -2,7 +2,8 @@ import { ChevronRight } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { daysUntil, fmtDate, fmtMoney, initials } from "../utils/format";
+import { fmtDate, fmtMoney, initials } from "../utils/format";
+import { buildDueLabel, isLate } from "../utils/due-label";
 import type { Invoice } from "../types/invoice";
 import { StatusPill } from "./status-pill";
 
@@ -11,56 +12,58 @@ interface InvoiceRowProps {
   onOpen?: (id: string) => void;
 }
 
-const buildDueLabel = (inv: Invoice) => {
-  if (inv.status === "paid") return "Settled";
-  const d = daysUntil(inv.paymentDue);
-  if (d < 0) return `${Math.abs(d)}d overdue`;
-  if (d === 0) return "Due today";
-  return `in ${d}d`;
-};
+const cellBase = "px-6 py-5 align-middle";
 
 export function InvoiceRow({ invoice, onOpen }: InvoiceRowProps) {
-  const d = daysUntil(invoice.paymentDue);
+  const late = isLate(invoice);
   const dueLabel = buildDueLabel(invoice);
-  const late = d < 0 && invoice.status !== "paid";
 
   return (
     <TableRow
       onClick={() => onOpen?.(invoice.id)}
-      className="cursor-pointer transition-colors hover:bg-muted/50"
+      className="cursor-pointer border-b border-hairline transition-colors last:border-b-0 hover:bg-muted/60"
     >
-      <TableCell className="font-mono text-xs text-muted-foreground">#{invoice.id}</TableCell>
-      <TableCell>
+      <TableCell className={cn(cellBase, "w-[120px] font-mono text-[13px] font-medium text-foreground")}>
+        #{invoice.id}
+      </TableCell>
+      <TableCell className={cellBase}>
         <div className="flex items-center gap-3">
-          <Avatar className="size-8">
-            <AvatarFallback className="text-[10px] font-medium">
-              {initials(invoice.clientName || "—")}
+          <Avatar className="size-9 shrink-0">
+            <AvatarFallback className="bg-[#3F4267] text-[12px] font-medium text-white">
+              {initials(invoice.clientName || "-")}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <div className="truncate font-medium">{invoice.clientName || "Unnamed"}</div>
-            <div className="truncate text-xs text-muted-foreground">
+            <div className="truncate text-[14px] font-medium text-foreground">
+              {invoice.clientName || "Unnamed"}
+            </div>
+            <div className="truncate text-[12px] text-muted-foreground">
               {invoice.clientEmail || "no email"}
             </div>
           </div>
         </div>
       </TableCell>
-      <TableCell className="text-sm text-muted-foreground">
+      <TableCell className={cn(cellBase, "text-[13px] text-ink-2")}>
         <div className="truncate">{invoice.description}</div>
       </TableCell>
-      <TableCell>
-        <div className="text-sm">{fmtDate(invoice.paymentDue)}</div>
-        <div className={cn("text-xs text-muted-foreground", late && "text-status-overdue")}>
+      <TableCell className={cn(cellBase, "w-[140px]")}>
+        <div className="text-[13px] text-foreground">{fmtDate(invoice.paymentDue)}</div>
+        <div
+          className={cn(
+            "mt-0.5 font-mono text-[11px] text-muted-foreground",
+            late && "font-medium text-status-overdue-fg",
+          )}
+        >
           {dueLabel}
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell className={cn(cellBase, "w-[110px]")}>
         <StatusPill status={invoice.status} />
       </TableCell>
-      <TableCell className="text-right font-mono font-medium">
+      <TableCell className={cn(cellBase, "w-[130px] text-right font-medium tabular-nums")}>
         {fmtMoney(invoice.total)}
       </TableCell>
-      <TableCell className="w-8 text-muted-foreground">
+      <TableCell className={cn(cellBase, "w-8 text-muted-foreground")}>
         <ChevronRight className="size-4" />
       </TableCell>
     </TableRow>

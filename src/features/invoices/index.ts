@@ -1,2 +1,3 @@
 export { InvoicesPage } from "./pages/invoices-page";
-export type { Invoice, InvoiceStatus } from "./types/invoice";
+export { InvoiceDetailPage } from "./pages/invoice-detail-page";
+export type { Invoice, InvoiceStatus, InvoiceAddress } from "./types/invoice";

@@ -20,19 +20,19 @@ export function InvoiceTable({ invoices, onOpen }: InvoiceTableProps) {
     <div className="overflow-hidden rounded-[14px] border border-border bg-card">
       <Table>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
+          <TableRow className="border-b border-border bg-muted/40 hover:bg-muted/40">
             {HEADERS.map((h) => (
               <TableHead
                 key={h}
-                className="font-mono text-[11px] tracking-wider text-muted-foreground"
+                className="h-12 px-6 font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground"
               >
                 {h}
               </TableHead>
             ))}
-            <TableHead className="text-right font-mono text-[11px] tracking-wider text-muted-foreground">
+            <TableHead className="h-12 px-6 text-right font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground">
               AMOUNT
             </TableHead>
-            <TableHead className="w-8" />
+            <TableHead className="h-12 w-8" />
           </TableRow>
         </TableHeader>
         <TableBody>

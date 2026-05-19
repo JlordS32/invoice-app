@@ -40,6 +40,7 @@ const toInvoice = (dto: ServerInvoiceDto): Invoice => ({
   paymentDue: dto.paymentDue,
   description: dto.description,
   paymentTerms: dto.paymentTerms,
+  clientId: dto.client.id,
   clientName: dto.client.name,
   clientEmail: dto.client.email ?? "",
   status: dto.status,

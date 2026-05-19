@@ -20,6 +20,7 @@ export interface Invoice {
   paymentDue: string;
   description: string;
   paymentTerms: number;
+  clientId: string;
   clientName: string;
   clientEmail: string;
   status: InvoiceStatus;

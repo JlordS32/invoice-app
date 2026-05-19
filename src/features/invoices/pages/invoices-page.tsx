@@ -1,18 +1,36 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Pagination } from "@/components/data-table";
 import { useInvoices } from "../api/use-invoices";
 import { EmptyState } from "../components/empty-state";
+import { InvoiceCards } from "../components/invoice-cards";
+import { InvoiceCompact } from "../components/invoice-compact";
 import { InvoiceFilters } from "../components/invoice-filters";
+import { InvoiceFormDrawer } from "../components/invoice-form-drawer";
 import { InvoiceKpis } from "../components/invoice-kpis";
+import { InvoicePageHeader } from "../components/page-header";
 import { InvoiceTable } from "../components/invoice-table";
-import { PageHeader } from "../components/page-header";
 import { useInvoiceFilters } from "../hooks/use-invoice-filters";
+import { useLayout } from "../hooks/use-layout";
+import { usePagination } from "../hooks/use-pagination";
+import type { Invoice } from "../types/invoice";
+import type { InvoiceLayout } from "../types/layout";
 
 export function InvoicesPage() {
+  const navigate = useNavigate();
   const { data: invoices = [], isLoading } = useInvoices();
   const filters = useInvoiceFilters({ invoices });
+  const { layout, setLayout } = useLayout("list");
+  const filterSig = `${filters.query}|${filters.statuses.join(",")}|${filters.sort}|${filters.dateRange}`;
+  const { page, setPage, pageSize, setPageSize, paginate } = usePagination(filterSig);
+  const [creating, setCreating] = useState(false);
+
+  const pageItems = paginate(filters.filtered);
+  const openDetail = (id: string) => navigate(`/invoices/${id}`);
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
-      <PageHeader invoices={invoices} />
+      <InvoicePageHeader invoices={invoices} onNewInvoice={() => setCreating(true)} />
       <InvoiceKpis invoices={invoices} />
       <InvoiceFilters
         query={filters.query}
@@ -23,16 +41,47 @@ export function InvoicesPage() {
         onSortChange={filters.setSort}
         dateRange={filters.dateRange}
         onDateRangeChange={filters.setDateRange}
+        layout={layout}
+        onLayoutChange={setLayout}
       />
       {isLoading ? (
         <LoadingState />
       ) : filters.filtered.length === 0 ? (
         <EmptyState />
       ) : (
-        <InvoiceTable invoices={filters.filtered} />
+        <>
+          <LayoutView items={pageItems} layout={layout} onOpen={openDetail} />
+          <Pagination
+            total={filters.filtered.length}
+            page={page}
+            pageSize={pageSize}
+            onPage={setPage}
+            onPageSize={setPageSize}
+            label="invoices"
+          />
+        </>
       )}
+      <InvoiceFormDrawer
+        mode="create"
+        open={creating}
+        onClose={() => setCreating(false)}
+      />
     </div>
   );
+}
+
+function LayoutView({
+  items,
+  layout,
+  onOpen,
+}: {
+  items: Invoice[];
+  layout: InvoiceLayout;
+  onOpen: (id: string) => void;
+}) {
+  if (layout === "cards") return <InvoiceCards invoices={items} onOpen={onOpen} />;
+  if (layout === "compact") return <InvoiceCompact invoices={items} onOpen={onOpen} />;
+  return <InvoiceTable invoices={items} onOpen={onOpen} />;
 }
 
 function LoadingState() {
