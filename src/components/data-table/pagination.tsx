@@ -3,6 +3,12 @@ import { cn } from "@/lib/utils";
 
 export const DEFAULT_PAGE_SIZES = [6, 12, 24, 48] as const;
 
+// Show every page (no ellipsis) when total <= COMPACT_THRESHOLD.
+// Near each edge, fill the gap with EDGE_FILL contiguous pages so the user
+// never sees something like "1 ... 2 3" or "8 9 ... 10".
+const COMPACT_THRESHOLD = 7;
+const EDGE_FILL = [2, 3, 4] as const;
+
 interface PaginationProps {
   total: number;
   page: number;
@@ -14,10 +20,12 @@ interface PaginationProps {
 }
 
 const buildPageNumbers = (current: number, total: number): (number | "...")[] => {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  if (total <= COMPACT_THRESHOLD) return Array.from({ length: total }, (_, i) => i + 1);
   const set = new Set<number>([1, total, current, current - 1, current + 1]);
-  if (current <= 3) [2, 3, 4].forEach((n) => set.add(n));
-  if (current >= total - 2) [total - 1, total - 2, total - 3].forEach((n) => set.add(n));
+  if (current <= EDGE_FILL.length) EDGE_FILL.forEach((n) => set.add(n));
+  if (current >= total - (EDGE_FILL.length - 1)) {
+    EDGE_FILL.forEach((n) => set.add(total - (n - 1)));
+  }
   const sorted = [...set].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
   const out: (number | "...")[] = [];
   for (let i = 0; i < sorted.length; i++) {

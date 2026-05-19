@@ -1,8 +1,7 @@
-import { MOCK_INVOICES } from "@/features/invoices/constants/mock-data";
-import type { Invoice } from "@/features/invoices/types/invoice";
+import type { Invoice } from "@/features/invoices";
 
-const FALLBACK_SAMPLE: Invoice = {
-  id: "INV-2026-0042",
+export const SAMPLE_INVOICE: Invoice = {
+  id: "RT2080",
   createdAt: "2026-05-08",
   paymentDue: "2026-05-22",
   description: "Logo Re-design",
@@ -23,16 +22,9 @@ const FALLBACK_SAMPLE: Invoice = {
     postCode: "SA 5000",
     country: "Australia",
   },
-  items: [
-    { name: "Logo concept exploration", quantity: 1, price: 1200, total: 1200 },
-    { name: "Mark refinement & lockup", quantity: 1, price: 850, total: 850 },
-    { name: "Final files & guidelines", quantity: 1, price: 540, total: 540 },
-  ],
-  total: 2590,
+  items: [{ name: "Logo Re-design", quantity: 1, price: 102.04, total: 102.04 }],
+  total: 102.04,
 };
-
-export const SAMPLE_INVOICE: Invoice =
-  MOCK_INVOICES.find((i) => i.id === "RT2080") ?? MOCK_INVOICES[0] ?? FALLBACK_SAMPLE;
 
 export const SAMPLE_BANK = {
   bank: "Commonwealth Bank",
