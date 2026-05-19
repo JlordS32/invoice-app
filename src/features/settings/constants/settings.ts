@@ -8,15 +8,22 @@ import type {
   NetTerms,
   NumberFormat,
   PayIdType,
+  ProfileSettings,
   ReminderCadence,
 } from "../types/settings";
 
 export const LS_KEYS = {
+  profile: "ledger:settings:profile",
   business: "ledger:settings:business",
   banking: "ledger:settings:banking",
   defaults: "ledger:settings:defaults",
   email: "ledger:settings:email",
 } as const;
+
+export const DEFAULT_PROFILE: ProfileSettings = {
+  name: "Olivia Park",
+  email: "olivia@parkstudio.com.au",
+};
 
 export const SECTION_IDS = {
   business: "business",

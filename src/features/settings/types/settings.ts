@@ -1,6 +1,11 @@
 export type Currency = "AUD" | "NZD" | "USD" | "EUR" | "GBP";
 export type GstStatus = "yes" | "no";
 
+export interface ProfileSettings {
+  name: string;
+  email: string;
+}
+
 export interface BusinessSettings {
   displayName: string;
   legalEntity: string;

@@ -5,6 +5,7 @@ import {
   DEFAULT_BUSINESS,
   DEFAULT_DEFAULTS,
   DEFAULT_EMAIL,
+  DEFAULT_PROFILE,
   LS_KEYS,
 } from "../constants/settings";
 import type {
@@ -12,7 +13,17 @@ import type {
   BusinessSettings,
   DefaultsSettings,
   EmailSettings,
+  ProfileSettings,
 } from "../types/settings";
+
+export function useProfileSettings() {
+  const [value, setValue] = useLocalStorage<ProfileSettings>(
+    LS_KEYS.profile,
+    DEFAULT_PROFILE,
+  );
+  const reset = useCallback(() => setValue(DEFAULT_PROFILE), [setValue]);
+  return { value, setValue, reset };
+}
 
 export function useBusinessSettings() {
   const [value, setValue] = useLocalStorage<BusinessSettings>(

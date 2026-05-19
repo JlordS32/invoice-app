@@ -14,6 +14,8 @@ import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useProfileSettings } from "@/features/settings";
+import { initials } from "@/features/invoices/utils/format";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -145,18 +147,19 @@ function NavGroup({
 }
 
 function UserBlock({ collapsed }: { collapsed: boolean }) {
+  const { value: profile } = useProfileSettings();
   return (
     <div className="flex items-center gap-3 px-1">
       <Avatar className="size-8">
         <AvatarFallback className="bg-sidebar-accent text-sidebar-accent-foreground text-[11px]">
-          OP
+          {initials(profile.name || "?")}
         </AvatarFallback>
       </Avatar>
       {!collapsed && (
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium">Olivia Park</div>
+          <div className="truncate text-sm font-medium">{profile.name}</div>
           <div className="truncate text-[11px] text-sidebar-foreground/60">
-            olivia@parkstudio.com.au
+            {profile.email}
           </div>
         </div>
       )}

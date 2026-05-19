@@ -1,4 +1,5 @@
 export { SettingsPage } from "./pages/settings-page";
+export { useProfileSettings } from "./hooks/use-settings";
 export type {
   BankingSettings,
   BusinessSettings,
@@ -10,5 +11,6 @@ export type {
   NetTerms,
   NumberFormat,
   PayIdType,
+  ProfileSettings,
   ReminderCadence,
 } from "./types/settings";
