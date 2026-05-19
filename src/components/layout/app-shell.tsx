@@ -16,7 +16,7 @@ export function AppShell({ active, onNavigate, children }: AppShellProps) {
   }, [dark]);
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
       <SidebarNav
         active={active}
         onSelect={onNavigate}
@@ -25,7 +25,7 @@ export function AppShell({ active, onNavigate, children }: AppShellProps) {
         dark={dark}
         onToggleDark={() => setDark((d) => !d)}
       />
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</main>
     </div>
   );
 }

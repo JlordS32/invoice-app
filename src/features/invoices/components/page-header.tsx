@@ -21,13 +21,13 @@ const computeSubtitle = (invoices: Invoice[]) => {
 
 export function PageHeader({ invoices, onNewInvoice, onExport }: PageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-6">
       <div>
         <div className="font-mono text-[11px] tracking-wider text-muted-foreground">
           WORKSPACE · {currentQuarterLabel()}
         </div>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight">Invoices</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{computeSubtitle(invoices)}</p>
+        <h1 className="mt-2 text-[36px] font-medium leading-[1.05] tracking-tight">Invoices</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">{computeSubtitle(invoices)}</p>
       </div>
       <div className="flex items-center gap-2">
         <Button variant="outline" onClick={onExport} className="gap-2 rounded-full">

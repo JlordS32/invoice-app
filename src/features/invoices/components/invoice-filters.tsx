@@ -39,16 +39,14 @@ export function InvoiceFilters(props: InvoiceFiltersProps) {
   const activeSort = SORTS.find((s) => s.id === sort)!;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={query} onChange={onQueryChange} />
-        <div className="flex flex-wrap items-center gap-2">
-          {ALL_STATUSES.map((s) => (
-            <StatusChip key={s} status={s} on={statuses.includes(s)} onClick={() => onToggleStatus(s)} />
-          ))}
-        </div>
+    <div className="flex flex-wrap items-center gap-2.5">
+      <SearchBox value={query} onChange={onQueryChange} />
+      <div className="flex flex-wrap items-center gap-1.5">
+        {ALL_STATUSES.map((s) => (
+          <StatusChip key={s} status={s} on={statuses.includes(s)} onClick={() => onToggleStatus(s)} />
+        ))}
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="ml-auto flex items-center gap-2">
         <DateRangeMenu value={dateRange} onChange={onDateRangeChange} />
         <SortMenu value={sort} label={activeSort.label} onChange={onSortChange} />
       </div>
@@ -58,13 +56,13 @@ export function InvoiceFilters(props: InvoiceFiltersProps) {
 
 function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div className="relative min-w-[260px] flex-1">
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+    <div className="relative min-w-[280px] flex-1">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Search invoice #, client, description..."
-        className="h-11 rounded-full pl-9 pr-9"
+        className="h-[38px] rounded-full bg-muted/50 pl-9 pr-9"
       />
       {value && (
         <button
@@ -86,10 +84,10 @@ function StatusChip({ status, on, onClick }: { status: InvoiceStatus; on: boolea
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium capitalize transition-colors",
+        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium capitalize transition-colors",
         on
-          ? "border-primary/40 bg-accent text-accent-foreground"
-          : "border-border bg-card text-foreground hover:bg-muted",
+          ? "border-primary/35 bg-accent text-accent-foreground"
+          : "border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
       <span className={cn("size-1.5 rounded-full", STATUS_META[status].dotClass)} aria-hidden />

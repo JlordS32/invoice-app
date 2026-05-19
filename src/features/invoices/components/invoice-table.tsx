@@ -17,7 +17,7 @@ const HEADERS = ["INVOICE", "CLIENT", "PROJECT", "DUE", "STATUS"];
 
 export function InvoiceTable({ invoices, onOpen }: InvoiceTableProps) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="overflow-hidden rounded-[14px] border border-border bg-card">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

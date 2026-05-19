@@ -11,7 +11,8 @@ interface KpiItem {
   value: string;
   sub: string;
   delta?: number;
-  tone?: "danger";
+  tone?: "danger" | "ok";
+  monoValue?: boolean;
 }
 
 const buildKpis = (invoices: Invoice[]): KpiItem[] => {
@@ -46,21 +47,21 @@ const buildKpis = (invoices: Invoice[]): KpiItem[] => {
       label: "OVERDUE",
       value: fmtMoney(totals.overdue),
       sub: overdueCount === 0 ? "All caught up" : "Needs follow-up today",
-      tone: totals.overdue > 0 ? "danger" : undefined,
+      tone: totals.overdue > 0 ? "danger" : "ok",
     },
     {
       label: "DRAFTS",
-      value: String(totals.draft),
+      value: String(totals.draft).padStart(2, "0"),
       sub: totals.draft === 0 ? "Nothing in progress" : "Awaiting send",
+      monoValue: true,
     },
   ];
 };
 
 export function InvoiceKpis({ invoices }: InvoiceKpisProps) {
-  const items = buildKpis(invoices);
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {items.map((k) => (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {buildKpis(invoices).map((k) => (
         <KpiCard key={k.label} item={k} />
       ))}
     </div>
@@ -69,25 +70,49 @@ export function InvoiceKpis({ invoices }: InvoiceKpisProps) {
 
 function KpiCard({ item }: { item: KpiItem }) {
   return (
-    <div className="relative rounded-2xl border border-border bg-card p-6">
-      {item.delta != null && (
-        <span className="absolute right-5 top-5 rounded-md bg-status-paid-bg px-2 py-0.5 font-mono text-[11px] font-medium text-status-paid">
-          {item.delta >= 0 ? "+" : ""}
-          {item.delta}%
-        </span>
+    <div
+      className={cn(
+        "flex flex-col gap-1.5 rounded-[14px] border border-border bg-card px-5 py-[18px]",
+        item.tone === "danger" && "border-status-overdue/30 bg-status-overdue-bg/40",
       )}
+    >
       <div className="font-mono text-[11px] tracking-wider text-muted-foreground">
         {item.label}
       </div>
       <div
         className={cn(
-          "mt-6 text-3xl font-semibold tracking-tight",
+          "mt-1 text-[26px] font-medium leading-none tracking-tight tabular-nums",
+          item.monoValue && "font-mono text-[30px]",
           item.tone === "danger" && "text-status-overdue",
         )}
       >
         {item.value}
       </div>
-      <div className="mt-2 text-xs text-muted-foreground">{item.sub}</div>
+      <div className="mt-0.5 flex items-baseline gap-2 text-xs">
+        {item.delta != null && <Delta value={item.delta} />}
+        <span
+          className={cn(
+            "text-muted-foreground",
+            item.tone === "ok" && "text-status-paid",
+          )}
+        >
+          {item.sub}
+        </span>
+      </div>
     </div>
+  );
+}
+
+function Delta({ value }: { value: number }) {
+  const up = value >= 0;
+  return (
+    <span
+      className={cn(
+        "font-mono text-[11px] font-medium tracking-wide",
+        up ? "text-status-paid" : "text-status-overdue",
+      )}
+    >
+      {up ? "▲" : "▼"} {Math.abs(value)}%
+    </span>
   );
 }

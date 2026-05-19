@@ -11,7 +11,7 @@ export function InvoicesPage() {
   const filters = useInvoiceFilters({ invoices });
 
   return (
-    <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-8 py-10">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
       <PageHeader invoices={invoices} />
       <InvoiceKpis invoices={invoices} />
       <InvoiceFilters
