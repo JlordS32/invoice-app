@@ -1,10 +1,59 @@
 import { useQuery } from "@tanstack/react-query";
-import { MOCK_INVOICES } from "../constants/mock-data";
-import type { Invoice } from "../types/invoice";
+import type { Invoice, InvoiceStatus } from "../types/invoice";
+
+interface ServerAddress {
+  street: string | null;
+  city: string | null;
+  postCode: string | null;
+  country: string | null;
+}
+
+interface ServerInvoiceDto {
+  id: string;
+  status: InvoiceStatus;
+  storedStatus: InvoiceStatus;
+  description: string;
+  paymentTerms: number;
+  createdAt: string;
+  paymentDue: string;
+  total: number;
+  senderAddress: ServerAddress;
+  client: {
+    id: string;
+    name: string;
+    email: string | null;
+    address: ServerAddress;
+  };
+  items: { name: string; quantity: number; price: number; total: number }[];
+}
+
+const normAddr = (a: ServerAddress) => ({
+  street: a.street ?? "",
+  city: a.city ?? "",
+  postCode: a.postCode ?? "",
+  country: a.country ?? "",
+});
+
+const toInvoice = (dto: ServerInvoiceDto): Invoice => ({
+  id: dto.id,
+  createdAt: dto.createdAt,
+  paymentDue: dto.paymentDue,
+  description: dto.description,
+  paymentTerms: dto.paymentTerms,
+  clientName: dto.client.name,
+  clientEmail: dto.client.email ?? "",
+  status: dto.status,
+  senderAddress: normAddr(dto.senderAddress),
+  clientAddress: normAddr(dto.client.address),
+  items: dto.items,
+  total: dto.total,
+});
 
 const fetchInvoices = async (): Promise<Invoice[]> => {
-  // Swap with real fetch when API is wired. Mock returns immediately.
-  return MOCK_INVOICES;
+  const res = await fetch("/api/v1/invoices?limit=200");
+  if (!res.ok) throw new Error(`Failed to load invoices (${res.status})`);
+  const json = (await res.json()) as { data: ServerInvoiceDto[] };
+  return json.data.map(toInvoice);
 };
 
 export const invoicesKeys = {

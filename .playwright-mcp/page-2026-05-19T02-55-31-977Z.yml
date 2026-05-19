@@ -1,0 +1,94 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - img [ref=e7]
+      - generic [ref=e9]:
+        - generic [ref=e10]: Park Studio
+        - generic [ref=e11]: WORKSPACE
+      - button "Toggle sidebar" [ref=e12]:
+        - img [ref=e13]
+    - navigation [ref=e15]:
+      - generic [ref=e16]: WORKSPACE
+      - button "Overview" [ref=e17]:
+        - img [ref=e18]
+        - generic [ref=e21]: Overview
+      - button "Invoices" [ref=e22]:
+        - img [ref=e23]
+        - generic [ref=e26]: Invoices
+      - button "Clients" [ref=e27]:
+        - img [ref=e28]
+        - generic [ref=e33]: Clients
+      - button "Insights" [ref=e34]:
+        - img [ref=e35]
+        - generic [ref=e37]: Insights
+    - navigation [ref=e38]:
+      - generic [ref=e39]: CONFIGURE
+      - button "Template" [ref=e40]:
+        - img [ref=e41]
+        - generic [ref=e44]: Template
+      - button "Settings" [ref=e45]:
+        - img [ref=e46]
+        - generic [ref=e49]: Settings
+    - generic [ref=e50]:
+      - button "Dark mode" [ref=e51]:
+        - img
+        - generic [ref=e52]: Dark mode
+      - generic [ref=e54]:
+        - generic [ref=e56]: OP
+        - generic [ref=e57]:
+          - generic [ref=e58]: Olivia Park
+          - generic [ref=e59]: olivia@parkstudio.com.au
+  - main [ref=e60]:
+    - generic [ref=e61]:
+      - generic [ref=e62]:
+        - generic [ref=e63]:
+          - generic [ref=e64]: WORKSPACE / INVOICES
+          - heading "Invoices" [level=1] [ref=e65]
+          - paragraph [ref=e66]: 0 total · review, send, and reconcile payments.
+        - button "New invoice" [ref=e67]:
+          - img
+          - text: New invoice
+      - generic [ref=e68]:
+        - generic [ref=e69]:
+          - generic [ref=e70]: OUTSTANDING
+          - generic [ref=e71]: $0.00
+          - generic [ref=e72]:
+            - generic [ref=e73]:
+              - img [ref=e74]
+              - text: 12%
+            - generic [ref=e77]: 0 pending · 0 overdue
+        - generic [ref=e78]:
+          - generic [ref=e79]: PAID THIS Q
+          - generic [ref=e80]: $0.00
+          - generic [ref=e81]:
+            - generic [ref=e82]:
+              - img [ref=e83]
+              - text: 18%
+            - generic [ref=e86]: 0 invoices settled
+        - generic [ref=e87]:
+          - generic [ref=e88]: OVERDUE
+          - generic [ref=e89]: $0.00
+          - generic [ref=e91]: All caught up
+        - generic [ref=e92]:
+          - generic [ref=e93]: DRAFTS
+          - generic [ref=e94]: "00"
+          - generic [ref=e96]: Nothing in progress
+      - generic [ref=e97]:
+        - generic [ref=e98]:
+          - img
+          - 'textbox "Search invoice #, client, description..." [ref=e99]'
+        - generic [ref=e100]:
+          - button "paid" [ref=e101]: paid
+          - button "pending" [ref=e103]: pending
+          - button "overdue" [ref=e105]: overdue
+          - button "draft" [ref=e107]: draft
+        - generic [ref=e109]:
+          - button "All time" [ref=e110]:
+            - img
+            - generic [ref=e111]: All time
+            - img
+          - button "Newest first" [ref=e112]:
+            - img
+            - generic [ref=e113]: Newest first
+            - img
+      - generic [ref=e114]: Loading invoices...
