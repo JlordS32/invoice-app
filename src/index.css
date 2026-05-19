@@ -10,6 +10,7 @@
     --font-heading: var(--font-sans);
     --font-sans: 'Inter Variable', sans-serif;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -18,17 +19,25 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
+
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
     --color-chart-2: var(--chart-2);
     --color-chart-1: var(--chart-1);
+
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
+    --color-border-strong: var(--border-strong);
+    --color-hairline: var(--hairline);
+
     --color-destructive: var(--destructive);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-ink: var(--accent-ink);
+
     --color-muted-foreground: var(--muted-foreground);
     --color-muted: var(--muted);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -41,130 +50,212 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
+
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
+    --color-ink-4: var(--ink-4);
+
+    --color-surface: var(--surface);
+    --color-surface-sunken: var(--surface-sunken);
+    --color-surface-hover: var(--surface-hover);
+
     --color-status-paid: var(--status-paid);
     --color-status-paid-bg: var(--status-paid-bg);
+    --color-status-paid-fg: var(--status-paid-fg);
     --color-status-pending: var(--status-pending);
     --color-status-pending-bg: var(--status-pending-bg);
+    --color-status-pending-fg: var(--status-pending-fg);
     --color-status-overdue: var(--status-overdue);
     --color-status-overdue-bg: var(--status-overdue-bg);
+    --color-status-overdue-fg: var(--status-overdue-fg);
     --color-status-draft: var(--status-draft);
     --color-status-draft-bg: var(--status-draft-bg);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --color-status-draft-fg: var(--status-draft-fg);
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-2xl: 22px;
+    --radius-3xl: 28px;
+    --radius-4xl: 36px;
+
+    --shadow-card-sm: 0 1px 2px rgba(12, 14, 22, 0.04), 0 1px 0 rgba(12, 14, 22, 0.02);
+    --shadow-card-md: 0 4px 16px rgba(12, 14, 22, 0.06), 0 1px 2px rgba(12, 14, 22, 0.04);
+    --shadow-card-lg: 0 24px 48px -16px rgba(12, 14, 22, 0.18), 0 8px 24px -8px rgba(12, 14, 22, 0.10);
 }
 
+/* Ledger design system - Iris purple, ink scale, paper neutrals */
 :root {
-    --background: oklch(0.99 0.003 280);
-    --foreground: oklch(0.16 0.02 270);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.16 0.02 270);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.16 0.02 270);
-    --primary: oklch(0.55 0.22 295);
-    --primary-foreground: oklch(0.99 0 0);
-    --secondary: oklch(0.97 0.005 280);
-    --secondary-foreground: oklch(0.2 0.02 270);
-    --muted: oklch(0.96 0.005 280);
-    --muted-foreground: oklch(0.5 0.02 270);
-    --accent: oklch(0.96 0.02 295);
-    --accent-foreground: oklch(0.3 0.18 295);
-    --destructive: oklch(0.6 0.22 25);
-    --border: oklch(0.92 0.008 280);
-    --input: oklch(0.94 0.008 280);
-    --ring: oklch(0.55 0.22 295);
+    /* Brand accent (Iris) */
+    --brand-iris: #7C5DFA;
+    --accent: var(--brand-iris);
+    --accent-soft: color-mix(in oklab, var(--brand-iris) 14%, transparent);
+    --accent-ink: color-mix(in oklab, var(--brand-iris) 75%, black 25%);
+    --accent-foreground: #FFFFFF;
 
-    --brand: oklch(0.55 0.22 295);
-    --brand-foreground: oklch(0.99 0 0);
+    /* Paper neutrals (light) */
+    --bg-0: #F4F4F7;
+    --bg-1: #FFFFFF;
+    --bg-2: #FAFAFC;
+    --bg-3: #F0F0F4;
 
-    --status-paid: oklch(0.62 0.16 155);
-    --status-paid-bg: oklch(0.95 0.05 155);
-    --status-pending: oklch(0.65 0.16 80);
-    --status-pending-bg: oklch(0.96 0.06 80);
-    --status-overdue: oklch(0.6 0.22 25);
-    --status-overdue-bg: oklch(0.96 0.06 25);
-    --status-draft: oklch(0.55 0.02 270);
-    --status-draft-bg: oklch(0.95 0.005 270);
+    /* Ink scale (light) */
+    --ink: #0C0E16;
+    --ink-2: #494E6E;
+    --ink-3: #7A819F;
+    --ink-4: #B5BAD0;
 
-    --chart-1: oklch(0.55 0.22 295);
-    --chart-2: oklch(0.65 0.16 80);
-    --chart-3: oklch(0.62 0.16 155);
-    --chart-4: oklch(0.6 0.22 25);
-    --chart-5: oklch(0.55 0.02 270);
+    /* Borders */
+    --border: #E8E8EE;
+    --border-strong: #D9D9E2;
+    --hairline: #EEEEF2;
 
-    --radius: 0.625rem;
+    /* Status colors */
+    --status-paid: #33D69F;
+    --status-paid-bg: rgba(51, 214, 159, 0.10);
+    --status-paid-fg: #1F9D75;
+    --status-pending: #FF8F00;
+    --status-pending-bg: rgba(255, 143, 0, 0.10);
+    --status-pending-fg: #B86A00;
+    --status-overdue: #EC5757;
+    --status-overdue-bg: rgba(236, 87, 87, 0.10);
+    --status-overdue-fg: #B03434;
+    --status-draft: #373B53;
+    --status-draft-bg: rgba(55, 59, 83, 0.08);
+    --status-draft-fg: #373B53;
 
-    --sidebar: oklch(0.18 0.03 270);
-    --sidebar-foreground: oklch(0.92 0.01 280);
-    --sidebar-primary: oklch(0.55 0.22 295);
-    --sidebar-primary-foreground: oklch(0.99 0 0);
-    --sidebar-accent: oklch(0.24 0.03 270);
-    --sidebar-accent-foreground: oklch(0.99 0 0);
-    --sidebar-border: oklch(0.28 0.03 270);
-    --sidebar-ring: oklch(0.55 0.22 295);
+    /* shadcn semantic mapping (light) */
+    --background: var(--bg-0);
+    --foreground: var(--ink);
+    --card: var(--bg-1);
+    --card-foreground: var(--ink);
+    --popover: var(--bg-1);
+    --popover-foreground: var(--ink);
+
+    --primary: var(--brand-iris);
+    --primary-foreground: #FFFFFF;
+    --secondary: var(--bg-2);
+    --secondary-foreground: var(--ink);
+    --muted: var(--bg-2);
+    --muted-foreground: var(--ink-3);
+
+    --surface: var(--bg-1);
+    --surface-sunken: var(--bg-2);
+    --surface-hover: var(--bg-3);
+
+    --destructive: var(--status-overdue);
+    --input: var(--border-strong);
+    --ring: var(--brand-iris);
+
+    --brand: var(--brand-iris);
+    --brand-foreground: #FFFFFF;
+
+    --chart-1: var(--brand-iris);
+    --chart-2: var(--status-pending);
+    --chart-3: var(--status-paid);
+    --chart-4: var(--status-overdue);
+    --chart-5: var(--status-draft);
+
+    --radius: 10px;
+
+    /* Sidebar (dark navy in both modes per design) */
+    --sidebar: #14162B;
+    --sidebar-foreground: #FFFFFF;
+    --sidebar-primary: var(--brand-iris);
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: rgba(255, 255, 255, 0.08);
+    --sidebar-accent-foreground: #FFFFFF;
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --sidebar-ring: var(--brand-iris);
 }
 
 .dark {
-    --background: oklch(0.13 0.02 270);
-    --foreground: oklch(0.95 0.005 280);
-    --card: oklch(0.18 0.025 270);
-    --card-foreground: oklch(0.95 0.005 280);
-    --popover: oklch(0.18 0.025 270);
-    --popover-foreground: oklch(0.95 0.005 280);
-    --primary: oklch(0.65 0.22 295);
-    --primary-foreground: oklch(0.13 0.02 270);
-    --secondary: oklch(0.24 0.025 270);
-    --secondary-foreground: oklch(0.95 0.005 280);
-    --muted: oklch(0.22 0.025 270);
-    --muted-foreground: oklch(0.68 0.01 280);
-    --accent: oklch(0.28 0.05 295);
-    --accent-foreground: oklch(0.85 0.1 295);
-    --destructive: oklch(0.65 0.22 25);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 14%);
-    --ring: oklch(0.65 0.22 295);
+    /* Paper neutrals (dark) */
+    --bg-0: #0B0D1F;
+    --bg-1: #14162B;
+    --bg-2: #181B33;
+    --bg-3: #1F2243;
 
-    --brand: oklch(0.65 0.22 295);
-    --brand-foreground: oklch(0.99 0 0);
+    /* Ink scale (dark) */
+    --ink: #FFFFFF;
+    --ink-2: #C9CCE7;
+    --ink-3: #888EAF;
+    --ink-4: #5A5F85;
 
-    --status-paid: oklch(0.72 0.16 155);
-    --status-paid-bg: oklch(0.28 0.08 155);
-    --status-pending: oklch(0.75 0.16 80);
-    --status-pending-bg: oklch(0.28 0.08 80);
-    --status-overdue: oklch(0.7 0.22 25);
-    --status-overdue-bg: oklch(0.28 0.1 25);
-    --status-draft: oklch(0.7 0.02 270);
-    --status-draft-bg: oklch(0.26 0.02 270);
+    /* Borders */
+    --border: #252845;
+    --border-strong: #303355;
+    --hairline: #1F2243;
 
-    --sidebar: oklch(0.12 0.02 270);
-    --sidebar-foreground: oklch(0.92 0.01 280);
-    --sidebar-primary: oklch(0.65 0.22 295);
-    --sidebar-primary-foreground: oklch(0.13 0.02 270);
-    --sidebar-accent: oklch(0.2 0.025 270);
-    --sidebar-accent-foreground: oklch(0.95 0.005 280);
-    --sidebar-border: oklch(1 0 0 / 8%);
-    --sidebar-ring: oklch(0.65 0.22 295);
+    /* Status fg variants brighten for AA on tinted bg */
+    --status-paid-bg: rgba(51, 214, 159, 0.10);
+    --status-paid-fg: #5BE6BA;
+    --status-pending-bg: rgba(255, 143, 0, 0.12);
+    --status-pending-fg: #FFB452;
+    --status-overdue-bg: rgba(236, 87, 87, 0.12);
+    --status-overdue-fg: #FF8B8B;
+    --status-draft-bg: rgba(255, 255, 255, 0.06);
+    --status-draft-fg: #DBDEFF;
+
+    /* shadcn semantic (dark) */
+    --background: var(--bg-0);
+    --foreground: var(--ink);
+    --card: var(--bg-1);
+    --card-foreground: var(--ink);
+    --popover: var(--bg-1);
+    --popover-foreground: var(--ink);
+
+    --primary: var(--brand-iris);
+    --primary-foreground: #FFFFFF;
+    --secondary: var(--bg-2);
+    --secondary-foreground: var(--ink);
+    --muted: var(--bg-2);
+    --muted-foreground: var(--ink-3);
+
+    --surface: var(--bg-1);
+    --surface-sunken: var(--bg-2);
+    --surface-hover: var(--bg-3);
+
+    --destructive: var(--status-overdue);
+    --input: var(--border-strong);
+    --ring: var(--brand-iris);
+
+    --brand: var(--brand-iris);
+    --brand-foreground: #FFFFFF;
+
+    /* Sidebar (deeper navy in dark mode) */
+    --sidebar: #080A1A;
+    --sidebar-foreground: #FFFFFF;
+    --sidebar-primary: var(--brand-iris);
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: rgba(255, 255, 255, 0.08);
+    --sidebar-accent-foreground: #FFFFFF;
+    --sidebar-border: rgba(255, 255, 255, 0.06);
+    --sidebar-ring: var(--brand-iris);
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "ss01", "cv11";
-  }
-  html {
-    @apply font-sans antialiased;
-  }
-  .font-mono, code, kbd, samp, pre {
-    font-family: var(--font-mono);
-    font-feature-settings: "ss02", "tnum";
-  }
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+        font-feature-settings: "ss01", "cv11";
+        font-size: 14px;
+        line-height: 1.5;
+        letter-spacing: -0.005em;
+    }
+    html {
+        @apply font-sans antialiased;
+    }
+    .font-mono, code, kbd, samp, pre {
+        font-family: var(--font-mono);
+        font-feature-settings: "ss01", "tnum";
+        letter-spacing: 0;
+    }
 }

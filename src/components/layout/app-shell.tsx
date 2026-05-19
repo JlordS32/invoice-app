@@ -1,14 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { SidebarNav, type NavKey } from "./sidebar-nav";
+import { SidebarNav } from "./sidebar-nav";
 
 interface AppShellProps {
-  active: NavKey;
-  onNavigate: (k: NavKey) => void;
   children: ReactNode;
 }
 
-export function AppShell({ active, onNavigate, children }: AppShellProps) {
-  const [collapsed, setCollapsed] = useState(true);
+export function AppShell({ children }: AppShellProps) {
+  const [collapsed, setCollapsed] = useState(false);
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -18,8 +16,6 @@ export function AppShell({ active, onNavigate, children }: AppShellProps) {
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
       <SidebarNav
-        active={active}
-        onSelect={onNavigate}
         collapsed={collapsed}
         onToggleCollapsed={() => setCollapsed((c) => !c)}
         dark={dark}

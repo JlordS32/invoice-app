@@ -11,33 +11,31 @@ import {
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { NavLink } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export type NavKey = "overview" | "invoices" | "clients" | "insights" | "template" | "settings";
-
 interface NavItem {
-  key: NavKey;
+  to: string;
   icon: LucideIcon;
   label: string;
+  end?: boolean;
 }
 
 const PRIMARY: NavItem[] = [
-  { key: "overview", icon: Home, label: "Overview" },
-  { key: "invoices", icon: Receipt, label: "Invoices" },
-  { key: "clients", icon: Users, label: "Clients" },
-  { key: "insights", icon: BarChart3, label: "Insights" },
+  { to: "/", icon: Home, label: "Overview", end: true },
+  { to: "/invoices", icon: Receipt, label: "Invoices" },
+  { to: "/clients", icon: Users, label: "Clients" },
+  { to: "/insights", icon: BarChart3, label: "Insights" },
 ];
 
 const SECONDARY: NavItem[] = [
-  { key: "template", icon: FileText, label: "Template" },
-  { key: "settings", icon: Settings, label: "Settings" },
+  { to: "/template", icon: FileText, label: "Template" },
+  { to: "/settings", icon: Settings, label: "Settings" },
 ];
 
 interface SidebarNavProps {
-  active: NavKey;
-  onSelect: (k: NavKey) => void;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   dark: boolean;
@@ -45,8 +43,6 @@ interface SidebarNavProps {
 }
 
 export function SidebarNav({
-  active,
-  onSelect,
   collapsed,
   onToggleCollapsed,
   dark,
@@ -60,13 +56,13 @@ export function SidebarNav({
       )}
     >
       <Brand collapsed={collapsed} onToggleCollapsed={onToggleCollapsed} />
-      <NavGroup label="WORKSPACE" items={PRIMARY} active={active} onSelect={onSelect} collapsed={collapsed} />
-      <NavGroup label="CONFIGURE" items={SECONDARY} active={active} onSelect={onSelect} collapsed={collapsed} />
+      <NavGroup label="WORKSPACE" items={PRIMARY} collapsed={collapsed} />
+      <NavGroup label="CONFIGURE" items={SECONDARY} collapsed={collapsed} />
       <div className="mt-auto flex flex-col gap-3">
         <Button
           variant="ghost"
           onClick={onToggleDark}
-          className="justify-start gap-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          className="justify-start gap-3 rounded-lg text-sidebar-foreground/55 hover:bg-white/5 hover:text-sidebar-foreground"
         >
           {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
           {!collapsed && <span>{dark ? "Light mode" : "Dark mode"}</span>}
@@ -81,8 +77,8 @@ export function SidebarNav({
 function Brand({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggleCollapsed: () => void }) {
   return (
     <div className="flex items-center gap-3 px-1">
-      <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+      <div className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-primary text-primary-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-1/2 after:rounded-tl-[12px] after:bg-white/10 after:content-['']">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" className="relative z-10">
           <path d="M5 4 L12 18 L19 4 L12 9 Z" fill="currentColor" />
         </svg>
       </div>
@@ -109,14 +105,10 @@ function Brand({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggleC
 function NavGroup({
   label,
   items,
-  active,
-  onSelect,
   collapsed,
 }: {
   label: string;
   items: NavItem[];
-  active: NavKey;
-  onSelect: (k: NavKey) => void;
   collapsed: boolean;
 }) {
   return (
@@ -128,23 +120,24 @@ function NavGroup({
       )}
       {items.map((it) => {
         const Icon = it.icon;
-        const on = active === it.key;
         return (
-          <button
-            key={it.key}
-            type="button"
-            onClick={() => onSelect(it.key)}
+          <NavLink
+            key={it.to}
+            to={it.to}
+            end={it.end}
             title={it.label}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-              on
-                ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-            )}
+            className={({ isActive }) =>
+              cn(
+                "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-r before:bg-primary before:content-['']"
+                  : "text-sidebar-foreground/55 hover:bg-white/5 hover:text-sidebar-foreground",
+              )
+            }
           >
             <Icon className="size-[18px] shrink-0" strokeWidth={1.6} />
             {!collapsed && <span>{it.label}</span>}
-          </button>
+          </NavLink>
         );
       })}
     </nav>
