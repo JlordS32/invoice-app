@@ -20,7 +20,7 @@ export function InvoiceMetaBlock({ invoice }: InvoiceMetaBlockProps) {
     {
       eyebrow: "INVOICE NO.",
       value: `#${invoice.id}`,
-      sub: invoice.description || "—",
+      sub: invoice.description || "-",
       mono: true,
     },
     {

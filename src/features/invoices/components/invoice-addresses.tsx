@@ -10,14 +10,14 @@ export function InvoiceAddresses({ invoice }: InvoiceAddressesProps) {
       <AddressBlock eyebrow="FROM" name="Olivia Park Studio" address={invoice.senderAddress} />
       <AddressBlock
         eyebrow="BILL TO"
-        name={invoice.clientName || "—"}
+        name={invoice.clientName || "-"}
         address={invoice.clientAddress}
       />
       <div className="flex flex-col gap-2">
         <span className="font-mono text-[11px] tracking-wider text-muted-foreground">
           SENT TO
         </span>
-        <div className="text-[15px] font-medium">{invoice.clientEmail || "—"}</div>
+        <div className="text-[15px] font-medium">{invoice.clientEmail || "-"}</div>
         <div className="text-[13px] leading-relaxed text-muted-foreground">
           Delivered · viewed 2 days ago
         </div>

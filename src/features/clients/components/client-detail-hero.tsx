@@ -20,7 +20,7 @@ export function ClientDetailHero({ client, onEdit, onArchive }: ClientDetailHero
       <div className="flex items-start gap-4">
         <Avatar size="lg">
           <AvatarFallback className="text-sm font-medium">
-            {initials(client.name || "—")}
+            {initials(client.name || "-")}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">

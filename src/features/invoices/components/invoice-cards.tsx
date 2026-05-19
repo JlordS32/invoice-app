@@ -39,7 +39,7 @@ function InvoiceCard({ invoice, onOpen }: { invoice: Invoice; onOpen?: (id: stri
       <div className="flex min-w-0 items-center gap-2.5">
         <Avatar className="size-8">
           <AvatarFallback className="text-[10px] font-medium">
-            {initials(invoice.clientName || "—")}
+            {initials(invoice.clientName || "-")}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
@@ -52,7 +52,7 @@ function InvoiceCard({ invoice, onOpen }: { invoice: Invoice; onOpen?: (id: stri
         </div>
       </div>
       <div className="truncate border-y border-border py-2.5 text-[13px] text-foreground/80">
-        {invoice.description || "—"}
+        {invoice.description || "-"}
       </div>
       <div className="grid grid-cols-[1fr_auto] items-end gap-3">
         <div className="flex flex-col gap-0.5">
