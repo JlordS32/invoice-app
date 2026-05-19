@@ -1,0 +1,32 @@
+import { generateEventId } from "@/lib/id.js";
+import { eventsRepository } from "./repository.js";
+import type { EventCreateInput, EventListQuery } from "./schemas.js";
+import type { EventRow } from "@/db/schema.js";
+
+const toDto = (row: EventRow) => ({
+	id: row.id,
+	type: row.type,
+	invoiceId: row.invoiceId,
+	clientId: row.clientId,
+	amount: row.amount,
+	message: row.message,
+	createdAt: row.createdAt,
+});
+
+export const eventsService = {
+	list(q: EventListQuery) {
+		return eventsRepository.list(q).map(toDto);
+	},
+
+	create(input: EventCreateInput) {
+		const row = eventsRepository.insert({
+			id: generateEventId(),
+			type: input.type,
+			invoiceId: input.invoiceId ?? null,
+			clientId: input.clientId ?? null,
+			amount: input.amount ?? null,
+			message: input.message ?? null,
+		});
+		return toDto(row);
+	},
+};
