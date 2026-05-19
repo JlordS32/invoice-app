@@ -1,4 +1,4 @@
-import { fmtDateShort, fmtMoney } from "@/features/invoices/utils/format";
+import { fmtDateShort, fmtMoney } from "@/lib/format";
 import type { UpcomingItem } from "../types/overview";
 import { OverviewCard } from "./overview-card";
 

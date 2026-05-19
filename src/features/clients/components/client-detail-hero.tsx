@@ -1,7 +1,7 @@
 import { Archive, Edit, Mail, MapPin, Phone } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { fmtDateShort, initials } from "@/features/invoices/utils/format";
+import { fmtDateShort, initials } from "@/lib/format";
 import type { Client } from "../types/client";
 import { formatRegion } from "../utils/region";
 

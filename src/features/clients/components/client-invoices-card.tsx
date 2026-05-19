@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { StatusPill } from "@/features/invoices/components/status-pill";
-import { fmtDateShort, fmtMoney } from "@/features/invoices/utils/format";
+import { fmtDateShort, fmtMoney } from "@/lib/format";
 import type { Invoice } from "@/features/invoices";
 
 interface ClientInvoicesCardProps {

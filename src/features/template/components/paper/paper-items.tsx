@@ -1,4 +1,4 @@
-import { fmtMoney } from "@/features/invoices/utils/format";
+import { fmtMoney } from "@/lib/format";
 import type { Invoice } from "@/features/invoices/types/invoice";
 import { DENSITY_SPEC } from "../../utils/canvas-style";
 import type { TemplateConfig } from "../../types/template";

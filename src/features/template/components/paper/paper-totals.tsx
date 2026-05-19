@@ -1,4 +1,4 @@
-import { fmtMoney } from "@/features/invoices/utils/format";
+import { fmtMoney } from "@/lib/format";
 import { TAX_RATE } from "../../constants/template";
 import type { TemplateConfig } from "../../types/template";
 

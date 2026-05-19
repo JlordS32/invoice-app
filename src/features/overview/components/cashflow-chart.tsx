@@ -1,4 +1,4 @@
-import { fmtMoney } from "@/features/invoices/utils/format";
+import { fmtMoney } from "@/lib/format";
 import type { SparkPoint } from "../types/overview";
 import { OverviewCard } from "./overview-card";
 

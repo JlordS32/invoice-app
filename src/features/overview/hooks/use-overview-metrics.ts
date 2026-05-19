@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Invoice } from "@/features/invoices";
-import { daysUntil } from "@/features/invoices/utils/format";
+import { daysUntil } from "@/lib/format";
 import {
   ACTIVITY_LIMIT,
   SPARK_DAYS,

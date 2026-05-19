@@ -1,5 +1,5 @@
 import type { Invoice } from "@/features/invoices/types/invoice";
-import { daysUntil } from "@/features/invoices/utils/format";
+import { daysUntil } from "@/lib/format";
 import { AGING_BUCKETS, type AgingBucketDef } from "../constants/aging";
 
 export interface AgingBucket extends AgingBucketDef {

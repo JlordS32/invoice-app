@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fmtDateShort, fmtMoney, initials } from "@/features/invoices/utils/format";
+import { fmtDateShort, fmtMoney, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ClientWithStats } from "../types/client";
 import { formatRegion } from "../utils/region";

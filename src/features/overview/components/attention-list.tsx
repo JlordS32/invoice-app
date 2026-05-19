@@ -1,7 +1,7 @@
 import { ArrowRight, Check, Mail } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { daysUntil, fmtMoney, initials } from "@/features/invoices/utils/format";
+import { daysUntil, fmtMoney, initials } from "@/lib/format";
 import type { Invoice } from "@/features/invoices";
 import { OVERDUE_LIST_LIMIT } from "../constants/overview";
 import { OverviewCard } from "./overview-card";

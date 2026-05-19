@@ -1,7 +1,7 @@
 import { Download, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/data-table";
-import { fmtMoney } from "@/features/invoices/utils/format";
+import { fmtMoney } from "@/lib/format";
 import type { ClientWithStats } from "../types/client";
 
 interface ClientsPageHeaderProps {

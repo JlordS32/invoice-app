@@ -1,7 +1,7 @@
 import { Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { fmtMoney } from "@/features/invoices/utils/format";
+import { fmtMoney } from "@/lib/format";
 import { buildGreeting, currentMonthLabel } from "../utils/greeting";
 
 interface GreetingHeaderProps {

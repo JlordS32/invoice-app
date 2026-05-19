@@ -1,5 +1,5 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { fmtMoney, initials } from "@/features/invoices/utils/format";
+import { fmtMoney, initials } from "@/lib/format";
 import type { TopClient } from "../types/overview";
 import { OverviewCard } from "./overview-card";
 

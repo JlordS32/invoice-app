@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { fmtMoneyShort, initials } from "@/features/invoices/utils/format";
+import { fmtMoneyShort, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ClientWithStats } from "../types/client";
 

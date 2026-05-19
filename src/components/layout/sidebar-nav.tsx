@@ -15,7 +15,7 @@ import { NavLink } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useProfileSettings } from "@/features/settings";
-import { initials } from "@/features/invoices/utils/format";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface NavItem {

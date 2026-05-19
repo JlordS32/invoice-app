@@ -1,5 +1,5 @@
 import { KpiRow, type KpiItem } from "@/components/data-table";
-import { fmtMoney } from "@/features/invoices/utils/format";
+import { fmtMoney } from "@/lib/format";
 import type { OverviewMetrics } from "../hooks/use-overview-metrics";
 
 interface OverviewKpisProps {

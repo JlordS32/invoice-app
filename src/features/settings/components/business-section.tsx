@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { initials } from "@/features/invoices/utils/format";
+import { initials } from "@/lib/format";
 import { CURRENCY_OPTIONS } from "../constants/settings";
 import {
   useBusinessSettings,

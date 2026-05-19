@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { fmtMoney } from "@/features/invoices/utils/format";
+import { fmtMoney } from "@/lib/format";
 import { ChartCard, ChartHead } from "./chart-card";
 import type { AgingBucket } from "../utils/aging-bucket";
 

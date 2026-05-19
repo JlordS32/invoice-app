@@ -1,4 +1,4 @@
-import { fmtMoney, fmtMoneyShort } from "@/features/invoices/utils/format";
+import { fmtMoney, fmtMoneyShort } from "@/lib/format";
 import { ChartCard, ChartHead } from "./chart-card";
 import type { MonthBucket } from "../utils/month-bucket";
 

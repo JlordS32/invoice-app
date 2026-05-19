@@ -1,4 +1,4 @@
-import { fmtMoney } from "@/features/invoices/utils/format";
+import { fmtMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   STATUS_DOT_CLASS,
