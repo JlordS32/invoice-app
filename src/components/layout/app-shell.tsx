@@ -8,7 +8,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ active, onNavigate, children }: AppShellProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
