@@ -1,7 +1,7 @@
 import { HttpError } from "@/middleware/error-handler.js";
 import { generateEventId } from "@/lib/id.js";
-import { clientsRepository } from "@/features/clients/repository.js";
-import { invoicesRepository } from "@/features/invoices/repository.js";
+import { clientsService } from "@/features/clients/index.js";
+import { invoicesService } from "@/features/invoices/index.js";
 import { eventsRepository } from "./repository.js";
 import type { EventCreateInput, EventListQuery } from "./schemas.js";
 import type { EventRow } from "@/db/schema.js";
@@ -28,14 +28,14 @@ export const eventsService = {
 	},
 
 	create(input: EventCreateInput) {
-		if (input.invoiceId && !invoicesRepository.byId(input.invoiceId))
+		if (input.invoiceId && !invoicesService.exists(input.invoiceId))
 			throw new HttpError(
 				400,
 				"invalid_invoice",
 				`Invoice ${input.invoiceId} not found`,
 				{ field: "invoiceId" },
 			);
-		if (input.clientId && !clientsRepository.byId(input.clientId))
+		if (input.clientId && !clientsService.exists(input.clientId))
 			throw new HttpError(
 				400,
 				"invalid_client",

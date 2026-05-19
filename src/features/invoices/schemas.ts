@@ -67,8 +67,14 @@ export const invoiceCreateSchema = invoiceBaseSchema
 		path: ["paymentDue"],
 	});
 
+// PATCH intentionally excludes `status` + `clientId`/`client`. Status
+// transitions go through POST /:id/mark-paid so the state-machine guards
+// (already-paid, draft-not-payable) live in one place. Client reassignment
+// is also disallowed - use the clients endpoints.
 export const invoiceUpdateSchema = invoiceBaseSchema
+	.omit({ status: true, clientId: true, client: true })
 	.partial()
+	.strict()
 	.refine((v) => dateOrder(v.createdAt, v.paymentDue), {
 		message: "paymentDue must be on or after createdAt",
 		path: ["paymentDue"],

@@ -81,7 +81,7 @@ On input, omitted fields are coerced to `null`. On output, every key is always p
 type InvoiceStatus = "paid" | "pending" | "overdue" | "draft";
 ```
 
-`overdue` is a derived status: when an invoice's `storedStatus` is `pending` and `paymentDue < today`, `status` is reported as `"overdue"`. The persisted column is never automatically flipped to `overdue` - it stays `pending`. To mark something paid you must call the dedicated endpoint or PATCH the status.
+`overdue` is a derived status: when an invoice's `storedStatus` is `pending` and `paymentDue < today`, `status` is reported as `"overdue"`. The persisted column is never automatically flipped to `overdue` - it stays `pending`. The state machine is intentionally narrow: invoices are created as `draft` or `pending`, and `paid` is only reachable via `POST /invoices/:id/mark-paid` (which also enforces the 409 guards). PATCH does not accept `status`.
 
 ---
 
@@ -207,21 +207,37 @@ The server computes `items[].total = quantity * price` and `total = sum(items[].
 
 ### 4.5 `PATCH /invoices/:id` - partial update
 
-Every top-level field from `CreateInvoiceRequest` is optional. Special rules:
+Mutable fields are a subset of `CreateInvoiceRequest`:
 
+```ts
+interface UpdateInvoiceRequest {
+	description?: string;
+	paymentTerms?: number;
+	createdAt?: string;
+	paymentDue?: string;
+	senderAddress?: Address;
+	items?: Array<{ name: string; quantity: number; price: number }>;
+}
+```
+
+Rules:
+
+- The endpoint is **strict**: any key outside the list above (including `status`, `clientId`, `client`) is rejected with `validation_error` (`code: "unrecognized_keys"`). Status transitions must go through `POST /invoices/:id/mark-paid`; client reassignment is not supported.
 - If `items` is provided, the entire item list is replaced (transactional). Position is re-derived from array order. `total` is recomputed.
 - If `senderAddress` is provided, all four address fields on the invoice are overwritten (missing keys become `null`).
-- `client` / `clientId` on PATCH are accepted by zod but ignored by the service (you cannot reassign or rewrite a client through invoice PATCH - use the clients endpoints).
+- The merged (`patch` overlaid on stored) `paymentDue` must still be on or after `createdAt`; otherwise `invalid_date_range` (400).
 
 **200 OK** -> updated `InvoiceDto`.
+**400** -> `validation_error` or `invalid_date_range`.
 **404** -> `invoice_not_found`.
 
 ### 4.6 `POST /invoices/:id/mark-paid`
 
-Sets `storedStatus` to `"paid"`. No request body required.
+Sets `storedStatus` to `"paid"`. No request body required. Also appends a `payment_received` event to the activity log (see §7).
 
 **200 OK** -> `InvoiceDto` (now `status: "paid"`).
 **404** -> `invoice_not_found`.
+**409** -> `invoice_already_paid` (when `storedStatus` is already `"paid"`) or `invoice_not_payable` (when `storedStatus` is `"draft"` - draft invoices must be moved to `pending` via create or be re-created with `status: "pending"` first).
 
 ### 4.7 `DELETE /invoices/:id`
 
@@ -355,6 +371,15 @@ UI guidance: gate submit on `isValid`; show inline errors only when `isPotential
 ## 7. Events (activity log)
 
 Simple append-only feed used by the frontend's "Recent activity" panel. See `docs/data-model.md` for the table shape.
+
+**Server-emitted events** (you don't need to POST these yourself):
+
+| Trigger                                     | Type               | `amount`      | `invoiceId` | `clientId` |
+| ------------------------------------------- | ------------------ | ------------- | ----------- | ---------- |
+| `POST /invoices` where `status !== "draft"` | `invoice_sent`     | invoice.total | yes         | yes        |
+| `POST /invoices/:id/mark-paid`              | `payment_received` | invoice.total | yes         | yes        |
+
+`POST /events` is still available for events the server cannot infer (custom messages, manual entries).
 
 ### 7.1 `EventDto`
 
