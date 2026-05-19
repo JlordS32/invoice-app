@@ -20,6 +20,9 @@ const ClientDetailPage = lazy(() =>
 const InsightsPage = lazy(() =>
   import("@/features/insights").then((m) => ({ default: m.InsightsPage })),
 );
+const SettingsPage = lazy(() =>
+  import("@/features/settings").then((m) => ({ default: m.SettingsPage })),
+);
 
 const RouteFallback = () => (
   <div className="grid h-full place-items-center p-12 text-sm text-muted-foreground">
@@ -45,7 +48,7 @@ export function AppRouter() {
           <Route path="/clients/:id" element={<ClientDetailPage />} />
           <Route path="/insights" element={<InsightsPage />} />
           <Route path="/template" element={<Placeholder label="Template" />} />
-          <Route path="/settings" element={<Placeholder label="Settings" />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
