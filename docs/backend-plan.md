@@ -7,14 +7,14 @@ Small invoice app. SQLite for storage. Type-safe end-to-end with the existing Re
 | Layer       | Pick                  | Why                                                          |
 |-------------|----------------------|--------------------------------------------------------------|
 | Runtime     | Node 20+             | Native fetch, stable, matches Vite dev env                   |
-| HTTP        | **Hono**             | Tiny, TS-first, runs on Node/Bun/edge, ergonomic routing     |
+| HTTP        | **Express 4**        | Familiar, huge ecosystem, sufficient for a small CRUD app    |
 | DB driver   | **better-sqlite3**   | Sync API, fast, no async overhead for SQLite                 |
 | ORM         | **Drizzle**          | Type-safe schema + queries, lightweight migrations           |
 | Validation  | **zod**              | Already installed, used both ends                            |
 | Auth        | (defer)              | Out of scope phase 1                                         |
 | Dev tooling | tsx                  | Fast TS execution for dev server                             |
 
-Alternatives considered: Express (older), Fastify (overkill), Prisma (heavier than Drizzle for SQLite).
+Express middleware: `cors`, `morgan` (logging), `express.json()`. Validation via a small `validate(schema)` middleware wrapping zod.
 
 ## Repo Layout
 
@@ -25,22 +25,21 @@ invoice-app/
 ├── src/                       # frontend (existing)
 ├── server/
 │   ├── src/
-│   │   ├── index.ts           # Hono app bootstrap
+│   │   ├── index.ts           # Express app bootstrap + listen
+│   │   ├── app.ts             # buildApp() - returns express instance (testable)
 │   │   ├── db/
 │   │   │   ├── client.ts      # better-sqlite3 + drizzle init
 │   │   │   ├── schema.ts      # drizzle schema (invoices, items, clients)
 │   │   │   └── seed.ts        # seed script (uses existing mock data)
 │   │   ├── routes/
-│   │   │   ├── invoices.ts    # GET/POST/PATCH/DELETE /invoices
-│   │   │   └── clients.ts     # GET/POST clients
+│   │   │   ├── invoices.ts    # express.Router(): GET/POST/PATCH/DELETE
+│   │   │   └── clients.ts     # express.Router(): GET/POST
 │   │   ├── middleware/
-│   │   │   ├── error.ts       # error envelope
-│   │   │   └── logger.ts      # request log
-│   │   ├── lib/
-│   │   │   ├── id.ts          # short ID generator (RT3080-style)
-│   │   │   └── validate.ts    # zod helper for Hono
-│   │   └── types/
-│   │       └── env.ts         # bindings/env typing
+│   │   │   ├── error-handler.ts  # 4-arg error middleware, error envelope
+│   │   │   ├── validate.ts       # zod -> req.body/query parser
+│   │   │   └── logger.ts         # morgan wrapper
+│   │   └── lib/
+│   │       └── id.ts          # short ID generator (RT3080-style)
 │   ├── drizzle/               # generated migrations (sql + meta)
 │   ├── drizzle.config.ts
 │   └── tsconfig.json
@@ -114,12 +113,13 @@ All bodies validated via zod schemas in `shared/invoice-schema.ts`. Same schemas
 Each stage = independent chunk, ends with a commit. Stages 2-4 parallelizable via subagents.
 
 ### Stage 0 - scaffold (~30 min)
-- Add `server/`, install hono, better-sqlite3, drizzle-orm, drizzle-kit, tsx
-- Boot script `npm run server:dev` (tsx watch)
+- Add `server/`, install express, cors, morgan, better-sqlite3, drizzle-orm, drizzle-kit, tsx, @types/express, @types/cors, @types/morgan
+- `buildApp()` factory pattern (so tests can spin up app without listening)
+- Boot script `npm run server:dev` (tsx watch src/index.ts)
 - Healthcheck route `GET /healthz`
 - Add `concurrently` so `npm run dev` runs Vite + server
 - Vite proxy `/api -> http://localhost:8787`
-- **Commit:** `feat(server): scaffold hono + sqlite server`
+- **Commit:** `feat(server): scaffold express + sqlite server`
 
 ### Stage 1 - schema + migrations + seed
 - Drizzle schema for clients/invoices/invoice_items
@@ -130,7 +130,7 @@ Each stage = independent chunk, ends with a commit. Stages 2-4 parallelizable vi
 ### Stage 2 - invoices read endpoints
 - `GET /invoices` with filters, sort, pagination, derived overdue
 - `GET /invoices/:id` joins items + client
-- zod query parsing
+- zod query parsing via `validate(schema, 'query')` middleware
 - **Commit:** `feat(server): invoice read endpoints`
 
 ### Stage 3 - invoices write endpoints
@@ -151,10 +151,10 @@ Each stage = independent chunk, ends with a commit. Stages 2-4 parallelizable vi
 - **Commit:** `feat: wire frontend to server`
 
 ### Stage 6 - hardening
-- Request/response logging
-- Error envelope middleware
-- CORS for dev
-- Vitest tests for routes (in-memory DB)
+- morgan request logging
+- 4-arg express error middleware emits `{ error: { code, message, details? } }`
+- CORS via `cors()` middleware for dev (frontend dev origin only)
+- Vitest + supertest for route tests (in-memory better-sqlite3 DB per test)
 - **Commit:** `feat(server): logging, errors, tests`
 
 ## Out of Scope (Phase 1)
