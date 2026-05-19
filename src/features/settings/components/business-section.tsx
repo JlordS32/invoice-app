@@ -158,7 +158,7 @@ export function BusinessSection() {
 
 function LogoRow({ name }: { name: string }) {
   return (
-    <div className="grid grid-cols-1 items-stretch gap-3 rounded-xl border border-border bg-muted/30 p-4 md:grid-cols-[auto_1fr_minmax(180px,260px)]">
+    <div className="grid grid-cols-1 items-stretch gap-3 rounded-xl border border-hairline p-4 md:grid-cols-[auto_1fr_minmax(180px,260px)]">
       <Avatar className="size-14 shrink-0 rounded-xl">
         <AvatarFallback className="rounded-xl bg-primary text-base font-semibold text-primary-foreground">
           {initials(name || "OP")}
