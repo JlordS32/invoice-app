@@ -128,7 +128,22 @@ export const invoicesService = {
 	},
 
 	update(id: string, patch: InvoiceUpdateInput) {
-		this.getOrThrow(id);
+		const current = invoicesRepository.byId(id);
+		if (!current)
+			throw new HttpError(
+				404,
+				"invoice_not_found",
+				`Invoice ${id} not found`,
+			);
+		const nextCreated = patch.createdAt ?? current.invoice.createdAt;
+		const nextDue = patch.paymentDue ?? current.invoice.paymentDue;
+		if (nextDue < nextCreated)
+			throw new HttpError(
+				400,
+				"invalid_date_range",
+				"paymentDue must be on or after createdAt",
+				{ createdAt: nextCreated, paymentDue: nextDue },
+			);
 		const updates: Record<string, unknown> = {};
 		if (patch.description !== undefined)
 			updates.description = patch.description;
@@ -160,7 +175,26 @@ export const invoicesService = {
 	},
 
 	markPaid(id: string) {
-		this.getOrThrow(id);
+		const current = invoicesRepository.byId(id);
+		if (!current)
+			throw new HttpError(
+				404,
+				"invoice_not_found",
+				`Invoice ${id} not found`,
+			);
+		if (current.invoice.status === "paid")
+			throw new HttpError(
+				409,
+				"invoice_already_paid",
+				`Invoice ${id} is already marked paid`,
+			);
+		if (current.invoice.status === "draft")
+			throw new HttpError(
+				409,
+				"invoice_not_payable",
+				`Invoice ${id} is a draft - send/finalize it before marking paid`,
+				{ storedStatus: current.invoice.status },
+			);
 		invoicesRepository.update(id, { status: "paid" });
 		return this.getOrThrow(id);
 	},

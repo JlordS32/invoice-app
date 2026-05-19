@@ -2,15 +2,15 @@ import { z } from "zod";
 import { addressSchema } from "@/features/invoices/schemas.js";
 
 export const clientCreateSchema = z.object({
-	name: z.string().min(1),
-	email: z.string().email().optional().nullable(),
+	name: z.string().trim().min(1).max(200),
+	email: z.string().trim().email().max(254).optional().nullable(),
 	address: addressSchema.optional(),
 });
 
 export const clientUpdateSchema = clientCreateSchema.partial();
 
 export const clientListQuerySchema = z.object({
-	q: z.string().optional(),
+	q: z.string().trim().min(1).max(200).optional(),
 	limit: z.coerce.number().int().min(1).max(200).default(100),
 	offset: z.coerce.number().int().nonnegative().default(0),
 });

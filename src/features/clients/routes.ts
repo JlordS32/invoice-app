@@ -10,8 +10,7 @@ import { clientsService } from "./service.js";
 export const clientsRouter = Router();
 
 clientsRouter.get("/", validate(clientListQuerySchema, "query"), (req, res) => {
-	const data = clientsService.list(req.query as never);
-	res.json({ data });
+	res.json(clientsService.list(req.query as never));
 });
 
 clientsRouter.get("/:id", (req, res) => {

@@ -23,7 +23,13 @@ const toDto = (row: ReturnType<typeof clientsRepository.byId>) =>
 
 export const clientsService = {
 	list(q: ClientListQuery) {
-		return clientsRepository.list(q).map(toDto);
+		const { rows, total } = clientsRepository.list(q);
+		return {
+			data: rows.map(toDto),
+			total,
+			limit: q.limit,
+			offset: q.offset,
+		};
 	},
 
 	getOrThrow(id: string) {

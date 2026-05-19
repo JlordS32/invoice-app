@@ -1,22 +1,29 @@
-import { eq, like, or } from "drizzle-orm";
+import { eq, like, or, sql } from "drizzle-orm";
 import { db } from "@/db/client.js";
 import { clients, type ClientInsert, type ClientRow } from "@/db/schema.js";
 import type { ClientListQuery } from "./schemas.js";
 
 export const clientsRepository = {
-	list(q: ClientListQuery): ClientRow[] {
-		const base = db.select().from(clients);
-		if (q.q) {
-			const needle = `%${q.q}%`;
-			return base
-				.where(
-					or(like(clients.name, needle), like(clients.email, needle)),
+	list(q: ClientListQuery): { rows: ClientRow[]; total: number } {
+		const where = q.q
+			? or(
+					like(clients.name, `%${q.q}%`),
+					like(clients.email, `%${q.q}%`),
 				)
-				.limit(q.limit)
-				.offset(q.offset)
-				.all();
-		}
-		return base.limit(q.limit).offset(q.offset).all();
+			: undefined;
+		const rows = db
+			.select()
+			.from(clients)
+			.where(where)
+			.limit(q.limit)
+			.offset(q.offset)
+			.all();
+		const totalRow = db
+			.select({ count: sql<number>`count(*)` })
+			.from(clients)
+			.where(where)
+			.get();
+		return { rows, total: totalRow?.count ?? 0 };
 	},
 
 	byId(id: string): ClientRow | undefined {

@@ -1,10 +1,11 @@
 import { buildApp } from "@/app.js";
 import { db } from "@/db/client.js";
-import { clients, invoiceItems, invoices } from "@/db/schema.js";
+import { clients, events, invoiceItems, invoices } from "@/db/schema.js";
 
 export const app = buildApp();
 
 export const resetDb = () => {
+	db.delete(events).run();
 	db.delete(invoiceItems).run();
 	db.delete(invoices).run();
 	db.delete(clients).run();

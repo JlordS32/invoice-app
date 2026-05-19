@@ -50,11 +50,11 @@ Every non-2xx response uses this shape:
 }
 ```
 
-`details` is `null` unless the error is a validation failure, in which case it is the flattened `ZodError` (see 8.1).
+`details` is `null` unless the error carries structured info. Validation errors expose an `issues[]` array (path + code + message) so the frontend can map failures to specific form fields without parsing free-text messages. See 8.1.
 
 ### 1.6 Pagination
 
-List endpoints accept `limit` and `offset` query params and respond with `{ data, total, limit, offset }` (invoices) or `{ data }` (clients - no total). See per-endpoint defaults.
+All list endpoints accept `limit` and `offset` query params and respond with `{ data, total, limit, offset }`. `total` is the count of rows matching the filter (ignoring `limit`/`offset`). Per-endpoint defaults and max values are documented below. Out-of-range values fail with `validation_error` and `details.source: "query"`.
 
 ---
 
@@ -261,10 +261,11 @@ interface ClientDto {
 ```ts
 interface ClientListResponse {
 	data: ClientDto[];
+	total: number;
+	limit: number;
+	offset: number;
 }
 ```
-
-Note: no `total` field on client list (frontend currently does not paginate clients).
 
 ### 5.3 `GET /clients/:id`
 
@@ -390,6 +391,9 @@ Recent events first.
 ```ts
 interface EventListResponse {
 	data: EventDto[];
+	total: number;
+	limit: number;
+	offset: number;
 }
 ```
 
@@ -418,14 +422,22 @@ interface CreateEventRequest {
 
 ### 8.1 `validation_error` shape
 
-`details` is the result of `ZodError.flatten()`:
-
 ```ts
 interface ValidationErrorDetails {
+	source: "body" | "query" | "params"; // which part of the request failed
+	issues: Array<{
+		path: string; // dot-joined field path, or "(root)"
+		code: string; // zod issue code (invalid_type, too_small, custom, ...)
+		message: string; // human-readable
+		expected?: string;
+		received?: string;
+	}>;
+	fieldErrors: Record<string, string[] | undefined>; // legacy flat-map
 	formErrors: string[]; // top-level/refine errors
-	fieldErrors: Record<string, string[]>; // keyed by field path
 }
 ```
+
+`issues` is the canonical structured form - iterate over it in the frontend to map errors onto form fields. `fieldErrors` / `formErrors` are kept for convenience (zod's `flatten()` output).
 
 Example:
 
@@ -433,13 +445,32 @@ Example:
 {
 	"error": {
 		"code": "validation_error",
-		"message": "Invalid request body",
+		"message": "Invalid input",
 		"details": {
-			"formErrors": [],
+			"source": "body",
+			"issues": [
+				{
+					"path": "description",
+					"code": "too_small",
+					"message": "String must contain at least 1 character(s)"
+				},
+				{
+					"path": "items",
+					"code": "too_small",
+					"message": "Array must contain at least 1 element(s)"
+				},
+				{
+					"path": "paymentDue",
+					"code": "custom",
+					"message": "paymentDue must be on or after createdAt"
+				}
+			],
 			"fieldErrors": {
 				"description": ["String must contain at least 1 character(s)"],
-				"items": ["Array must contain at least 1 element(s)"]
-			}
+				"items": ["Array must contain at least 1 element(s)"],
+				"paymentDue": ["paymentDue must be on or after createdAt"]
+			},
+			"formErrors": []
 		}
 	}
 }
@@ -447,14 +478,19 @@ Example:
 
 ### 8.2 Error code table
 
-| HTTP | code                | When                                                                |
-| ---- | ------------------- | ------------------------------------------------------------------- |
-| 400  | `validation_error`  | zod parse failure on body/query/params - `details` populated        |
-| 400  | `invalid_client`    | `POST /invoices` referencing a `clientId` that doesn't exist        |
-| 404  | `not_found`         | Unknown route (catch-all)                                           |
-| 404  | `invoice_not_found` | Operation targeted an invoice id that doesn't exist                 |
-| 404  | `client_not_found`  | Operation targeted a client id that doesn't exist                   |
-| 500  | `internal_error`    | Anything unhandled - server logs the stack, response has no details |
+| HTTP | code                   | When                                                                                |
+| ---- | ---------------------- | ----------------------------------------------------------------------------------- |
+| 400  | `validation_error`     | zod parse failure on body/query/params - `details.issues` populated                 |
+| 400  | `invalid_json`         | Request body could not be parsed as JSON                                            |
+| 400  | `invalid_client`       | A `clientId` reference doesn't match any client (invoice create, event create)      |
+| 400  | `invalid_invoice`      | An `invoiceId` reference doesn't match any invoice (event create)                   |
+| 400  | `invalid_date_range`   | `paymentDue` would precede `createdAt` after a PATCH                                |
+| 404  | `not_found`            | Unknown route (catch-all). `message` includes the method + path                     |
+| 404  | `invoice_not_found`    | Operation targeted an invoice id that doesn't exist                                 |
+| 404  | `client_not_found`     | Operation targeted a client id that doesn't exist                                   |
+| 409  | `invoice_already_paid` | `POST /invoices/:id/mark-paid` on an invoice whose `storedStatus` is already `paid` |
+| 409  | `invoice_not_payable`  | `POST /invoices/:id/mark-paid` on an invoice whose `storedStatus` is `draft`        |
+| 500  | `internal_error`       | Anything unhandled - server logs the stack, response has no details                 |
 
 ---
 

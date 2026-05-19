@@ -6,8 +6,7 @@ import { eventsService } from "./service.js";
 export const eventsRouter = Router();
 
 eventsRouter.get("/", validate(eventListQuerySchema, "query"), (req, res) => {
-	const data = eventsService.list(req.query as never);
-	res.json({ data });
+	res.json(eventsService.list(req.query as never));
 });
 
 eventsRouter.post("/", validate(eventCreateSchema), (req, res) => {

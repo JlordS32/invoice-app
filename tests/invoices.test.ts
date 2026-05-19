@@ -36,7 +36,11 @@ describe("invoices", () => {
 		await request(app)
 			.post("/api/v1/invoices")
 			.send(
-				buildPayload({ status: "pending", paymentDue: "2020-01-01" }),
+				buildPayload({
+					status: "pending",
+					createdAt: "2020-01-01",
+					paymentDue: "2020-02-01",
+				}),
 			);
 		const list = await request(app).get("/api/v1/invoices");
 		expect(list.body.data[0].status).toBe("overdue");

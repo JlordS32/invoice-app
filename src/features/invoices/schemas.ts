@@ -8,58 +8,80 @@ export const invoiceStatusSchema = z.enum([
 ]);
 export type InvoiceStatus = z.infer<typeof invoiceStatusSchema>;
 
+export const storedInvoiceStatusSchema = z.enum(["paid", "pending", "draft"]);
+export type StoredInvoiceStatus = z.infer<typeof storedInvoiceStatusSchema>;
+
+const trimmedString = (min = 1, max = 1000) =>
+	z.string().trim().min(min).max(max);
+
+const isoDateSchema = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD");
+
 export const addressSchema = z.object({
-	street: z.string().optional().nullable(),
-	city: z.string().optional().nullable(),
-	postCode: z.string().optional().nullable(),
-	country: z.string().optional().nullable(),
+	street: trimmedString(1, 200).optional().nullable(),
+	city: trimmedString(1, 100).optional().nullable(),
+	postCode: trimmedString(1, 20).optional().nullable(),
+	country: trimmedString(1, 100).optional().nullable(),
 });
 export type Address = z.infer<typeof addressSchema>;
 
 export const itemSchema = z.object({
-	name: z.string().min(1),
-	quantity: z.number().int().positive(),
-	price: z.number().nonnegative(),
+	name: trimmedString(1, 200),
+	quantity: z.number().int().positive().max(100000),
+	price: z.number().nonnegative().max(10_000_000),
 });
 
-export const invoiceCreateSchema = z
-	.object({
-		clientId: z.string().min(1).optional(),
-		client: z
-			.object({
-				name: z.string().min(1),
-				email: z.string().email().optional().nullable(),
-				address: addressSchema.optional(),
-			})
-			.optional(),
-		description: z.string().min(1),
-		status: invoiceStatusSchema.default("draft"),
-		paymentTerms: z.number().int().nonnegative(),
-		createdAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-		paymentDue: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-		senderAddress: addressSchema.optional(),
-		items: z.array(itemSchema).min(1),
-	})
+const invoiceBaseSchema = z.object({
+	clientId: trimmedString(1, 64).optional(),
+	client: z
+		.object({
+			name: trimmedString(1, 200),
+			email: z.string().trim().email().max(254).optional().nullable(),
+			address: addressSchema.optional(),
+		})
+		.optional(),
+	description: trimmedString(1, 500),
+	status: storedInvoiceStatusSchema.default("draft"),
+	paymentTerms: z.number().int().nonnegative().max(365),
+	createdAt: isoDateSchema,
+	paymentDue: isoDateSchema,
+	senderAddress: addressSchema.optional(),
+	items: z.array(itemSchema).min(1).max(100),
+});
+
+const dateOrder = (createdAt?: string, paymentDue?: string) =>
+	!createdAt || !paymentDue || createdAt <= paymentDue;
+
+export const invoiceCreateSchema = invoiceBaseSchema
 	.refine((v) => v.clientId || v.client, {
 		message: "Either clientId or client must be provided",
+		path: ["clientId"],
+	})
+	.refine((v) => !(v.clientId && v.client), {
+		message: "Provide either clientId or client, not both",
+		path: ["client"],
+	})
+	.refine((v) => dateOrder(v.createdAt, v.paymentDue), {
+		message: "paymentDue must be on or after createdAt",
+		path: ["paymentDue"],
 	});
 
-export const invoiceUpdateSchema = invoiceCreateSchema.innerType().partial();
+export const invoiceUpdateSchema = invoiceBaseSchema
+	.partial()
+	.refine((v) => dateOrder(v.createdAt, v.paymentDue), {
+		message: "paymentDue must be on or after createdAt",
+		path: ["paymentDue"],
+	});
 
 export const invoiceListQuerySchema = z.object({
-	q: z.string().optional(),
+	q: trimmedString(1, 200).optional(),
 	status: z
 		.union([invoiceStatusSchema, z.array(invoiceStatusSchema)])
 		.optional()
 		.transform((v) => (v == null ? undefined : Array.isArray(v) ? v : [v])),
-	from: z
-		.string()
-		.regex(/^\d{4}-\d{2}-\d{2}$/)
-		.optional(),
-	to: z
-		.string()
-		.regex(/^\d{4}-\d{2}-\d{2}$/)
-		.optional(),
+	from: isoDateSchema.optional(),
+	to: isoDateSchema.optional(),
 	sort: z
 		.enum(["newest", "oldest", "amount-desc", "amount-asc", "due"])
 		.default("newest"),

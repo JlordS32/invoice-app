@@ -1,19 +1,25 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client.js";
 import { events, type EventInsert, type EventRow } from "@/db/schema.js";
 import type { EventListQuery } from "./schemas.js";
 
 export const eventsRepository = {
-	list(q: EventListQuery): EventRow[] {
-		const base = db.select().from(events).orderBy(desc(events.createdAt));
-		if (q.type) {
-			return base
-				.where(eq(events.type, q.type))
-				.limit(q.limit)
-				.offset(q.offset)
-				.all();
-		}
-		return base.limit(q.limit).offset(q.offset).all();
+	list(q: EventListQuery): { rows: EventRow[]; total: number } {
+		const where = q.type ? eq(events.type, q.type) : undefined;
+		const rows = db
+			.select()
+			.from(events)
+			.where(where)
+			.orderBy(desc(events.createdAt))
+			.limit(q.limit)
+			.offset(q.offset)
+			.all();
+		const totalRow = db
+			.select({ count: sql<number>`count(*)` })
+			.from(events)
+			.where(where)
+			.get();
+		return { rows, total: totalRow?.count ?? 0 };
 	},
 
 	insert(row: EventInsert): EventRow {

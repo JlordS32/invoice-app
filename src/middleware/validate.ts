@@ -1,17 +1,15 @@
 import type { RequestHandler } from "express";
 import type { ZodSchema } from "zod";
-
-type Source = "body" | "query" | "params";
+import { ValidationHttpError, type ErrorSource } from "./error-handler.js";
 
 export const validate =
-	(schema: ZodSchema, source: Source = "body"): RequestHandler =>
+	(schema: ZodSchema, source: ErrorSource = "body"): RequestHandler =>
 	(req, _res, next) => {
 		const result = schema.safeParse(req[source]);
 		if (!result.success) {
-			next(result.error);
+			next(new ValidationHttpError(result.error, source));
 			return;
 		}
-		// Reassign so downstream handlers see the parsed/coerced shape.
 		(req as unknown as Record<string, unknown>)[source] = result.data;
 		next();
 	};
