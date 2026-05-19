@@ -4,5 +4,7 @@ import { env } from "@/config/env.js";
 const app = buildApp();
 
 app.listen(env.PORT, () => {
-  console.log(`[server] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+	console.log(
+		`[server] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`,
+	);
 });

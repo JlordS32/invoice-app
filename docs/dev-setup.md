@@ -21,25 +21,25 @@ You should see `[server] listening on http://localhost:8787 (development)`.
 
 ## Daily
 
-| Command              | What it does                                           |
-|----------------------|--------------------------------------------------------|
-| `npm run dev`        | tsx watch - reloads on file change                     |
-| `npm run typecheck`  | `tsc --noEmit`                                         |
-| `npm test`           | vitest run (in-memory DB)                              |
-| `npm run test:watch` | vitest watch                                           |
-| `npm run db:generate`| Generate SQL migration from schema diff                |
-| `npm run db:migrate` | Apply pending migrations to the configured DB          |
-| `npm run db:seed`    | Wipe + re-seed the dev DB                              |
-| `npm run db:studio`  | Drizzle Studio (web UI at https://local.drizzle.studio)|
+| Command               | What it does                                            |
+| --------------------- | ------------------------------------------------------- |
+| `npm run dev`         | tsx watch - reloads on file change                      |
+| `npm run typecheck`   | `tsc --noEmit`                                          |
+| `npm test`            | vitest run (in-memory DB)                               |
+| `npm run test:watch`  | vitest watch                                            |
+| `npm run db:generate` | Generate SQL migration from schema diff                 |
+| `npm run db:migrate`  | Apply pending migrations to the configured DB           |
+| `npm run db:seed`     | Wipe + re-seed the dev DB                               |
+| `npm run db:studio`   | Drizzle Studio (web UI at https://local.drizzle.studio) |
 
 ## Env vars
 
-| Var             | Default                       | Notes                                  |
-|-----------------|-------------------------------|----------------------------------------|
-| `PORT`          | `8787`                        |                                        |
-| `DATABASE_URL`  | `./data/invoice-app.db`       | Use `:memory:` for tests               |
-| `NODE_ENV`      | `development`                 | `production` enables `morgan combined` |
-| `CORS_ORIGIN`   | `http://localhost:5173`       | Frontend dev origin                    |
+| Var            | Default                 | Notes                                  |
+| -------------- | ----------------------- | -------------------------------------- |
+| `PORT`         | `8787`                  |                                        |
+| `DATABASE_URL` | `./data/invoice-app.db` | Use `:memory:` for tests               |
+| `NODE_ENV`     | `development`           | `production` enables `morgan combined` |
+| `CORS_ORIGIN`  | `http://localhost:5173` | Frontend dev origin                    |
 
 All env vars are validated via zod in `src/config/env.ts`. Boot will fail loudly on invalid values.
 

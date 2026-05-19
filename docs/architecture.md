@@ -74,17 +74,23 @@ invoice-app-backend/
 Every non-2xx response:
 
 ```json
-{ "error": { "code": "invoice_not_found", "message": "Invoice ABC not found", "details": null } }
+{
+	"error": {
+		"code": "invoice_not_found",
+		"message": "Invoice ABC not found",
+		"details": null
+	}
+}
 ```
 
-| Code              | When                                   |
-|-------------------|----------------------------------------|
-| `validation_error`| zod parse failure (body/query/params)  |
-| `not_found`       | Unmatched route                        |
-| `invoice_not_found` | GET/PATCH/DELETE on missing id       |
-| `client_not_found`| GET/PATCH on missing client id         |
-| `invalid_client`  | POST invoice with bad clientId         |
-| `internal_error`  | Unhandled - check server logs          |
+| Code                | When                                  |
+| ------------------- | ------------------------------------- |
+| `validation_error`  | zod parse failure (body/query/params) |
+| `not_found`         | Unmatched route                       |
+| `invoice_not_found` | GET/PATCH/DELETE on missing id        |
+| `client_not_found`  | GET/PATCH on missing client id        |
+| `invalid_client`    | POST invoice with bad clientId        |
+| `internal_error`    | Unhandled - check server logs         |
 
 `details` is `ZodError.flatten()` shape for `validation_error`. Frontend can pluck field errors.
 

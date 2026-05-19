@@ -4,16 +4,16 @@
 
 **Shipped:** stages 0-6 from the original [backend-plan](../../invoice-app/docs/backend-plan.md). Server boots, frontend integration verified, 16 tests passing.
 
-| Stage | Scope                                            | Status     |
-|-------|--------------------------------------------------|------------|
-| 0     | Scaffold: express + tsconfig + middleware        | done       |
-| 1     | Drizzle schema + migrations + seed (11 invoices) | done       |
-| 2     | Invoice read endpoints                           | done       |
-| 3     | Invoice write endpoints                          | done       |
-| 4     | Client endpoints                                 | done       |
-| 5     | Frontend wiring via Vite proxy                   | done       |
-| 6     | Tests (vitest + supertest, 16 passing)           | done       |
-| +     | `/payments/validate-card` (card-validator)       | done       |
+| Stage | Scope                                            | Status |
+| ----- | ------------------------------------------------ | ------ |
+| 0     | Scaffold: express + tsconfig + middleware        | done   |
+| 1     | Drizzle schema + migrations + seed (11 invoices) | done   |
+| 2     | Invoice read endpoints                           | done   |
+| 3     | Invoice write endpoints                          | done   |
+| 4     | Client endpoints                                 | done   |
+| 5     | Frontend wiring via Vite proxy                   | done   |
+| 6     | Tests (vitest + supertest, 16 passing)           | done   |
+| +     | `/payments/validate-card` (card-validator)       | done   |
 
 ## What's working
 
@@ -53,16 +53,16 @@ Each can ship in its own commit / PR.
 
 ## Files to know
 
-| File                                     | Why                                       |
-|------------------------------------------|-------------------------------------------|
-| `CLAUDE.md`                              | Coding conventions for the next agent     |
-| `src/app.ts`                             | `buildApp()` - mount new routes here      |
-| `src/db/schema.ts`                       | Drizzle schema - add tables here          |
-| `src/lib/overdue.ts`                     | Where derived status lives                |
-| `src/middleware/error-handler.ts`        | `HttpError` class + envelope shape        |
-| `src/middleware/validate.ts`             | zod middleware for body/query/params      |
-| `drizzle/`                               | Generated migrations - commit them        |
-| `tests/setup.ts`                         | In-memory DB wiring for vitest            |
+| File                              | Why                                   |
+| --------------------------------- | ------------------------------------- |
+| `CLAUDE.md`                       | Coding conventions for the next agent |
+| `src/app.ts`                      | `buildApp()` - mount new routes here  |
+| `src/db/schema.ts`                | Drizzle schema - add tables here      |
+| `src/lib/overdue.ts`              | Where derived status lives            |
+| `src/middleware/error-handler.ts` | `HttpError` class + envelope shape    |
+| `src/middleware/validate.ts`      | zod middleware for body/query/params  |
+| `drizzle/`                        | Generated migrations - commit them    |
+| `tests/setup.ts`                  | In-memory DB wiring for vitest        |
 
 ## When you change the schema
 

@@ -5,10 +5,10 @@
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export const deriveStatus = (
-  storedStatus: string,
-  paymentDue: string,
-  now: string = todayISO(),
+	storedStatus: string,
+	paymentDue: string,
+	now: string = todayISO(),
 ): string => {
-  if (storedStatus === "pending" && paymentDue < now) return "overdue";
-  return storedStatus;
+	if (storedStatus === "pending" && paymentDue < now) return "overdue";
+	return storedStatus;
 };

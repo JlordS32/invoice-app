@@ -5,6 +5,10 @@ import { paymentsService } from "./service.js";
 
 export const paymentsRouter = Router();
 
-paymentsRouter.post("/validate-card", validate(validateCardSchema), (req, res) => {
-  res.json(paymentsService.validateCard(req.body));
-});
+paymentsRouter.post(
+	"/validate-card",
+	validate(validateCardSchema),
+	(req, res) => {
+		res.json(paymentsService.validateCard(req.body));
+	},
+);

@@ -5,8 +5,8 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { env } from "@/config/env.js";
 
 const ensureDir = (path: string) => {
-  if (path === ":memory:") return;
-  mkdirSync(dirname(path), { recursive: true });
+	if (path === ":memory:") return;
+	mkdirSync(dirname(path), { recursive: true });
 };
 
 ensureDir(env.DATABASE_URL);
