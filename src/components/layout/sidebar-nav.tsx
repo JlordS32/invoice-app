@@ -53,7 +53,7 @@ export function SidebarNav({
   return (
     <aside
       className={cn(
-        "flex h-screen shrink-0 flex-col gap-6 border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground transition-[width]",
+        "no-print flex h-screen shrink-0 flex-col gap-6 border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground transition-[width]",
         collapsed ? "w-[72px]" : "w-[240px]",
       )}
     >

@@ -259,3 +259,47 @@
         letter-spacing: 0;
     }
 }
+
+@media print {
+    /* Page setup */
+    @page {
+        margin: 12mm;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    /* Hide chrome (sidebar, nav, hero actions, drawers, dialogs) */
+    [data-slot="sheet-overlay"],
+    [data-slot="sheet-content"],
+    [data-slot="alert-dialog-overlay"],
+    [data-slot="alert-dialog-content"],
+    .no-print {
+        display: none !important;
+    }
+
+    /* Promote print-area to fill the page */
+    .print-area {
+        box-shadow: none !important;
+        border: none !important;
+        background: #ffffff !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-inside: avoid;
+    }
+
+    /* App shell uses h-screen + overflow-hidden which clips print output */
+    html,
+    body,
+    #root,
+    #root > div,
+    main {
+        height: auto !important;
+        overflow: visible !important;
+    }
+}

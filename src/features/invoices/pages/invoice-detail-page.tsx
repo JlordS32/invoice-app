@@ -1,6 +1,18 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 import { useInvoice } from "../api/use-invoice";
 import { useMarkInvoicePaid } from "../api/use-update-invoice";
 import { useDeleteInvoice } from "../api/use-delete-invoice";
@@ -9,6 +21,7 @@ import { InvoiceDetailHero } from "../components/invoice-detail-hero";
 import { InvoiceFormDrawer } from "../components/invoice-form-drawer";
 import { InvoiceLineItems } from "../components/invoice-line-items";
 import { InvoiceMetaBlock } from "../components/invoice-meta-block";
+import { InvoiceSendEmailDrawer } from "../components/invoice-send-email-drawer";
 import { InvoiceTimeline } from "../components/invoice-timeline";
 
 export function InvoiceDetailPage() {
@@ -18,6 +31,8 @@ export function InvoiceDetailPage() {
   const markPaid = useMarkInvoicePaid();
   const remove = useDeleteInvoice();
   const [editing, setEditing] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const goBack = () => navigate("/invoices");
 
@@ -25,22 +40,32 @@ export function InvoiceDetailPage() {
   if (error || !invoice) return <DetailFrame><NotFound onBack={goBack} /></DetailFrame>;
 
   const handleMarkPaid = () => markPaid.mutate(invoice.id);
-  const handleDelete = () => {
-    remove.mutate(invoice.id, { onSuccess: goBack });
+  const handleConfirmDelete = () => {
+    remove.mutate(invoice.id, {
+      onSuccess: () => {
+        setConfirmingDelete(false);
+        goBack();
+      },
+    });
   };
+  const handleDownload = () => window.print();
 
   return (
     <DetailFrame>
-      <InvoiceDetailHero
-        invoice={invoice}
-        onBack={goBack}
-        onEdit={() => setEditing(true)}
-        onMarkPaid={handleMarkPaid}
-        onDelete={handleDelete}
-        markingPaid={markPaid.isPending}
-        deleting={remove.isPending}
-      />
-      <div className="flex flex-col gap-6 rounded-[14px] border border-border bg-card p-8 md:p-9">
+      <div className="no-print">
+        <InvoiceDetailHero
+          invoice={invoice}
+          onBack={goBack}
+          onDownload={handleDownload}
+          onSendEmail={() => setComposing(true)}
+          onEdit={() => setEditing(true)}
+          onMarkPaid={handleMarkPaid}
+          onDelete={() => setConfirmingDelete(true)}
+          markingPaid={markPaid.isPending}
+          deleting={remove.isPending}
+        />
+      </div>
+      <div className="print-area flex flex-col gap-6 rounded-[14px] border border-border bg-card p-8 md:p-9">
         <InvoiceMetaBlock invoice={invoice} />
         <Separator />
         <InvoiceAddresses invoice={invoice} />
@@ -48,13 +73,48 @@ export function InvoiceDetailPage() {
         <InvoiceLineItems invoice={invoice} />
         <DetailNote />
       </div>
-      <InvoiceTimeline invoice={invoice} />
+      <div className="no-print">
+        <InvoiceTimeline invoice={invoice} />
+      </div>
       <InvoiceFormDrawer
         mode="edit"
         open={editing}
         onClose={() => setEditing(false)}
         invoice={invoice}
       />
+      <InvoiceSendEmailDrawer
+        invoice={invoice}
+        open={composing}
+        onClose={() => setComposing(false)}
+      />
+      <AlertDialog
+        open={confirmingDelete}
+        onOpenChange={(next) => {
+          if (!remove.isPending) setConfirmingDelete(next);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm deletion</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove invoice #{invoice.id}. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirmDelete();
+              }}
+              disabled={remove.isPending}
+              className={cn(buttonVariants({ variant: "destructive" }), "rounded-full")}
+            >
+              Delete invoice
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DetailFrame>
   );
 }
