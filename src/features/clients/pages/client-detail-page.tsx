@@ -1,10 +1,22 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useInvoices } from "@/features/invoices/api/use-invoices";
+import { useArchiveClient } from "../api/use-archive-client";
 import { useClient } from "../api/use-client";
 import { ClientDetailHero } from "../components/client-detail-hero";
 import { ClientDetailKpis } from "../components/client-detail-kpis";
+import { ClientFormDrawer } from "../components/client-form-drawer";
 import { ClientInvoicesCard } from "../components/client-invoices-card";
 import { ClientSidePanel } from "../components/client-side-panel";
 import { useClientStats } from "../hooks/use-client-stats";
@@ -16,6 +28,9 @@ export function ClientDetailPage() {
   const { data: client, isLoading, isError } = useClient(id);
   const { data: invoices = [] } = useInvoices();
   const statsMap = useClientStats(invoices);
+  const archiveMut = useArchiveClient();
+  const [editOpen, setEditOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   const clientInvoices = useMemo(
     () => (id ? invoices.filter((inv) => inv.clientId === id) : []),
@@ -28,6 +43,16 @@ export function ClientDetailPage() {
   const stats = getStatsFor(statsMap, client.id, client.name);
   const openInvoice = (invoiceId: string) => navigate(`/invoices/${invoiceId}`);
 
+  const confirmArchive = async () => {
+    try {
+      await archiveMut.mutateAsync(client.id);
+      setArchiveOpen(false);
+      navigate("/clients");
+    } catch {
+      setArchiveOpen(false);
+    }
+  };
+
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
       <Link
@@ -38,13 +63,53 @@ export function ClientDetailPage() {
         Back to clients
       </Link>
 
-      <ClientDetailHero client={client} />
+      <ClientDetailHero
+        client={client}
+        onEdit={() => setEditOpen(true)}
+        onArchive={() => setArchiveOpen(true)}
+      />
       <ClientDetailKpis stats={stats} />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <ClientInvoicesCard invoices={clientInvoices} onOpenInvoice={openInvoice} />
         <ClientSidePanel client={client} />
       </div>
+
+      <ClientFormDrawer
+        mode="edit"
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        client={client}
+      />
+
+      <AlertDialog
+        open={archiveOpen}
+        onOpenChange={(next) => {
+          if (!archiveMut.isPending) setArchiveOpen(next);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Archive this client?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Archiving <span className="font-medium text-foreground">{client.name}</span>{" "}
+              hides them from your directory. Existing invoices remain.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={archiveMut.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                confirmArchive();
+              }}
+              disabled={archiveMut.isPending}
+            >
+              {archiveMut.isPending ? "Archiving..." : "Archive client"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
