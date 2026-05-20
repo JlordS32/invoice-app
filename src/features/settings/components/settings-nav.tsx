@@ -9,7 +9,7 @@ interface SettingsNavProps {
 
 export function SettingsNav({ active, onChange }: SettingsNavProps) {
   return (
-    <nav className="flex flex-col gap-1 self-start rounded-2xl border border-border bg-card p-2 shadow-card-sm">
+    <nav className="flex flex-col gap-1 self-start">
       {SECTION_TABS.map((tab) => {
         const isActive = active === tab.id;
         return (
@@ -18,14 +18,19 @@ export function SettingsNav({ active, onChange }: SettingsNavProps) {
             type="button"
             onClick={() => onChange(tab.id)}
             className={cn(
-              "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors",
+              "flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors",
               isActive
                 ? "bg-primary text-primary-foreground"
-                : "text-foreground hover:bg-muted",
+                : "text-foreground hover:bg-muted/60",
             )}
           >
-            <span className="font-medium">{tab.label}</span>
-            <ChevronRight className="size-3.5 opacity-70" />
+            <span>{tab.label}</span>
+            <ChevronRight
+              className={cn(
+                "size-3.5",
+                isActive ? "opacity-90" : "opacity-50",
+              )}
+            />
           </button>
         );
       })}
