@@ -18,7 +18,7 @@ export function SettingsNav({ active, onChange }: SettingsNavProps) {
             type="button"
             onClick={() => onChange(tab.id)}
             className={cn(
-              "flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors",
+              "flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors",
               isActive
                 ? "bg-primary text-primary-foreground"
                 : "text-foreground hover:bg-muted/60",
