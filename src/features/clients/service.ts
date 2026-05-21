@@ -1,5 +1,5 @@
-import { HttpError } from "@/middleware/error-handler.js";
 import { generateClientId } from "@/lib/id.js";
+import { errors } from "@/lib/errors.js";
 import {
 	addressFromColumns,
 	addressToColumns,
@@ -54,12 +54,7 @@ export const clientsService = {
 
 	getOrThrow(id: string): ClientDto {
 		const dto = this.findById(id);
-		if (!dto)
-			throw new HttpError(
-				404,
-				"client_not_found",
-				`Client ${id} not found`,
-			);
+		if (!dto) throw errors.clientNotFound(id);
 		return dto;
 	},
 

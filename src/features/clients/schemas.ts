@@ -5,8 +5,18 @@ import {
 } from "@/features/invoices/schemas.js";
 
 export const clientCreateSchema = z.object({
-	name: z.string().trim().min(1).max(200),
-	email: z.string().trim().email().max(254).optional().nullable(),
+	name: z
+		.string({ required_error: "Name is required." })
+		.trim()
+		.min(1, "Name is required.")
+		.max(200, "Name must be 200 characters or fewer."),
+	email: z
+		.string()
+		.trim()
+		.email("Email looks invalid.")
+		.max(254, "Email is too long.")
+		.optional()
+		.nullable(),
 	address: addressSchema.optional(),
 });
 
@@ -18,8 +28,17 @@ export const clientUpdateSchema = clientCreateSchema
 export const clientListQuerySchema = z.object({
 	q: z.string().trim().min(1).max(200).optional(),
 	archived: archivedFilterSchema,
-	limit: z.coerce.number().int().min(1).max(200).default(100),
-	offset: z.coerce.number().int().nonnegative().default(0),
+	limit: z.coerce
+		.number()
+		.int()
+		.min(1, "limit must be at least 1.")
+		.max(200, "limit can't exceed 200.")
+		.default(100),
+	offset: z.coerce
+		.number()
+		.int()
+		.nonnegative("offset can't be negative.")
+		.default(0),
 });
 
 export type ClientCreateInput = z.infer<typeof clientCreateSchema>;

@@ -40,17 +40,25 @@ Server-generated. Treat as opaque on the client.
 
 Every non-2xx response uses this shape:
 
-```json
-{
-	"error": {
-		"code": "string",
-		"message": "string",
-		"details": null
-	}
+```ts
+interface ErrorResponse {
+	error: {
+		code: string; // stable identifier - branch on this in the frontend
+		message: string; // technical message; safe for logs, not always pretty for users
+		userMessage?: string; // ready-to-show copy for toasts / dialogs (when set)
+		hint?: string; // actionable suggestion the UI can render alongside userMessage
+		details: object | null;
+	};
 }
 ```
 
-`details` is `null` unless the error carries structured info. Validation errors expose an `issues[]` array (path + code + message) so the frontend can map failures to specific form fields without parsing free-text messages. See 8.1.
+Frontend guidance:
+
+- **Branch on `code`**, not on `message`.
+- **Show `userMessage` when present**; fall back to your own copy keyed by `code` otherwise.
+- **Show `hint` next to `userMessage`** when present (it's always an action - "Send the invoice first" etc).
+- `message` is for logs / dev tooling.
+- Validation errors expose `details.issues[]` (path + code + message + optional `label`) so the frontend can mark specific form fields without parsing free-text. See §8.1.
 
 ### 1.6 Pagination
 
@@ -516,8 +524,9 @@ interface ValidationErrorDetails {
 	source: "body" | "query" | "params"; // which part of the request failed
 	issues: Array<{
 		path: string; // dot-joined field path, or "(root)"
+		label?: string; // domain label ("Payment terms"), present for known paths
 		code: string; // zod issue code (invalid_type, too_small, custom, ...)
-		message: string; // human-readable
+		message: string; // user-friendly message - safe to render inline next to the field
 		expected?: string;
 		received?: string;
 	}>;
@@ -525,6 +534,8 @@ interface ValidationErrorDetails {
 	formErrors: string[]; // top-level/refine errors
 }
 ```
+
+Array index segments in `path` are kept as numbers (`items.0.name`). The frontend gets a normalised `label` ("Item name") regardless of which index failed, so it can render `${label}: ${message}` without touching the path.
 
 `issues` is the canonical structured form - iterate over it in the frontend to map errors onto form fields. `fieldErrors` / `formErrors` are kept for convenience (zod's `flatten()` output).
 

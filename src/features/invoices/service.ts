@@ -1,6 +1,6 @@
-import { HttpError } from "@/middleware/error-handler.js";
 import { generateInvoiceId } from "@/lib/id.js";
 import { addressToPrefixedColumns } from "@/lib/address.js";
+import { errors } from "@/lib/errors.js";
 import { clientsService } from "@/features/clients/index.js";
 import { recordInvoiceEvent } from "@/features/events/emitter.js";
 import { partitionByExistence } from "@/lib/batch.js";
@@ -15,25 +15,14 @@ import type {
 
 const loadOrThrow = (id: string): InvoiceWithRelations => {
 	const rec = invoicesRepository.byId(id);
-	if (!rec)
-		throw new HttpError(
-			404,
-			"invoice_not_found",
-			`Invoice ${id} not found`,
-		);
+	if (!rec) throw errors.invoiceNotFound(id);
 	return rec;
 };
 
 const resolveClientId = (input: InvoiceCreateInput): string => {
 	if (input.clientId) {
 		const existing = clientsService.findById(input.clientId);
-		if (!existing)
-			throw new HttpError(
-				400,
-				"invalid_client",
-				`Client ${input.clientId} not found`,
-				{ field: "clientId" },
-			);
+		if (!existing) throw errors.invalidClient(input.clientId);
 		return existing.id;
 	}
 	return clientsService.create(input.client!).id;
@@ -96,12 +85,7 @@ export const invoicesService = {
 		const nextCreated = patch.createdAt ?? current.invoice.createdAt;
 		const nextDue = patch.paymentDue ?? current.invoice.paymentDue;
 		if (nextDue < nextCreated)
-			throw new HttpError(
-				400,
-				"invalid_date_range",
-				"paymentDue must be on or after createdAt",
-				{ createdAt: nextCreated, paymentDue: nextDue },
-			);
+			throw errors.invalidDateRange(nextCreated, nextDue);
 
 		const updates: Record<string, unknown> = {};
 		const copy = <K extends keyof InvoiceUpdateInput>(key: K) => {
@@ -124,18 +108,9 @@ export const invoicesService = {
 	markPaid(id: string) {
 		const current = loadOrThrow(id);
 		if (current.invoice.status === "paid")
-			throw new HttpError(
-				409,
-				"invoice_already_paid",
-				`Invoice ${id} is already marked paid`,
-			);
+			throw errors.invoiceAlreadyPaid(id);
 		if (current.invoice.status === "draft")
-			throw new HttpError(
-				409,
-				"invoice_not_payable",
-				`Invoice ${id} is a draft - send/finalize it before marking paid`,
-				{ storedStatus: current.invoice.status },
-			);
+			throw errors.invoiceNotPayable(id, current.invoice.status);
 		invoicesRepository.update(id, { status: "paid" });
 		const dto = this.getOrThrow(id);
 		recordInvoiceEvent("payment_received", dto);
@@ -144,12 +119,7 @@ export const invoicesService = {
 
 	delete(id: string) {
 		const ok = invoicesRepository.delete(id);
-		if (!ok)
-			throw new HttpError(
-				404,
-				"invoice_not_found",
-				`Invoice ${id} not found`,
-			);
+		if (!ok) throw errors.invoiceNotFound(id);
 	},
 
 	batchSetArchived(ids: string[], archived: boolean) {
