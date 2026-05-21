@@ -80,7 +80,7 @@ function InvoiceCard({
       </div>
       <div className="flex min-w-0 items-center gap-2.5">
         <Avatar className="size-8">
-          <AvatarFallback className="text-[10px] font-medium">
+          <AvatarFallback className="bg-[#3F4267] text-[10px] font-medium text-white">
             {initials(invoice.clientName || "-")}
           </AvatarFallback>
         </Avatar>
