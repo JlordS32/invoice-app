@@ -26,3 +26,4 @@ design-ref/
 *.njsproj
 *.sln
 *.sw?
+.tmp-design/
