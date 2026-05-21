@@ -1,5 +1,9 @@
 export { SettingsPage } from "./pages/settings-page";
-export { useProfileSettings } from "./hooks/use-settings";
+export {
+  useBankingSettings,
+  useBusinessSettings,
+  useProfileSettings,
+} from "./hooks/use-settings";
 export type {
   BankingSettings,
   BusinessSettings,

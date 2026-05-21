@@ -1,20 +1,33 @@
-import { SAMPLE_INVOICE } from "../constants/sample";
+import type { Invoice } from "@/features/invoices";
+import { SAMPLE_BANK, SAMPLE_INVOICE, SAMPLE_STUDIO } from "../constants/sample";
 import { buildCanvasStyle, DENSITY_SPEC } from "../utils/canvas-style";
 import type { TemplateConfig } from "../types/template";
 import { PaperAddresses } from "./paper/paper-addresses";
-import { PaperFooter } from "./paper/paper-footer";
-import { PaperHeader } from "./paper/paper-header";
+import { PaperFooter, type PaperBank } from "./paper/paper-footer";
+import { PaperHeader, type PaperStudio } from "./paper/paper-header";
 import { PaperItems } from "./paper/paper-items";
 import { PaperTotals } from "./paper/paper-totals";
 
-interface TemplateCanvasProps {
-  cfg: TemplateConfig;
+export interface PaperStudioWithSignatory extends PaperStudio {
+  signatory: string;
 }
 
-export function TemplateCanvas({ cfg }: TemplateCanvasProps) {
+interface TemplateCanvasProps {
+  cfg: TemplateConfig;
+  invoice?: Invoice;
+  studio?: PaperStudioWithSignatory;
+  bank?: PaperBank;
+}
+
+export function TemplateCanvas({
+  cfg,
+  invoice = SAMPLE_INVOICE,
+  studio = SAMPLE_STUDIO,
+  bank = SAMPLE_BANK,
+}: TemplateCanvasProps) {
   const style = buildCanvasStyle(cfg);
   const density = DENSITY_SPEC[cfg.density];
-  const subtotal = SAMPLE_INVOICE.items.reduce((sum, item) => sum + item.total, 0);
+  const subtotal = invoice.items.reduce((sum, item) => sum + item.total, 0);
 
   return (
     <div
@@ -28,11 +41,11 @@ export function TemplateCanvas({ cfg }: TemplateCanvasProps) {
           style={{ background: "var(--paper-accent)" }}
         />
       )}
-      <PaperHeader cfg={cfg} invoiceId={SAMPLE_INVOICE.id} />
-      <PaperAddresses invoice={SAMPLE_INVOICE} cfg={cfg} />
-      <PaperItems invoice={SAMPLE_INVOICE} cfg={cfg} />
+      <PaperHeader cfg={cfg} invoiceId={invoice.id} studio={studio} />
+      <PaperAddresses invoice={invoice} cfg={cfg} />
+      <PaperItems invoice={invoice} cfg={cfg} />
       <PaperTotals subtotal={subtotal} cfg={cfg} />
-      <PaperFooter cfg={cfg} />
+      <PaperFooter cfg={cfg} bank={bank} signatory={studio.signatory} />
     </div>
   );
 }

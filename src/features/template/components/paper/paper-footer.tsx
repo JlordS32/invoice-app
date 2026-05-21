@@ -1,14 +1,22 @@
-import { SAMPLE_BANK, SAMPLE_STUDIO } from "../../constants/sample";
 import { DENSITY_SPEC } from "../../utils/canvas-style";
 import type { TemplateConfig } from "../../types/template";
 
+export interface PaperBank {
+  bank: string;
+  bsb: string;
+  account: string;
+  payId: string;
+}
+
 interface PaperFooterProps {
   cfg: TemplateConfig;
+  bank: PaperBank;
+  signatory: string;
 }
 
 const MONO_FONT = '"JetBrains Mono Variable", ui-monospace, monospace';
 
-export function PaperFooter({ cfg }: PaperFooterProps) {
+export function PaperFooter({ cfg, bank, signatory }: PaperFooterProps) {
   const density = DENSITY_SPEC[cfg.density];
 
   return (
@@ -20,18 +28,18 @@ export function PaperFooter({ cfg }: PaperFooterProps) {
         gap: density.footGap,
       }}
     >
-      {cfg.showBank && <BankBlock />}
+      {cfg.showBank && <BankBlock bank={bank} />}
       {cfg.showNotes && cfg.paymentReminder && (
         <p className="m-0 text-[11px] leading-[1.6]" style={{ color: "#71717A" }}>
           {cfg.paymentReminder}
         </p>
       )}
-      <FooterBottom cfg={cfg} />
+      <FooterBottom cfg={cfg} signatory={signatory} />
     </footer>
   );
 }
 
-function BankBlock() {
+function BankBlock({ bank }: { bank: PaperBank }) {
   return (
     <div
       className="rounded-md p-4"
@@ -44,10 +52,10 @@ function BankBlock() {
         Payment details
       </div>
       <div className="grid grid-cols-4 gap-3">
-        <BankCell label="Bank" value={SAMPLE_BANK.bank} />
-        <BankCell label="BSB" value={SAMPLE_BANK.bsb} mono />
-        <BankCell label="Account" value={SAMPLE_BANK.account} mono />
-        <BankCell label="PayID" value={SAMPLE_BANK.payId} />
+        <BankCell label="Bank" value={bank.bank} />
+        <BankCell label="BSB" value={bank.bsb} mono />
+        <BankCell label="Account" value={bank.account} mono />
+        <BankCell label="PayID" value={bank.payId} />
       </div>
     </div>
   );
@@ -76,7 +84,7 @@ function BankCell({ label, value, mono }: { label: string; value: string; mono?:
   );
 }
 
-function FooterBottom({ cfg }: { cfg: TemplateConfig }) {
+function FooterBottom({ cfg, signatory }: { cfg: TemplateConfig; signatory: string }) {
   if (!cfg.footerNote && !cfg.showSignature) return null;
   return (
     <div
@@ -98,7 +106,7 @@ function FooterBottom({ cfg }: { cfg: TemplateConfig }) {
             className="text-[8.5px] tracking-[0.14em] uppercase"
             style={{ fontFamily: MONO_FONT, color: "#8E8E97" }}
           >
-            Authorised signatory · {SAMPLE_STUDIO.signatory}
+            Authorised signatory · {signatory}
           </div>
         </div>
       )}

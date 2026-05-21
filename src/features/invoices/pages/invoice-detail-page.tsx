@@ -11,18 +11,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { useInvoice } from "../api/use-invoice";
 import { useMarkInvoicePaid } from "../api/use-update-invoice";
 import { useDeleteInvoice } from "../api/use-delete-invoice";
-import { InvoiceAddresses } from "../components/invoice-addresses";
-import { InvoiceDetailHero } from "../components/invoice-detail-hero";
+import { InvoiceDetailScreen } from "../components/invoice-detail-screen";
 import { InvoiceFormDrawer } from "../components/invoice-form-drawer";
-import { InvoiceLineItems } from "../components/invoice-line-items";
-import { InvoiceMetaBlock } from "../components/invoice-meta-block";
+import { InvoicePrintCanvas } from "../components/invoice-print-canvas";
 import { InvoiceSendEmailDrawer } from "../components/invoice-send-email-drawer";
-import { InvoiceTimeline } from "../components/invoice-timeline";
 
 export function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -52,30 +48,18 @@ export function InvoiceDetailPage() {
 
   return (
     <DetailFrame>
-      <div className="no-print">
-        <InvoiceDetailHero
-          invoice={invoice}
-          onBack={goBack}
-          onDownload={handleDownload}
-          onSendEmail={() => setComposing(true)}
-          onEdit={() => setEditing(true)}
-          onMarkPaid={handleMarkPaid}
-          onDelete={() => setConfirmingDelete(true)}
-          markingPaid={markPaid.isPending}
-          deleting={remove.isPending}
-        />
-      </div>
-      <div className="print-area flex flex-col gap-6 rounded-[14px] border border-border bg-card p-8 md:p-9">
-        <InvoiceMetaBlock invoice={invoice} />
-        <Separator />
-        <InvoiceAddresses invoice={invoice} />
-        <Separator />
-        <InvoiceLineItems invoice={invoice} />
-        <DetailNote />
-      </div>
-      <div className="no-print">
-        <InvoiceTimeline invoice={invoice} />
-      </div>
+      <InvoiceDetailScreen
+        invoice={invoice}
+        onBack={goBack}
+        onDownload={handleDownload}
+        onSendEmail={() => setComposing(true)}
+        onEdit={() => setEditing(true)}
+        onMarkPaid={handleMarkPaid}
+        onDelete={() => setConfirmingDelete(true)}
+        markingPaid={markPaid.isPending}
+        deleting={remove.isPending}
+      />
+      <InvoicePrintCanvas invoice={invoice} />
       <InvoiceFormDrawer
         mode="edit"
         open={editing}
@@ -123,20 +107,6 @@ function DetailFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
       {children}
-    </div>
-  );
-}
-
-function DetailNote() {
-  return (
-    <div className="rounded-xl border-l-2 border-primary bg-muted/50 px-5 py-4">
-      <span className="font-mono text-[11px] tracking-wider text-muted-foreground">
-        NOTES
-      </span>
-      <p className="mt-2 text-[13px] leading-relaxed text-foreground/80">
-        Thank you for the continued partnership. Payment via bank transfer or card link in the
-        original email. Late payments accrue 1.5% per month after 14 days.
-      </p>
     </div>
   );
 }

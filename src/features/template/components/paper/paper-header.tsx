@@ -1,11 +1,17 @@
 import { cn } from "@/lib/utils";
-import { SAMPLE_STUDIO } from "../../constants/sample";
 import { DENSITY_SPEC } from "../../utils/canvas-style";
 import type { TemplateConfig } from "../../types/template";
+
+export interface PaperStudio {
+  mark: string;
+  name: string;
+  meta: string;
+}
 
 interface PaperHeaderProps {
   cfg: TemplateConfig;
   invoiceId: string;
+  studio: PaperStudio;
 }
 
 const LOGO_ALIGN: Record<TemplateConfig["logoPosition"], string> = {
@@ -14,7 +20,7 @@ const LOGO_ALIGN: Record<TemplateConfig["logoPosition"], string> = {
   center: "flex-col items-center text-center gap-3.5",
 };
 
-export function PaperHeader({ cfg, invoiceId }: PaperHeaderProps) {
+export function PaperHeader({ cfg, invoiceId, studio }: PaperHeaderProps) {
   const density = DENSITY_SPEC[cfg.density];
   const isBand = cfg.headerStyle === "band";
   const padding = isBand ? density.headPadYBand : density.headPadY;
@@ -35,7 +41,7 @@ export function PaperHeader({ cfg, invoiceId }: PaperHeaderProps) {
         )}
         style={innerStyle}
       >
-        {cfg.showLogo && <StudioLogo isBand={isBand} />}
+        {cfg.showLogo && <StudioLogo isBand={isBand} studio={studio} />}
         <MetaBlock
           invoiceId={invoiceId}
           isBand={isBand}
@@ -46,7 +52,7 @@ export function PaperHeader({ cfg, invoiceId }: PaperHeaderProps) {
   );
 }
 
-function StudioLogo({ isBand }: { isBand: boolean }) {
+function StudioLogo({ isBand, studio }: { isBand: boolean; studio: PaperStudio }) {
   return (
     <div className="flex items-center gap-3">
       <div
@@ -57,7 +63,7 @@ function StudioLogo({ isBand }: { isBand: boolean }) {
           fontFamily: "var(--paper-h-font)",
         }}
       >
-        {SAMPLE_STUDIO.mark}
+        {studio.mark}
       </div>
       <div>
         <div
@@ -67,13 +73,13 @@ function StudioLogo({ isBand }: { isBand: boolean }) {
             color: isBand ? "#fff" : "#18181B",
           }}
         >
-          {SAMPLE_STUDIO.name}
+          {studio.name}
         </div>
         <div
           className="mt-0.5 text-[10px]"
           style={{ color: isBand ? "rgba(255,255,255,0.7)" : "#71717A" }}
         >
-          {SAMPLE_STUDIO.meta}
+          {studio.meta}
         </div>
       </div>
     </div>

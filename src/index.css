@@ -260,6 +260,12 @@
     }
 }
 
+/* Print/screen visibility helpers - kept outside @media print so the
+ * print-only element is hidden during normal browsing. */
+.print-only {
+    display: none;
+}
+
 @media print {
     /* Page setup */
     @page {
@@ -277,11 +283,21 @@
     [data-slot="sheet-content"],
     [data-slot="alert-dialog-overlay"],
     [data-slot="alert-dialog-content"],
-    .no-print {
+    .no-print,
+    .screen-only {
         display: none !important;
     }
 
-    /* Promote print-area to fill the page */
+    /* Reveal print-only blocks and reset positioning so the canvas
+     * flows naturally in the print stream. */
+    .print-only {
+        display: block !important;
+        position: static !important;
+        padding: 0 !important;
+        background: #fff !important;
+    }
+
+    /* Promote print-area to fill the page (template builder export). */
     .print-area {
         box-shadow: none !important;
         border: none !important;
