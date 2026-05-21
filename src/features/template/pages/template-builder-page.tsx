@@ -1,13 +1,27 @@
+import { useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/data-table";
+import {
+  LeaveGuard,
+  PageHeader,
+  SaveConfirmDialog,
+  SaveDiscardBar,
+} from "@/components/data-table";
 import { TemplateCanvas } from "../components/template-canvas";
 import { TemplateControls } from "../components/template-controls";
 import { TemplatePreviewArea } from "../components/template-preview-area";
 import { useTemplateConfig } from "../hooks/use-template-config";
+import { useTemplateDraft } from "../hooks/use-template-draft";
 
 export function TemplateBuilderPage() {
-  const { value: cfg, update, reset } = useTemplateConfig();
+  const { reset } = useTemplateConfig();
+  const { draft, update, discard, save, diffs, hasChanges } = useTemplateDraft();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const handleConfirmSave = () => {
+    save();
+    setConfirmOpen(false);
+  };
 
   return (
     <>
@@ -15,10 +29,10 @@ export function TemplateBuilderPage() {
         <PageHeader
           eyebrow="DOCUMENT · INVOICE PAPER"
           title="Template"
-          subtitle="Customise the look of every invoice your clients receive. Changes save automatically and apply to every invoice you send."
+          subtitle="Customise the look of every invoice your clients receive. Review the floating bar to save or discard changes."
           actions={
             <>
-              <Button variant="ghost" onClick={reset}>
+              <Button variant="ghost" onClick={reset} disabled={hasChanges}>
                 Reset to default
               </Button>
               <Button variant="default" onClick={() => window.print()}>
@@ -30,14 +44,33 @@ export function TemplateBuilderPage() {
         />
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <TemplateControls cfg={cfg} update={update} />
-          <TemplatePreviewArea cfg={cfg} />
+          <TemplateControls cfg={draft} update={update} />
+          <TemplatePreviewArea cfg={draft} />
         </div>
       </div>
 
       <div className="print-only fixed inset-0 z-[1] overflow-hidden bg-white">
-        <TemplateCanvas cfg={cfg} />
+        <TemplateCanvas cfg={draft} />
       </div>
+
+      <SaveDiscardBar
+        visible={hasChanges}
+        changeCount={diffs.length}
+        onSave={() => setConfirmOpen(true)}
+        onDiscard={discard}
+      />
+      <SaveConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        diffs={diffs}
+        onConfirm={handleConfirmSave}
+      />
+      <LeaveGuard
+        when={hasChanges}
+        diffs={diffs}
+        onSave={save}
+        onDiscard={discard}
+      />
     </>
   );
 }

@@ -12,34 +12,29 @@ import {
   NUMBER_FORMAT_OPTIONS,
   REMINDER_OPTIONS,
 } from "../constants/settings";
-import { useDefaultsSettings } from "../hooks/use-settings";
+import { useSettingsDraftContext } from "../hooks/use-settings-draft";
 import type {
-  DefaultsSettings,
   NetTerms,
   NumberFormat,
   ReminderCadence,
 } from "../types/settings";
 import { SettingsCard } from "./settings-card";
 import { FieldGrid, SettingsField } from "./settings-field";
-import { SettingsFormFooter } from "./settings-form-footer";
 
 export function DefaultsSection() {
-  const { value, setValue, reset } = useDefaultsSettings();
-
-  const update = <K extends keyof DefaultsSettings>(key: K, next: DefaultsSettings[K]) =>
-    setValue((prev) => ({ ...prev, [key]: next }));
+  const { draft, update } = useSettingsDraftContext();
+  const defaults = draft.defaults;
 
   return (
     <SettingsCard
       title="Invoice defaults"
       hint="Used when you click 'New invoice'."
-      footer={<SettingsFormFooter onDiscard={reset} />}
     >
       <FieldGrid>
         <SettingsField label="Number format">
           <Select
-            value={value.numberFormat}
-            onValueChange={(v) => update("numberFormat", v as NumberFormat)}
+            value={defaults.numberFormat}
+            onValueChange={(v) => update("defaults", { numberFormat: v as NumberFormat })}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -56,14 +51,14 @@ export function DefaultsSection() {
         <SettingsField label="Next number">
           <Input
             className="font-mono"
-            value={value.nextNumber}
-            onChange={(e) => update("nextNumber", e.target.value)}
+            value={defaults.nextNumber}
+            onChange={(e) => update("defaults", { nextNumber: e.target.value })}
           />
         </SettingsField>
         <SettingsField label="Default terms">
           <Select
-            value={value.defaultTerms}
-            onValueChange={(v) => update("defaultTerms", v as NetTerms)}
+            value={defaults.defaultTerms}
+            onValueChange={(v) => update("defaults", { defaultTerms: v as NetTerms })}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -79,8 +74,8 @@ export function DefaultsSection() {
         </SettingsField>
         <SettingsField label="Reminder cadence">
           <Select
-            value={value.reminderCadence}
-            onValueChange={(v) => update("reminderCadence", v as ReminderCadence)}
+            value={defaults.reminderCadence}
+            onValueChange={(v) => update("defaults", { reminderCadence: v as ReminderCadence })}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -97,8 +92,8 @@ export function DefaultsSection() {
         <SettingsField label="Default notes" wide>
           <Textarea
             rows={4}
-            value={value.defaultNotes}
-            onChange={(e) => update("defaultNotes", e.target.value)}
+            value={defaults.defaultNotes}
+            onChange={(e) => update("defaults", { defaultNotes: e.target.value })}
           />
         </SettingsField>
       </FieldGrid>

@@ -78,3 +78,11 @@ export interface EmailSettings {
   body: string;
   signature: string;
 }
+
+export interface SettingsDraft {
+  profile: ProfileSettings;
+  business: BusinessSettings;
+  banking: BankingSettings;
+  defaults: DefaultsSettings;
+  email: EmailSettings;
+}

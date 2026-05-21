@@ -11,50 +11,35 @@ import {
 } from "@/components/ui/select";
 import { initials } from "@/lib/format";
 import { CURRENCY_OPTIONS } from "../constants/settings";
-import {
-  useBusinessSettings,
-  useProfileSettings,
-} from "../hooks/use-settings";
-import type {
-  BusinessSettings,
-  Currency,
-  GstStatus,
-  ProfileSettings,
-} from "../types/settings";
+import { useSettingsDraftContext } from "../hooks/use-settings-draft";
+import type { Currency, GstStatus } from "../types/settings";
 import { SettingsCard } from "./settings-card";
 import { FieldGrid, SettingsField } from "./settings-field";
-import { SettingsFormFooter } from "./settings-form-footer";
 
 export function BusinessSection() {
-  const business = useBusinessSettings();
-  const profile = useProfileSettings();
-
-  const updateBusiness = <K extends keyof BusinessSettings>(key: K, next: BusinessSettings[K]) =>
-    business.setValue((prev) => ({ ...prev, [key]: next }));
-
-  const updateProfile = <K extends keyof ProfileSettings>(key: K, next: ProfileSettings[K]) =>
-    profile.setValue((prev) => ({ ...prev, [key]: next }));
+  const { draft, update } = useSettingsDraftContext();
+  const business = draft.business;
+  const profile = draft.profile;
 
   return (
     <div className="flex flex-col gap-4">
       <SettingsCard
         title="Your profile"
         hint="No login needed - this drives the avatar and name shown in the sidebar."
-        footer={<SettingsFormFooter onDiscard={profile.reset} />}
       >
         <FieldGrid>
           <SettingsField label="Your name">
             <Input
-              value={profile.value.name}
-              onChange={(e) => updateProfile("name", e.target.value)}
+              value={profile.name}
+              onChange={(e) => update("profile", { name: e.target.value })}
               placeholder="e.g. Olivia Park"
             />
           </SettingsField>
           <SettingsField label="Your email">
             <Input
               type="email"
-              value={profile.value.email}
-              onChange={(e) => updateProfile("email", e.target.value)}
+              value={profile.email}
+              onChange={(e) => update("profile", { email: e.target.value })}
               placeholder="you@studio.com"
             />
           </SettingsField>
@@ -64,20 +49,19 @@ export function BusinessSection() {
       <SettingsCard
         title="Identity"
         hint="This information appears on every invoice you send."
-        footer={<SettingsFormFooter onDiscard={business.reset} />}
       >
-        <LogoRow name={profile.value.name} />
+        <LogoRow name={profile.name} />
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <SettingsField label="Display name">
             <Input
-              value={business.value.displayName}
-              onChange={(e) => updateBusiness("displayName", e.target.value)}
+              value={business.displayName}
+              onChange={(e) => update("business", { displayName: e.target.value })}
             />
           </SettingsField>
           <SettingsField label="Legal entity">
             <Input
-              value={business.value.legalEntity}
-              onChange={(e) => updateBusiness("legalEntity", e.target.value)}
+              value={business.legalEntity}
+              onChange={(e) => update("business", { legalEntity: e.target.value })}
             />
           </SettingsField>
         </div>
@@ -85,14 +69,14 @@ export function BusinessSection() {
           <SettingsField label="ABN" hint="11 digits">
             <Input
               className="font-mono"
-              value={business.value.taxId}
-              onChange={(e) => updateBusiness("taxId", e.target.value)}
+              value={business.taxId}
+              onChange={(e) => update("business", { taxId: e.target.value })}
             />
           </SettingsField>
           <SettingsField label="Default currency">
             <Select
-              value={business.value.currency}
-              onValueChange={(v) => updateBusiness("currency", v as Currency)}
+              value={business.currency}
+              onValueChange={(v) => update("business", { currency: v as Currency })}
             >
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -108,8 +92,8 @@ export function BusinessSection() {
           </SettingsField>
           <SettingsField label="GST registered">
             <Select
-              value={business.value.gstRegistered}
-              onValueChange={(v) => updateBusiness("gstRegistered", v as GstStatus)}
+              value={business.gstRegistered}
+              onValueChange={(v) => update("business", { gstRegistered: v as GstStatus })}
             >
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -128,26 +112,26 @@ export function BusinessSection() {
           <SettingsField label="Email">
             <Input
               type="email"
-              value={business.value.email}
-              onChange={(e) => updateBusiness("email", e.target.value)}
+              value={business.email}
+              onChange={(e) => update("business", { email: e.target.value })}
             />
           </SettingsField>
           <SettingsField label="Phone">
             <Input
-              value={business.value.phone}
-              onChange={(e) => updateBusiness("phone", e.target.value)}
+              value={business.phone}
+              onChange={(e) => update("business", { phone: e.target.value })}
             />
           </SettingsField>
           <SettingsField label="Website">
             <Input
-              value={business.value.website}
-              onChange={(e) => updateBusiness("website", e.target.value)}
+              value={business.website}
+              onChange={(e) => update("business", { website: e.target.value })}
             />
           </SettingsField>
           <SettingsField label="Address" wide>
             <Input
-              value={business.value.address}
-              onChange={(e) => updateBusiness("address", e.target.value)}
+              value={business.address}
+              onChange={(e) => update("business", { address: e.target.value })}
             />
           </SettingsField>
         </FieldGrid>

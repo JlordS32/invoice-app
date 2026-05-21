@@ -7,24 +7,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useEmailSettings } from "../hooks/use-settings";
+import { useSettingsDraftContext } from "../hooks/use-settings-draft";
 import { useOAuthActions } from "../hooks/use-oauth-actions";
-import type { EmailSettings, MailProviderId } from "../types/settings";
+import type { MailProviderId } from "../types/settings";
 import { EmailTemplateCard } from "./email-template-card";
 import { EmailToggleRow } from "./email-toggle-row";
 import { OAuthProviderCard } from "./oauth-provider-card";
 import { SecurityBanner } from "./security-banner";
 import { SettingsCard } from "./settings-card";
 import { FieldGrid, SettingsField } from "./settings-field";
-import { SettingsFormFooter } from "./settings-form-footer";
 
 export function EmailSection() {
-  const { value, setValue, reset } = useEmailSettings();
-  const { connect, disconnect } = useOAuthActions(setValue);
+  const { draft, update } = useSettingsDraftContext();
+  const { setValue: setPersistedEmail } = useEmailSettings();
+  const { connect, disconnect } = useOAuthActions(setPersistedEmail);
 
-  const update = <K extends keyof EmailSettings>(key: K, next: EmailSettings[K]) =>
-    setValue((prev) => ({ ...prev, [key]: next }));
+  const email = draft.email;
 
-  const connectedList = Object.values(value.connections).filter((c) => c.connected);
+  const connectedList = Object.values(email.connections).filter((c) => c.connected);
   const anyConnected = connectedList.length > 0;
 
   return (
@@ -39,24 +39,20 @@ export function EmailSection() {
         hint="Send invoices and reminders from your own inbox so replies come straight back to you."
       >
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {Object.values(value.connections).map((c) => (
+          {Object.values(email.connections).map((c) => (
             <OAuthProviderCard
               key={c.id}
               provider={c}
-              isPrimary={value.primaryProvider === c.id}
+              isPrimary={email.primaryProvider === c.id}
               onConnect={() => connect(c.id)}
               onDisconnect={() => disconnect(c.id)}
-              onMakePrimary={() => update("primaryProvider", c.id)}
+              onMakePrimary={() => update("email", { primaryProvider: c.id })}
             />
           ))}
         </div>
       </SettingsCard>
 
-      <SettingsCard
-        title="Sending"
-        hint="How outgoing email behaves."
-        footer={<SettingsFormFooter onDiscard={reset} />}
-      >
+      <SettingsCard title="Sending" hint="How outgoing email behaves.">
         <FieldGrid>
           <SettingsField
             label="Primary sender"
@@ -64,9 +60,9 @@ export function EmailSection() {
             hint="Used by default for every outgoing invoice email."
           >
             <Select
-              value={value.primaryProvider ?? ""}
+              value={email.primaryProvider ?? ""}
               disabled={!anyConnected}
-              onValueChange={(v) => update("primaryProvider", v as MailProviderId)}
+              onValueChange={(v) => update("email", { primaryProvider: v as MailProviderId })}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="No accounts connected" />
@@ -81,7 +77,10 @@ export function EmailSection() {
             </Select>
           </SettingsField>
           <SettingsField label="Reply-to" hint="Override for client replies">
-            <Input value={value.replyTo} onChange={(e) => update("replyTo", e.target.value)} />
+            <Input
+              value={email.replyTo}
+              onChange={(e) => update("email", { replyTo: e.target.value })}
+            />
           </SettingsField>
         </FieldGrid>
 
@@ -89,31 +88,31 @@ export function EmailSection() {
           <EmailToggleRow
             label="Attach invoice as PDF"
             hint="Always include a PDF copy of the invoice."
-            checked={value.attachPdf}
-            onChange={(v) => update("attachPdf", v)}
+            checked={email.attachPdf}
+            onChange={(v) => update("email", { attachPdf: v })}
           />
           <EmailToggleRow
             label="BCC myself"
             hint="Keep a paper trail in your own inbox."
-            checked={value.bccSelf}
-            onChange={(v) => update("bccSelf", v)}
+            checked={email.bccSelf}
+            onChange={(v) => update("email", { bccSelf: v })}
           />
           <EmailToggleRow
             label="Track when a client opens the email"
             hint="Adds a tiny invisible pixel."
-            checked={value.trackOpens}
-            onChange={(v) => update("trackOpens", v)}
+            checked={email.trackOpens}
+            onChange={(v) => update("email", { trackOpens: v })}
           />
         </div>
       </SettingsCard>
 
       <EmailTemplateCard
-        subject={value.subject}
-        body={value.body}
-        signature={value.signature}
-        onSubjectChange={(v) => update("subject", v)}
-        onBodyChange={(v) => update("body", v)}
-        onSignatureChange={(v) => update("signature", v)}
+        subject={email.subject}
+        body={email.body}
+        signature={email.signature}
+        onSubjectChange={(v) => update("email", { subject: v })}
+        onBodyChange={(v) => update("email", { body: v })}
+        onSignatureChange={(v) => update("email", { signature: v })}
       />
     </div>
   );

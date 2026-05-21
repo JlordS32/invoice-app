@@ -8,10 +8,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BANK_CURRENCY_OPTIONS, PAYID_TYPES } from "../constants/settings";
-import { useBankingSettings } from "../hooks/use-settings";
+import { useSettingsDraftContext } from "../hooks/use-settings-draft";
 import type {
   BankingPrimary,
-  BankingSettings,
   Currency,
   PayIdType,
   TaxAndFees,
@@ -20,19 +19,16 @@ import { InputWithSuffix } from "./input-with-suffix";
 import { SecurityBanner } from "./security-banner";
 import { SettingsCard } from "./settings-card";
 import { FieldGrid, SettingsField } from "./settings-field";
-import { SettingsFormFooter } from "./settings-form-footer";
 
 export function BankingSection() {
-  const { value, setValue, reset } = useBankingSettings();
+  const { draft, update } = useSettingsDraftContext();
+  const banking = draft.banking;
 
   const updatePrimary = <K extends keyof BankingPrimary>(key: K, next: BankingPrimary[K]) =>
-    setValue((prev: BankingSettings) => ({ ...prev, primary: { ...prev.primary, [key]: next } }));
+    update("banking", { primary: { ...banking.primary, [key]: next } });
 
   const updateTax = <K extends keyof TaxAndFees>(key: K, next: TaxAndFees[K]) =>
-    setValue((prev: BankingSettings) => ({
-      ...prev,
-      taxAndFees: { ...prev.taxAndFees, [key]: next },
-    }));
+    update("banking", { taxAndFees: { ...banking.taxAndFees, [key]: next } });
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,24 +40,23 @@ export function BankingSection() {
       <SettingsCard
         title="Primary bank account"
         hint="Shown by default on AUD invoices."
-        footer={<SettingsFormFooter onDiscard={reset} status="Last verified · 12 May 2026" />}
       >
         <FieldGrid>
           <SettingsField label="Account holder" wide>
             <Input
-              value={value.primary.accountName}
+              value={banking.primary.accountName}
               onChange={(e) => updatePrimary("accountName", e.target.value)}
             />
           </SettingsField>
           <SettingsField label="Bank name">
             <Input
-              value={value.primary.bankName}
+              value={banking.primary.bankName}
               onChange={(e) => updatePrimary("bankName", e.target.value)}
             />
           </SettingsField>
           <SettingsField label="Currency">
             <Select
-              value={value.primary.currency}
+              value={banking.primary.currency}
               onValueChange={(v) => updatePrimary("currency", v as Currency)}
             >
               <SelectTrigger className="w-full">
@@ -79,20 +74,20 @@ export function BankingSection() {
           <SettingsField label="BSB" hint="6 digits, e.g. 062-001">
             <Input
               className="font-mono"
-              value={value.primary.bsb}
+              value={banking.primary.bsb}
               onChange={(e) => updatePrimary("bsb", e.target.value)}
             />
           </SettingsField>
           <SettingsField label="Account number" hint="Encrypted">
             <Input
-              value={value.primary.accountNumber}
+              value={banking.primary.accountNumber}
               onChange={(e) => updatePrimary("accountNumber", e.target.value)}
             />
           </SettingsField>
           <SettingsField label="SWIFT / BIC" hint="For international wires">
             <Input
               className="font-mono"
-              value={value.primary.swift}
+              value={banking.primary.swift}
               onChange={(e) => updatePrimary("swift", e.target.value)}
             />
           </SettingsField>
@@ -113,7 +108,7 @@ export function BankingSection() {
           <FieldGrid>
             <SettingsField label="PayID type">
               <Select
-                value={value.primary.payIdType}
+                value={banking.primary.payIdType}
                 onValueChange={(v) => updatePrimary("payIdType", v as PayIdType)}
               >
                 <SelectTrigger className="w-full">
@@ -130,7 +125,7 @@ export function BankingSection() {
             </SettingsField>
             <SettingsField label="PayID">
               <Input
-                value={value.primary.payId}
+                value={banking.primary.payId}
                 onChange={(e) => updatePrimary("payId", e.target.value)}
               />
             </SettingsField>
@@ -142,21 +137,21 @@ export function BankingSection() {
         <FieldGrid className="sm:grid-cols-3">
           <SettingsField label="Default tax rate" hint="VAT / Sales tax">
             <InputWithSuffix
-              value={value.taxAndFees.defaultTaxRate}
+              value={banking.taxAndFees.defaultTaxRate}
               onChange={(v) => updateTax("defaultTaxRate", v)}
               suffix="%"
             />
           </SettingsField>
           <SettingsField label="Late fee" hint="Per month, after due date">
             <InputWithSuffix
-              value={value.taxAndFees.lateFeePercent}
+              value={banking.taxAndFees.lateFeePercent}
               onChange={(v) => updateTax("lateFeePercent", v)}
               suffix="%"
             />
           </SettingsField>
           <SettingsField label="Grace period" hint="Before late fees apply">
             <InputWithSuffix
-              value={value.taxAndFees.gracePeriodDays}
+              value={banking.taxAndFees.gracePeriodDays}
               onChange={(v) => updateTax("gracePeriodDays", v)}
               suffix="days"
             />
