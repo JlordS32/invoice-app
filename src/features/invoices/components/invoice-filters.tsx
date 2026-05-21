@@ -26,8 +26,8 @@ const SORTS: { id: SortId; label: string }[] = [
 ];
 
 const LAYOUT_OPTIONS: LayoutOption<InvoiceLayout>[] = [
-  { id: "list", label: "List", icon: List },
   { id: "cards", label: "Cards", icon: Grid3x3 },
+  { id: "list", label: "List", icon: List },
   { id: "compact", label: "Compact", icon: Rows3 },
 ];
 

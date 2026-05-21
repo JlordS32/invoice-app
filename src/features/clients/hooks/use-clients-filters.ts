@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocalStorage } from "@/lib/use-local-storage";
 import type { Client, ClientStats, ClientWithStats } from "../types/client";
 import { getStatsFor } from "./use-client-stats";
 
 export type ClientLayout = "cards" | "list" | "compact";
+
+const LAYOUT_STORAGE_KEY = "ledger:clients:layout";
 export type ClientSortId = "lifetime" | "outstanding" | "recent" | "name";
 export const ALL_REGIONS = "All regions";
 
@@ -33,7 +36,7 @@ export const useClientsFilters = ({ clients, statsMap }: UseClientsFiltersOpts) 
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState<string>(ALL_REGIONS);
   const [sort, setSort] = useState<ClientSortId>("lifetime");
-  const [layout, setLayout] = useState<ClientLayout>("cards");
+  const [layout, setLayout] = useLocalStorage<ClientLayout>(LAYOUT_STORAGE_KEY, "cards");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE_DEFAULT);
 
