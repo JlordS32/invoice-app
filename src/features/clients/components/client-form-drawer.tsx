@@ -14,6 +14,11 @@ import {
   type ClientPostBody,
 } from "../api/use-create-client";
 import { useUpdateClient } from "../api/use-update-client";
+import {
+  validateClientForm,
+  type ClientFormErrors,
+  type ClientFormState,
+} from "../types/client-form";
 import { ClientFormAddress } from "./client-form-address";
 import { ClientFormContact } from "./client-form-contact";
 
@@ -26,17 +31,7 @@ interface ClientFormDrawerProps {
   client?: Client;
 }
 
-interface DraftState {
-  name: string;
-  email: string;
-  phone: string;
-  street: string;
-  city: string;
-  postCode: string;
-  country: string;
-}
-
-const EMPTY_DRAFT: DraftState = {
+const EMPTY_DRAFT: ClientFormState = {
   name: "",
   email: "",
   phone: "",
@@ -46,7 +41,7 @@ const EMPTY_DRAFT: DraftState = {
   country: "",
 };
 
-const clientToDraft = (client: Client): DraftState => ({
+const clientToDraft = (client: Client): ClientFormState => ({
   name: client.name,
   email: client.email,
   phone: client.phone,
@@ -56,17 +51,20 @@ const clientToDraft = (client: Client): DraftState => ({
   country: client.address.country,
 });
 
-const draftToBody = (draft: DraftState): ClientPostBody => ({
-  name: draft.name.trim(),
-  email: draft.email.trim(),
-  phone: draft.phone.trim(),
-  address: {
-    street: draft.street.trim(),
-    city: draft.city.trim(),
-    postCode: draft.postCode.trim(),
-    country: draft.country.trim(),
-  },
-});
+const draftToBody = (draft: ClientFormState): ClientPostBody => {
+  const trimmedEmail = draft.email.trim();
+  return {
+    name: draft.name.trim(),
+    email: trimmedEmail,
+    phone: draft.phone.trim(),
+    address: {
+      street: draft.street.trim(),
+      city: draft.city.trim(),
+      postCode: draft.postCode.trim(),
+      country: draft.country.trim(),
+    },
+  };
+};
 
 export function ClientFormDrawer({
   mode,
@@ -76,47 +74,46 @@ export function ClientFormDrawer({
 }: ClientFormDrawerProps) {
   const createMut = useCreateClient();
   const updateMut = useUpdateClient();
-  const [draft, setDraft] = useState<DraftState>(EMPTY_DRAFT);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<ClientFormState>(EMPTY_DRAFT);
+  const [errors, setErrors] = useState<ClientFormErrors>({});
 
   useEffect(() => {
     if (!open) return;
     setDraft(mode === "edit" && client ? clientToDraft(client) : EMPTY_DRAFT);
-    setSubmitError(null);
+    setErrors({});
   }, [open, mode, client]);
 
-  const update = <K extends keyof DraftState>(key: K, value: DraftState[K]) =>
+  const update = <K extends keyof ClientFormState>(
+    key: K,
+    value: ClientFormState[K],
+  ) => {
     setDraft((d) => ({ ...d, [key]: value }));
-
-  const valid = draft.name.trim().length > 0;
-  const isSaving = createMut.isPending || updateMut.isPending;
-
-  const handleClose = () => {
-    setSubmitError(null);
-    onClose();
+    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
   };
 
+  const isSaving = createMut.isPending || updateMut.isPending;
+
   const submit = async () => {
-    if (!valid) return;
-    setSubmitError(null);
-    try {
-      const body = draftToBody(draft);
-      if (mode === "edit" && client) {
-        await updateMut.mutateAsync({ id: client.id, body });
-      } else {
-        await createMut.mutateAsync(body);
-      }
-      onClose();
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Save failed");
+    const found = validateClientForm(draft);
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
+      return;
     }
+    setErrors({});
+    const body = draftToBody(draft);
+    if (mode === "edit" && client) {
+      await updateMut.mutateAsync({ id: client.id, body });
+    } else {
+      await createMut.mutateAsync(body);
+    }
+    onClose();
   };
 
   return (
     <Sheet
       open={open}
       onOpenChange={(next) => {
-        if (!next) handleClose();
+        if (!next) onClose();
       }}
     >
       <SheetContent
@@ -141,6 +138,7 @@ export function ClientFormDrawer({
               name={draft.name}
               email={draft.email}
               phone={draft.phone}
+              errors={errors}
               onNameChange={(v) => update("name", v)}
               onEmailChange={(v) => update("email", v)}
               onPhoneChange={(v) => update("phone", v)}
@@ -155,11 +153,6 @@ export function ClientFormDrawer({
               onPostCodeChange={(v) => update("postCode", v)}
               onCountryChange={(v) => update("country", v)}
             />
-            {submitError ? (
-              <p className="text-[13px] font-medium text-status-overdue-fg">
-                {submitError}
-              </p>
-            ) : null}
           </div>
         </div>
 
@@ -176,7 +169,7 @@ export function ClientFormDrawer({
             <Button
               type="button"
               variant="ghost"
-              onClick={handleClose}
+              onClick={onClose}
               className="rounded-full"
               disabled={isSaving}
             >
@@ -186,7 +179,7 @@ export function ClientFormDrawer({
               type="button"
               onClick={submit}
               className="gap-1.5 rounded-full"
-              disabled={!valid || isSaving}
+              disabled={isSaving}
             >
               <Check className="size-4" />
               {mode === "edit" ? "Save changes" : "Add client"}

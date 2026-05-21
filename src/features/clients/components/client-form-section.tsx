@@ -24,6 +24,7 @@ interface ClientFormFieldProps {
   label: string;
   htmlFor: string;
   wide?: boolean;
+  error?: string;
   children: React.ReactNode;
 }
 
@@ -31,6 +32,7 @@ export function ClientFormField({
   label,
   htmlFor,
   wide,
+  error,
   children,
 }: ClientFormFieldProps) {
   return (
@@ -40,6 +42,9 @@ export function ClientFormField({
     >
       <span className="text-[12px] font-medium text-muted-foreground">{label}</span>
       {children}
+      {error ? (
+        <span className="text-[12px] font-medium text-status-overdue-fg">{error}</span>
+      ) : null}
     </label>
   );
 }
