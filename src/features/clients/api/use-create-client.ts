@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Client } from "../types/client";
 import { clientsKeys } from "./use-clients";
+import { parseApiError, showApiError } from "@/lib/api-error";
 
 interface ServerAddress {
   street: string | null;
@@ -16,6 +17,7 @@ interface ServerClientDto {
   phone?: string | null;
   address: ServerAddress;
   createdAt: number | string;
+  archived?: boolean;
 }
 
 export interface ClientPostBody {
@@ -47,6 +49,7 @@ const toClient = (dto: ServerClientDto): Client => ({
   phone: dto.phone ?? "",
   address: normAddr(dto.address),
   createdAt: toIsoString(dto.createdAt),
+  archived: dto.archived ?? false,
 });
 
 const postClient = async (body: ClientPostBody): Promise<Client> => {
@@ -55,10 +58,7 @@ const postClient = async (body: ClientPostBody): Promise<Client> => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `Create failed (${res.status})`);
-  }
+  if (!res.ok) throw await parseApiError(res);
   const dto = (await res.json()) as ServerClientDto;
   return toClient(dto);
 };
@@ -71,5 +71,6 @@ export const useCreateClient = () => {
       qc.invalidateQueries({ queryKey: clientsKeys.list() });
       qc.setQueryData(clientsKeys.detail(client.id), client);
     },
+    onError: showApiError,
   });
 };

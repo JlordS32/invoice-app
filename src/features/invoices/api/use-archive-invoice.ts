@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Invoice, InvoiceStatus, InvoiceAddress } from "../types/invoice";
 import { invoicesKeys } from "./use-invoices";
 import { invoiceDetailKey } from "./use-invoice";
+import { parseApiError, showApiError } from "@/lib/api-error";
 
 interface ServerAddress {
   street: string | null;
@@ -54,20 +55,16 @@ const dtoToInvoice = (dto: ServerInvoiceDto): Invoice => ({
   archived: dto.archived ?? false,
 });
 
-const patchArchive = async (id: string, archived: boolean): Promise<Invoice | null> => {
+const patchArchive = async (
+  id: string,
+  archived: boolean,
+): Promise<Invoice> => {
   const res = await fetch(`/api/v1/invoices/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ archived }),
   });
-  if (res.status === 405 || res.status === 501) {
-    console.warn("[invoices] PATCH archive not supported by backend; ignoring.");
-    return null;
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `Archive update failed (${res.status})`);
-  }
+  if (!res.ok) throw await parseApiError(res);
   const dto = (await res.json()) as ServerInvoiceDto;
   return dtoToInvoice(dto);
 };
@@ -78,9 +75,9 @@ const buildHook = (archived: boolean) => () => {
     mutationFn: (id: string) => patchArchive(id, archived),
     onSuccess: (invoice, id) => {
       qc.invalidateQueries({ queryKey: invoicesKeys.list() });
-      if (invoice) qc.setQueryData(invoiceDetailKey(id), invoice);
-      else qc.invalidateQueries({ queryKey: invoiceDetailKey(id) });
+      qc.setQueryData(invoiceDetailKey(id), invoice);
     },
+    onError: showApiError,
   });
 };
 

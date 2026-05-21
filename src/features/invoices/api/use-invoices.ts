@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Invoice, InvoiceStatus } from "../types/invoice";
 import { INVOICES_FETCH_LIMIT } from "../constants/api";
+import { parseApiError } from "@/lib/api-error";
 
 interface ServerAddress {
   street: string | null;
@@ -29,6 +30,20 @@ interface ServerInvoiceDto {
   archived?: boolean;
 }
 
+interface ServerInvoiceListResponse {
+  data: ServerInvoiceDto[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export type InvoicesArchivedFilter = "true" | "false" | "all";
+
+interface FetchResult {
+  invoices: Invoice[];
+  total: number;
+}
+
 const normAddr = (a: ServerAddress) => ({
   street: a.street ?? "",
   city: a.city ?? "",
@@ -53,11 +68,19 @@ const toInvoice = (dto: ServerInvoiceDto): Invoice => ({
   archived: dto.archived ?? false,
 });
 
-const fetchInvoices = async (): Promise<Invoice[]> => {
-  const res = await fetch(`/api/v1/invoices?limit=${INVOICES_FETCH_LIMIT}`);
-  if (!res.ok) throw new Error(`Failed to load invoices (${res.status})`);
-  const json = (await res.json()) as { data: ServerInvoiceDto[] };
-  return json.data.map(toInvoice);
+// TODO: switch to server-driven pagination (offset/limit) when we wire infinite scroll.
+const fetchInvoices = async (
+  archived: InvoicesArchivedFilter,
+): Promise<FetchResult> => {
+  const res = await fetch(
+    `/api/v1/invoices?limit=${INVOICES_FETCH_LIMIT}&archived=${archived}`,
+  );
+  if (!res.ok) throw await parseApiError(res);
+  const json = (await res.json()) as ServerInvoiceListResponse;
+  return {
+    invoices: json.data.map(toInvoice),
+    total: json.total ?? json.data.length,
+  };
 };
 
 export const invoicesKeys = {
@@ -65,9 +88,20 @@ export const invoicesKeys = {
   list: () => [...invoicesKeys.all, "list"] as const,
 };
 
-export const useInvoices = () =>
-  useQuery({
-    queryKey: invoicesKeys.list(),
-    queryFn: fetchInvoices,
+export interface UseInvoicesParams {
+  archived?: InvoicesArchivedFilter;
+}
+
+export const useInvoices = (params?: UseInvoicesParams) => {
+  const archived = params?.archived ?? "all";
+  const query = useQuery({
+    queryKey: [...invoicesKeys.list(), { archived }],
+    queryFn: () => fetchInvoices(archived),
     staleTime: 60_000,
   });
+  return {
+    ...query,
+    data: query.data?.invoices,
+    total: query.data?.total ?? 0,
+  };
+};

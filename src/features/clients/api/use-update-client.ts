@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Client } from "../types/client";
 import type { ClientPostBody } from "./use-create-client";
 import { clientsKeys } from "./use-clients";
+import { parseApiError, showApiError } from "@/lib/api-error";
 
 interface ServerAddress {
   street: string | null;
@@ -17,6 +18,7 @@ interface ServerClientDto {
   phone?: string | null;
   address: ServerAddress;
   createdAt: number | string;
+  archived?: boolean;
 }
 
 export type ClientPatchBody = Partial<ClientPostBody>;
@@ -38,6 +40,7 @@ const toClient = (dto: ServerClientDto): Client => ({
   phone: dto.phone ?? "",
   address: normAddr(dto.address),
   createdAt: toIsoString(dto.createdAt),
+  archived: dto.archived ?? false,
 });
 
 const patchClient = async (
@@ -49,10 +52,7 @@ const patchClient = async (
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `Update failed (${res.status})`);
-  }
+  if (!res.ok) throw await parseApiError(res);
   const dto = (await res.json()) as ServerClientDto;
   return toClient(dto);
 };
@@ -70,5 +70,6 @@ export const useUpdateClient = () => {
       qc.invalidateQueries({ queryKey: clientsKeys.list() });
       qc.setQueryData(clientsKeys.detail(client.id), client);
     },
+    onError: showApiError,
   });
 };

@@ -3,6 +3,7 @@ import type { Invoice, InvoiceStatus, InvoiceAddress } from "../types/invoice";
 import type { InvoicePatchBody } from "../types/invoice-form";
 import { invoicesKeys } from "./use-invoices";
 import { invoiceDetailKey } from "./use-invoice";
+import { parseApiError, showApiError } from "@/lib/api-error";
 
 interface ServerAddress {
   street: string | null;
@@ -55,21 +56,14 @@ const dtoToInvoice = (dto: ServerInvoiceDto): Invoice => ({
   archived: dto.archived ?? false,
 });
 
-interface StatusOnlyPayload {
-  status: InvoiceStatus;
-}
-
-const patchInvoiceStatus = async (
-  id: string,
-  body: StatusOnlyPayload,
-): Promise<Invoice> => {
-  const res = await fetch(`/api/v1/invoices/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`Update failed (${res.status})`);
-  return (await res.json()) as Invoice;
+const markPaid = async (id: string): Promise<Invoice> => {
+  const res = await fetch(
+    `/api/v1/invoices/${encodeURIComponent(id)}/mark-paid`,
+    { method: "POST" },
+  );
+  if (!res.ok) throw await parseApiError(res);
+  const dto = (await res.json()) as ServerInvoiceDto;
+  return dtoToInvoice(dto);
 };
 
 const patchInvoiceFull = async (
@@ -81,10 +75,7 @@ const patchInvoiceFull = async (
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `Update failed (${res.status})`);
-  }
+  if (!res.ok) throw await parseApiError(res);
   const dto = (await res.json()) as ServerInvoiceDto;
   return dtoToInvoice(dto);
 };
@@ -92,11 +83,12 @@ const patchInvoiceFull = async (
 export const useMarkInvoicePaid = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => patchInvoiceStatus(id, { status: "paid" }),
-    onSuccess: (_data, id) => {
+    mutationFn: (id: string) => markPaid(id),
+    onSuccess: (invoice, id) => {
       qc.invalidateQueries({ queryKey: invoicesKeys.list() });
-      qc.invalidateQueries({ queryKey: invoiceDetailKey(id) });
+      qc.setQueryData(invoiceDetailKey(id), invoice);
     },
+    onError: showApiError,
   });
 };
 
@@ -108,10 +100,12 @@ export interface UpdateInvoiceVariables {
 export const useUpdateInvoice = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: UpdateInvoiceVariables) => patchInvoiceFull(id, body),
+    mutationFn: ({ id, body }: UpdateInvoiceVariables) =>
+      patchInvoiceFull(id, body),
     onSuccess: (invoice) => {
       qc.invalidateQueries({ queryKey: invoicesKeys.list() });
       qc.setQueryData(invoiceDetailKey(invoice.id), invoice);
     },
+    onError: showApiError,
   });
 };

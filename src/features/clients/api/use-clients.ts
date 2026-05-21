@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Client } from "../types/client";
+import { CLIENTS_FETCH_LIMIT } from "../constants/api";
+import { parseApiError } from "@/lib/api-error";
 
 interface ServerAddress {
   street: string | null;
@@ -18,7 +20,19 @@ interface ServerClientDto {
   archived?: boolean;
 }
 
-const CLIENTS_LIMIT = 100;
+interface ServerClientListResponse {
+  data: ServerClientDto[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export type ClientsArchivedFilter = "true" | "false" | "all";
+
+interface FetchResult {
+  clients: Client[];
+  total: number;
+}
 
 const normAddr = (a: ServerAddress) => ({
   street: a.street ?? "",
@@ -40,11 +54,19 @@ const toClient = (dto: ServerClientDto): Client => ({
   archived: dto.archived ?? false,
 });
 
-const fetchClients = async (): Promise<Client[]> => {
-  const res = await fetch(`/api/v1/clients?limit=${CLIENTS_LIMIT}`);
-  if (!res.ok) throw new Error(`Failed to load clients (${res.status})`);
-  const json = (await res.json()) as { data: ServerClientDto[] };
-  return json.data.map(toClient);
+// TODO: switch to server-driven pagination (offset/limit) when we wire infinite scroll.
+const fetchClients = async (
+  archived: ClientsArchivedFilter,
+): Promise<FetchResult> => {
+  const res = await fetch(
+    `/api/v1/clients?limit=${CLIENTS_FETCH_LIMIT}&archived=${archived}`,
+  );
+  if (!res.ok) throw await parseApiError(res);
+  const json = (await res.json()) as ServerClientListResponse;
+  return {
+    clients: json.data.map(toClient),
+    total: json.total ?? json.data.length,
+  };
 };
 
 export const clientsKeys = {
@@ -53,9 +75,20 @@ export const clientsKeys = {
   detail: (id: string) => [...clientsKeys.all, "detail", id] as const,
 };
 
-export const useClients = () =>
-  useQuery({
-    queryKey: clientsKeys.list(),
-    queryFn: fetchClients,
+export interface UseClientsParams {
+  archived?: ClientsArchivedFilter;
+}
+
+export const useClients = (params?: UseClientsParams) => {
+  const archived = params?.archived ?? "all";
+  const query = useQuery({
+    queryKey: [...clientsKeys.list(), { archived }],
+    queryFn: () => fetchClients(archived),
     staleTime: 60_000,
   });
+  return {
+    ...query,
+    data: query.data?.clients,
+    total: query.data?.total ?? 0,
+  };
+};

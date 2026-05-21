@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Client } from "../types/client";
 import { clientsKeys } from "./use-clients";
+import { parseApiError, showApiError } from "@/lib/api-error";
 
 interface ServerAddress {
   street: string | null;
@@ -39,20 +40,16 @@ const toClient = (dto: ServerClientDto): Client => ({
   archived: dto.archived ?? false,
 });
 
-const patchArchive = async (id: string, archived: boolean): Promise<Client | null> => {
+const patchArchive = async (
+  id: string,
+  archived: boolean,
+): Promise<Client> => {
   const res = await fetch(`/api/v1/clients/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ archived }),
   });
-  if (res.status === 405 || res.status === 501) {
-    console.warn("[clients] PATCH archive not supported by backend; ignoring.");
-    return null;
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `Archive update failed (${res.status})`);
-  }
+  if (!res.ok) throw await parseApiError(res);
   const dto = (await res.json()) as ServerClientDto;
   return toClient(dto);
 };
@@ -63,9 +60,9 @@ const buildHook = (archived: boolean) => () => {
     mutationFn: (id: string) => patchArchive(id, archived),
     onSuccess: (client, id) => {
       qc.invalidateQueries({ queryKey: clientsKeys.list() });
-      if (client) qc.setQueryData(clientsKeys.detail(id), client);
-      else qc.invalidateQueries({ queryKey: clientsKeys.detail(id) });
+      qc.setQueryData(clientsKeys.detail(id), client);
     },
+    onError: showApiError,
   });
 };
 

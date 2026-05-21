@@ -3,6 +3,7 @@ import type { Invoice, InvoiceStatus, InvoiceAddress } from "../types/invoice";
 import type { InvoicePostBody } from "../types/invoice-form";
 import { invoicesKeys } from "./use-invoices";
 import { invoiceDetailKey } from "./use-invoice";
+import { parseApiError, showApiError } from "@/lib/api-error";
 
 interface ServerAddress {
   street: string | null;
@@ -61,10 +62,7 @@ const postInvoice = async (body: InvoicePostBody): Promise<Invoice> => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `Create failed (${res.status})`);
-  }
+  if (!res.ok) throw await parseApiError(res);
   const dto = (await res.json()) as ServerInvoiceDto;
   return toInvoice(dto);
 };
@@ -77,5 +75,6 @@ export const useCreateInvoice = () => {
       qc.invalidateQueries({ queryKey: invoicesKeys.list() });
       qc.setQueryData(invoiceDetailKey(invoice.id), invoice);
     },
+    onError: showApiError,
   });
 };

@@ -40,17 +40,25 @@ Server-generated. Treat as opaque on the client.
 
 Every non-2xx response uses this shape:
 
-```json
-{
-	"error": {
-		"code": "string",
-		"message": "string",
-		"details": null
-	}
+```ts
+interface ErrorResponse {
+	error: {
+		code: string; // stable identifier - branch on this in the frontend
+		message: string; // technical message; safe for logs, not always pretty for users
+		userMessage?: string; // ready-to-show copy for toasts / dialogs (when set)
+		hint?: string; // actionable suggestion the UI can render alongside userMessage
+		details: object | null;
+	};
 }
 ```
 
-`details` is `null` unless the error carries structured info. Validation errors expose an `issues[]` array (path + code + message) so the frontend can map failures to specific form fields without parsing free-text messages. See 8.1.
+Frontend guidance:
+
+- **Branch on `code`**, not on `message`.
+- **Show `userMessage` when present**; fall back to your own copy keyed by `code` otherwise.
+- **Show `hint` next to `userMessage`** when present (it's always an action - "Send the invoice first" etc).
+- `message` is for logs / dev tooling.
+- Validation errors expose `details.issues[]` (path + code + message + optional `label`) so the frontend can mark specific form fields without parsing free-text. See §8.1.
 
 ### 1.6 Pagination
 
@@ -81,12 +89,12 @@ On input, omitted fields are coerced to `null`. On output, every key is always p
 type InvoiceStatus = "paid" | "pending" | "overdue" | "draft";
 ```
 
-`overdue` is a derived status: when an invoice's `storedStatus` is `pending` and `paymentDue < today`, `status` is reported as `"overdue"`. The persisted column is never automatically flipped to `overdue` - it stays `pending`. To mark something paid you must call the dedicated endpoint or PATCH the status.
+`overdue` is a derived status: when an invoice's `storedStatus` is `pending` and `paymentDue < today`, `status` is reported as `"overdue"`. The persisted column is never automatically flipped to `overdue` - it stays `pending`. The state machine is intentionally narrow: invoices are created as `draft` or `pending`, and `paid` is only reachable via `POST /invoices/:id/mark-paid` (which also enforces the 409 guards). PATCH does not accept `status`.
 
 ---
 
 ## 3. Health
- 
+
 ### `GET /health`
 
 Liveness probe. No auth, no input.
@@ -118,6 +126,7 @@ interface InvoiceDto {
 	createdAt: string; // YYYY-MM-DD
 	paymentDue: string; // YYYY-MM-DD
 	total: number; // sum of items[].total, 2dp
+	archived: boolean; // soft-archive bucket; defaults to false
 	senderAddress: Address;
 	client: {
 		id: string; // c_xxxxxxxxxx
@@ -144,15 +153,16 @@ Joins client. `items` is always `[]` on list rows; fetch detail for line items.
 
 **Query params**
 
-| Name     | Type                                                             | Default  | Notes                                                           |
-| -------- | ---------------------------------------------------------------- | -------- | --------------------------------------------------------------- |
-| `q`      | `string`                                                         | -        | Case-insensitive substring on `id` + `description`              |
-| `status` | `InvoiceStatus \| InvoiceStatus[]`                               | -        | Repeat the key (`?status=paid&status=pending`) or pass an array |
-| `from`   | `YYYY-MM-DD`                                                     | -        | Inclusive lower bound on `createdAt`                            |
-| `to`     | `YYYY-MM-DD`                                                     | -        | Inclusive upper bound on `createdAt`                            |
-| `sort`   | `"newest" \| "oldest" \| "amount-desc" \| "amount-asc" \| "due"` | `newest` | `due` sorts by `paymentDue` ascending                           |
-| `limit`  | `int` (1-200)                                                    | `50`     |                                                                 |
-| `offset` | `int` (>= 0)                                                     | `0`      |                                                                 |
+| Name       | Type                                                             | Default  | Notes                                                                      |
+| ---------- | ---------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
+| `q`        | `string`                                                         | -        | Case-insensitive substring on `id` + `description`                         |
+| `status`   | `InvoiceStatus \| InvoiceStatus[]`                               | -        | Repeat the key (`?status=paid&status=pending`) or pass an array            |
+| `from`     | `YYYY-MM-DD`                                                     | -        | Inclusive lower bound on `createdAt`                                       |
+| `to`       | `YYYY-MM-DD`                                                     | -        | Inclusive upper bound on `createdAt`                                       |
+| `archived` | `"true" \| "false" \| "all"`                                     | `all`    | Bucket filter. `"false"` returns active only; omit or `"all"` returns both |
+| `sort`     | `"newest" \| "oldest" \| "amount-desc" \| "amount-asc" \| "due"` | `newest` | `due` sorts by `paymentDue` ascending                                      |
+| `limit`    | `int` (1-200)                                                    | `50`     |                                                                            |
+| `offset`   | `int` (>= 0)                                                     | `0`      |                                                                            |
 
 **200 OK**
 
@@ -207,21 +217,38 @@ The server computes `items[].total = quantity * price` and `total = sum(items[].
 
 ### 4.5 `PATCH /invoices/:id` - partial update
 
-Every top-level field from `CreateInvoiceRequest` is optional. Special rules:
+Mutable fields are a subset of `CreateInvoiceRequest`:
 
+```ts
+interface UpdateInvoiceRequest {
+	description?: string;
+	paymentTerms?: number;
+	createdAt?: string;
+	paymentDue?: string;
+	senderAddress?: Address;
+	items?: Array<{ name: string; quantity: number; price: number }>;
+	archived?: boolean;
+}
+```
+
+Rules:
+
+- The endpoint is **strict**: any key outside the list above (including `status`, `clientId`, `client`) is rejected with `validation_error` (`code: "unrecognized_keys"`). Status transitions must go through `POST /invoices/:id/mark-paid`; client reassignment is not supported.
 - If `items` is provided, the entire item list is replaced (transactional). Position is re-derived from array order. `total` is recomputed.
 - If `senderAddress` is provided, all four address fields on the invoice are overwritten (missing keys become `null`).
-- `client` / `clientId` on PATCH are accepted by zod but ignored by the service (you cannot reassign or rewrite a client through invoice PATCH - use the clients endpoints).
+- The merged (`patch` overlaid on stored) `paymentDue` must still be on or after `createdAt`; otherwise `invalid_date_range` (400).
 
 **200 OK** -> updated `InvoiceDto`.
+**400** -> `validation_error` or `invalid_date_range`.
 **404** -> `invoice_not_found`.
 
 ### 4.6 `POST /invoices/:id/mark-paid`
 
-Sets `storedStatus` to `"paid"`. No request body required.
+Sets `storedStatus` to `"paid"`. No request body required. Also appends a `payment_received` event to the activity log (see §7).
 
 **200 OK** -> `InvoiceDto` (now `status: "paid"`).
 **404** -> `invoice_not_found`.
+**409** -> `invoice_already_paid` (when `storedStatus` is already `"paid"`) or `invoice_not_payable` (when `storedStatus` is `"draft"` - draft invoices must be moved to `pending` via create or be re-created with `status: "pending"` first).
 
 ### 4.7 `DELETE /invoices/:id`
 
@@ -229,6 +256,56 @@ Cascades to `invoice_items`. Idempotent only in the sense that a second call ret
 
 **204 No Content**.
 **404** -> `invoice_not_found`.
+
+### 4.8 Batch endpoints
+
+For bulk operations from the UI. Each replaces an N-call `Promise.all` round-trip with a single request.
+
+```
+POST /api/v1/invoices:batchArchive
+POST /api/v1/invoices:batchUnarchive
+POST /api/v1/invoices:batchDelete
+```
+
+**Request**
+
+```ts
+interface BatchIdsRequest {
+	ids: string[]; // 1..100 entries, each non-empty
+}
+```
+
+**200 OK**
+
+```ts
+interface BatchResult {
+	updated: string[]; // ids that were applied
+	failed: Array<{
+		id: string;
+		reason: "not_found" | "forbidden" | "conflict" | "internal";
+	}>;
+}
+```
+
+**Partial success is the contract.** Each id is processed independently and the endpoint always returns `200` (even if every id fails) - never short-circuits. Batch ops reuse the same logic as their single-id siblings (`PATCH /:id` for archive flips, `DELETE /:id` for hard delete), so business rules and error mapping stay in one place.
+
+`reason` mapping:
+
+| reason      | When                                                                       |
+| ----------- | -------------------------------------------------------------------------- |
+| `not_found` | Id doesn't exist (single endpoint would have returned `404`)               |
+| `conflict`  | Single endpoint would have returned `409` (e.g. `client_in_use`, FK error) |
+| `forbidden` | Single endpoint would have returned `403` (reserved - no auth yet)         |
+| `internal`  | Unexpected db error during this row                                        |
+
+`batchDelete` on invoices cascades to `invoice_items` (matches `DELETE /invoices/:id`). `batchDelete` on clients with referenced invoices reports `conflict` (matches `DELETE /clients/:id`).
+
+**400** errors:
+
+| code               | When                                                            |
+| ------------------ | --------------------------------------------------------------- |
+| `validation_error` | `ids` empty, malformed, or wrong shape                          |
+| `batch_too_large`  | `ids.length > 100`. `details.max = 100`, `details.received = N` |
 
 ---
 
@@ -242,6 +319,7 @@ interface ClientDto {
 	name: string;
 	email: string | null;
 	address: Address;
+	archived: boolean; // soft-archive bucket; defaults to false
 	createdAt: number; // unix milliseconds
 }
 ```
@@ -250,11 +328,12 @@ interface ClientDto {
 
 **Query params**
 
-| Name     | Type          | Default | Notes                         |
-| -------- | ------------- | ------- | ----------------------------- |
-| `q`      | `string`      | -       | Substring on `name` + `email` |
-| `limit`  | `int` (1-200) | `100`   |                               |
-| `offset` | `int` (>= 0)  | `0`     |                               |
+| Name       | Type                         | Default | Notes                                                                      |
+| ---------- | ---------------------------- | ------- | -------------------------------------------------------------------------- |
+| `q`        | `string`                     | -       | Substring on `name` + `email`                                              |
+| `archived` | `"true" \| "false" \| "all"` | `all`   | Bucket filter. `"false"` returns active only; omit or `"all"` returns both |
+| `limit`    | `int` (1-200)                | `100`   |                                                                            |
+| `offset`   | `int` (>= 0)                 | `0`     |                                                                            |
 
 **200 OK**
 
@@ -289,10 +368,38 @@ interface CreateClientRequest {
 
 ### 5.5 `PATCH /clients/:id`
 
-Partial form of `CreateClientRequest`. Any omitted field is left untouched.
+Partial + strict. Unknown keys are rejected with `validation_error` (`code: "unrecognized_keys"`).
+
+```ts
+interface UpdateClientRequest {
+	name?: string;
+	email?: string | null;
+	address?: Address;
+	archived?: boolean;
+}
+```
 
 **200 OK** -> `ClientDto`.
+**400** -> `validation_error`.
 **404** -> `client_not_found`.
+
+### 5.6 `DELETE /clients/:id`
+
+Hard delete. Errors:
+
+- **204 No Content** on success.
+- **404** `client_not_found` if the id is unknown.
+- **409** `client_in_use` if any invoice still references the client. `userMessage: "This client still has invoices."` `hint: "Delete or reassign the invoices first."`
+
+### 5.7 Batch endpoints
+
+```
+POST /api/v1/clients:batchArchive
+POST /api/v1/clients:batchUnarchive
+POST /api/v1/clients:batchDelete
+```
+
+Request/response shape identical to §4.8 (`BatchIdsRequest` -> `BatchResult`). `batchDelete` reuses the same logic as `DELETE /clients/:id`, so `failed[].reason: "conflict"` surfaces for in-use clients (the rest still delete). Same 100-id cap and `batch_too_large` 400.
 
 ---
 
@@ -355,6 +462,15 @@ UI guidance: gate submit on `isValid`; show inline errors only when `isPotential
 ## 7. Events (activity log)
 
 Simple append-only feed used by the frontend's "Recent activity" panel. See `docs/data-model.md` for the table shape.
+
+**Server-emitted events** (you don't need to POST these yourself):
+
+| Trigger                                     | Type               | `amount`      | `invoiceId` | `clientId` |
+| ------------------------------------------- | ------------------ | ------------- | ----------- | ---------- |
+| `POST /invoices` where `status !== "draft"` | `invoice_sent`     | invoice.total | yes         | yes        |
+| `POST /invoices/:id/mark-paid`              | `payment_received` | invoice.total | yes         | yes        |
+
+`POST /events` is still available for events the server cannot infer (custom messages, manual entries).
 
 ### 7.1 `EventDto`
 
@@ -427,8 +543,9 @@ interface ValidationErrorDetails {
 	source: "body" | "query" | "params"; // which part of the request failed
 	issues: Array<{
 		path: string; // dot-joined field path, or "(root)"
+		label?: string; // domain label ("Payment terms"), present for known paths
 		code: string; // zod issue code (invalid_type, too_small, custom, ...)
-		message: string; // human-readable
+		message: string; // user-friendly message - safe to render inline next to the field
 		expected?: string;
 		received?: string;
 	}>;
@@ -436,6 +553,8 @@ interface ValidationErrorDetails {
 	formErrors: string[]; // top-level/refine errors
 }
 ```
+
+Array index segments in `path` are kept as numbers (`items.0.name`). The frontend gets a normalised `label` ("Item name") regardless of which index failed, so it can render `${label}: ${message}` without touching the path.
 
 `issues` is the canonical structured form - iterate over it in the frontend to map errors onto form fields. `fieldErrors` / `formErrors` are kept for convenience (zod's `flatten()` output).
 
@@ -478,19 +597,75 @@ Example:
 
 ### 8.2 Error code table
 
-| HTTP | code                   | When                                                                                |
-| ---- | ---------------------- | ----------------------------------------------------------------------------------- |
-| 400  | `validation_error`     | zod parse failure on body/query/params - `details.issues` populated                 |
-| 400  | `invalid_json`         | Request body could not be parsed as JSON                                            |
-| 400  | `invalid_client`       | A `clientId` reference doesn't match any client (invoice create, event create)      |
-| 400  | `invalid_invoice`      | An `invoiceId` reference doesn't match any invoice (event create)                   |
-| 400  | `invalid_date_range`   | `paymentDue` would precede `createdAt` after a PATCH                                |
-| 404  | `not_found`            | Unknown route (catch-all). `message` includes the method + path                     |
-| 404  | `invoice_not_found`    | Operation targeted an invoice id that doesn't exist                                 |
-| 404  | `client_not_found`     | Operation targeted a client id that doesn't exist                                   |
-| 409  | `invoice_already_paid` | `POST /invoices/:id/mark-paid` on an invoice whose `storedStatus` is already `paid` |
-| 409  | `invoice_not_payable`  | `POST /invoices/:id/mark-paid` on an invoice whose `storedStatus` is `draft`        |
-| 500  | `internal_error`       | Anything unhandled - server logs the stack, response has no details                 |
+Every code below carries a `userMessage`. Codes marked **✓ hint** also carry a `hint` (an actionable next step). `details` shape varies per code - check the "details" column.
+
+| HTTP | code                   | userMessage / hint                                       | details                                                    |
+| ---- | ---------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
+| 400  | `validation_error`     | "Some fields need attention."                            | `{ source, issues[], fieldErrors, formErrors }` (see §8.1) |
+| 400  | `invalid_json`         | "Request body was malformed and could not be read."      | `{ reason }`                                               |
+| 400  | `invalid_client`       | "The selected client doesn't exist." **✓ hint**          | `{ id, field: "clientId" }`                                |
+| 400  | `invalid_invoice`      | "The referenced invoice doesn't exist."                  | `{ id, field: "invoiceId" }`                               |
+| 400  | `invalid_date_range`   | "Payment due date can't be before the issue date."       | `{ createdAt, paymentDue }`                                |
+| 400  | `batch_too_large`      | "You can act on at most 100 items at a time." **✓ hint** | `{ reason, max, received }`                                |
+| 404  | `not_found`            | "That endpoint doesn't exist."                           | `null`                                                     |
+| 404  | `invoice_not_found`    | "We couldn't find that invoice."                         | `{ id }`                                                   |
+| 404  | `client_not_found`     | "We couldn't find that client."                          | `{ id }`                                                   |
+| 409  | `invoice_already_paid` | "This invoice is already paid." **✓ hint**               | `{ id }`                                                   |
+| 409  | `invoice_not_payable`  | "Drafts can't be marked as paid." **✓ hint**             | `{ id, storedStatus }`                                     |
+| 409  | `client_in_use`        | "This client still has invoices." **✓ hint**             | `{ id }`                                                   |
+| 500  | `internal_error`       | "Something went wrong on our end. Please try again."     | `null`                                                     |
+
+### 8.3 Frontend error-handling recipe
+
+A minimal TypeScript handler that the frontend can drop into its API client:
+
+```ts
+interface ApiErrorBody {
+	error: {
+		code: string;
+		message: string;
+		userMessage?: string;
+		hint?: string;
+		details: Record<string, unknown> | null;
+	};
+}
+
+interface ValidationIssue {
+	path: string;
+	label?: string;
+	code: string;
+	message: string;
+}
+
+const fallbackCopy: Record<string, string> = {
+	// safety net - only used if the server omits userMessage one day
+};
+
+export const renderError = (body: ApiErrorBody) => {
+	const { code, userMessage, hint, details } = body.error;
+	const title = userMessage ?? fallbackCopy[code] ?? "Something went wrong.";
+	const lines = [title];
+	if (hint) lines.push(hint);
+
+	// form-field validation
+	if (code === "validation_error" && details && "issues" in details) {
+		const issues = (details.issues as ValidationIssue[]) ?? [];
+		return {
+			title,
+			hint,
+			fieldErrors: issues.reduce<Record<string, string>>((acc, it) => {
+				acc[it.path] = it.label
+					? `${it.label}: ${it.message}`
+					: it.message;
+				return acc;
+			}, {}),
+		};
+	}
+	return { title, hint, toast: lines.join("\n") };
+};
+```
+
+Pattern: **branch on `code`**, **show `userMessage`**, **append `hint`**, **mark form fields from `details.issues`**.
 
 ---
 
@@ -522,4 +697,12 @@ curl -X POST http://localhost:8787/api/v1/invoices/i_xxxxxxxxxx/mark-paid
 curl -X POST http://localhost:8787/api/v1/events \
 	-H 'content-type: application/json' \
 	-d '{ "type": "payment_received", "invoiceId": "i_xxxxxxxxxx", "amount": 1800.90 }'
+
+# bulk archive invoices
+curl -X POST http://localhost:8787/api/v1/invoices:batchArchive \
+	-H 'content-type: application/json' \
+	-d '{ "ids": ["i_aa111111", "i_bb222222"] }'
+
+# active clients only
+curl 'http://localhost:8787/api/v1/clients?archived=false'
 ```

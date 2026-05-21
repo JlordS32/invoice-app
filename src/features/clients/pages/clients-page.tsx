@@ -3,17 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import {
   ActiveArchivedTabs,
+  type ArchiveBucket,
   BulkBar,
   Pagination,
 } from "@/components/data-table";
 import { useBulkSelection } from "@/lib/use-bulk-selection";
-import { useBucketedItems } from "@/lib/use-bucketed-items";
+import { useLocalStorage } from "@/lib/use-local-storage";
 import { useInvoices } from "@/features/invoices";
-import {
-  useArchiveClient,
-  useUnarchiveClient,
-} from "../api/use-archive-client";
-import { useDeleteClient } from "../api/use-delete-client";
 import { useClients } from "../api/use-clients";
 import { ClientCompactList } from "../components/client-compact-row";
 import { ClientFormDrawer } from "../components/client-form-drawer";
@@ -22,6 +18,7 @@ import { ClientListView } from "../components/client-list-row";
 import { ClientsEmpty } from "../components/clients-empty";
 import { ClientsFilters } from "../components/clients-filters";
 import { ClientsPageHeader } from "../components/clients-page-header";
+import { useClientsBulkActions } from "../hooks/use-clients-bulk-actions";
 import { useClientStats } from "../hooks/use-client-stats";
 import { ALL_REGIONS, useClientsFilters } from "../hooks/use-clients-filters";
 
@@ -29,21 +26,23 @@ const BUCKET_KEY = "ledger:clients:bucket";
 
 export function ClientsPage() {
   const navigate = useNavigate();
-  const { data: clients = [], isLoading } = useClients();
+  const [bucket, setBucket] = useLocalStorage<ArchiveBucket>(BUCKET_KEY, "active");
+
+  const activeQuery = useClients({ archived: "false" });
+  const archivedQuery = useClients({ archived: "true" });
+  const current = bucket === "archived" ? archivedQuery : activeQuery;
+  const clients = current.data ?? [];
+
   const { data: invoices = [] } = useInvoices();
   const statsMap = useClientStats(invoices);
-  const { bucket, setBucket, bucketed, activeCount, archivedCount } =
-    useBucketedItems(BUCKET_KEY, clients);
-  const filters = useClientsFilters({ clients: bucketed, statsMap });
+  const filters = useClientsFilters({ clients, statsMap });
   const [drawerMode, setDrawerMode] = useState<"create" | null>(null);
-  const archiveMut = useArchiveClient();
-  const unarchiveMut = useUnarchiveClient();
-  const deleteMut = useDeleteClient();
 
   const openClient = (id: string) => navigate(`/clients/${id}`);
   const openInvoice = (id: string) => navigate(`/invoices/${id}`);
 
-  const hasActiveFilters = filters.query.trim() !== "" || filters.region !== ALL_REGIONS;
+  const hasActiveFilters =
+    filters.query.trim() !== "" || filters.region !== ALL_REGIONS;
 
   const {
     selected,
@@ -54,39 +53,23 @@ export function ClientsPage() {
     someSelected,
   } = useBulkSelection(filters.filtered, (c) => c.id);
 
-  const runBulk = async (
-    prompt: string,
-    runner: (id: string) => Promise<unknown>,
-  ) => {
-    const ids = Array.from(selected);
-    if (ids.length === 0) return;
-    const noun = ids.length === 1 ? "client" : "clients";
-    if (!window.confirm(prompt.replace("{n}", String(ids.length)).replace("{noun}", noun))) return;
-    // TODO: switch to POST /api/v1/clients:batch<Op> { ids } once backend ships batch endpoints.
-    await Promise.all(ids.map((id) => runner(id)));
-    clearSelection();
-  };
+  const { handleBulkArchive, handleBulkUnarchive, handleBulkDelete } =
+    useClientsBulkActions({ clearSelection });
 
-  const handleBulkArchive = () =>
-    runBulk("Archive {n} {noun}?", (id) => archiveMut.mutateAsync(id));
-  const handleBulkUnarchive = () =>
-    runBulk("Unarchive {n} {noun}?", (id) => unarchiveMut.mutateAsync(id));
-  const handleBulkDelete = () =>
-    runBulk("Permanently delete {n} {noun}?", (id) => deleteMut.mutateAsync(id));
-
+  const ids = () => Array.from(selected);
   const archiveAction =
     bucket === "archived"
       ? {
           label: "Unarchive",
           icon: ArchiveRestore,
           variant: "default" as const,
-          onClick: handleBulkUnarchive,
+          onClick: () => handleBulkUnarchive(ids()),
         }
       : {
           label: "Archive",
           icon: Archive,
           variant: "default" as const,
-          onClick: handleBulkArchive,
+          onClick: () => handleBulkArchive(ids()),
         };
 
   return (
@@ -98,8 +81,8 @@ export function ClientsPage() {
       <ActiveArchivedTabs
         value={bucket}
         onChange={setBucket}
-        activeCount={activeCount}
-        archivedCount={archivedCount}
+        activeCount={activeQuery.total}
+        archivedCount={archivedQuery.total}
       />
       <ClientsFilters
         query={filters.query}
@@ -113,7 +96,7 @@ export function ClientsPage() {
         onLayoutChange={filters.setLayout}
       />
 
-      {isLoading ? (
+      {current.isLoading ? (
         <LoadingState />
       ) : filters.filtered.length === 0 ? (
         <ClientsEmpty filtered={hasActiveFilters} />
@@ -171,7 +154,7 @@ export function ClientsPage() {
             label: "Delete",
             icon: Trash2,
             variant: "destructive",
-            onClick: handleBulkDelete,
+            onClick: () => handleBulkDelete(ids()),
           },
         ]}
       />
