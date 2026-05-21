@@ -1,9 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { SidebarNav } from "./sidebar-nav";
 
 interface AppShellProps {
   children: ReactNode;
 }
+
+const SIDEBAR_W_OPEN = "240px";
+const SIDEBAR_W_COLLAPSED = "72px";
 
 export function AppShell({ children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
@@ -13,8 +16,15 @@ export function AppShell({ children }: AppShellProps) {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
 
+  const shellStyle = {
+    "--sidebar-w": collapsed ? SIDEBAR_W_COLLAPSED : SIDEBAR_W_OPEN,
+  } as CSSProperties;
+
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground">
+    <div
+      className="flex h-screen overflow-hidden bg-background text-foreground"
+      style={shellStyle}
+    >
       <SidebarNav
         collapsed={collapsed}
         onToggleCollapsed={() => setCollapsed((c) => !c)}

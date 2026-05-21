@@ -121,7 +121,7 @@ export function ClientFormDrawer({
     >
       <SheetContent
         side="left"
-        className="flex w-[min(640px,80vw)] max-w-none flex-col gap-0 bg-card p-0"
+        className="flex w-[min(640px,calc(100vw-var(--sidebar-w)))] max-w-none flex-col gap-0 bg-card p-0 data-[side=left]:left-[var(--sidebar-w)]"
       >
         <SheetHeader className="border-b border-border px-8 py-6">
           <span className="font-mono text-[11px] tracking-wider text-muted-foreground">
