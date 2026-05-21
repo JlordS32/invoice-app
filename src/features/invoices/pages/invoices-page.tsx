@@ -95,7 +95,7 @@ export function InvoicesPage() {
       {current.isLoading ? (
         <LoadingState />
       ) : filters.filtered.length === 0 ? (
-        <EmptyState />
+        <EmptyState onCreate={() => setCreating(true)} />
       ) : (
         <>
           <InvoiceLayoutView
