@@ -22,6 +22,8 @@ const buildEventsUrl = (params?: UseEventsParams) => {
   const search = new URLSearchParams();
   search.set("limit", String(params?.limit ?? EVENTS_FETCH_LIMIT));
   if (params?.type) search.set("type", params.type);
+  if (params?.invoiceId) search.set("invoiceId", params.invoiceId);
+  if (params?.clientId) search.set("clientId", params.clientId);
   return `/api/v1/events?${search.toString()}`;
 };
 
@@ -29,13 +31,7 @@ const fetchEvents = async (params?: UseEventsParams): Promise<EventDto[]> => {
   const res = await fetch(buildEventsUrl(params));
   if (!res.ok) throw await parseApiError(res);
   const json = (await res.json()) as EventListResponse;
-  // TODO: switch to server-side filter once backend extends GET /events with
-  // ?invoiceId / ?clientId query params (see docs/api.md proposal).
-  return json.data.filter((event) => {
-    if (params?.invoiceId && event.invoiceId !== params.invoiceId) return false;
-    if (params?.clientId && event.clientId !== params.clientId) return false;
-    return true;
-  });
+  return json.data;
 };
 
 export const eventsKeys = {
