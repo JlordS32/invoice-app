@@ -48,6 +48,9 @@ export const invoicesRepository = {
 			q.status?.length ? inArray(invoices.status, q.status) : undefined,
 			q.from ? gte(invoices.createdAt, q.from) : undefined,
 			q.to ? lte(invoices.createdAt, q.to) : undefined,
+			q.archived !== undefined
+				? eq(invoices.archived, q.archived)
+				: undefined,
 		].filter(Boolean);
 
 		const rows = db
@@ -127,5 +130,28 @@ export const invoicesRepository = {
 	delete(id: string): boolean {
 		const result = db.delete(invoices).where(eq(invoices.id, id)).run();
 		return result.changes > 0;
+	},
+
+	existingIds(ids: string[]): Set<string> {
+		if (ids.length === 0) return new Set();
+		const rows = db
+			.select({ id: invoices.id })
+			.from(invoices)
+			.where(inArray(invoices.id, ids))
+			.all();
+		return new Set(rows.map((r) => r.id));
+	},
+
+	setArchivedMany(ids: string[], archived: boolean): void {
+		if (ids.length === 0) return;
+		db.update(invoices)
+			.set({ archived })
+			.where(inArray(invoices.id, ids))
+			.run();
+	},
+
+	deleteMany(ids: string[]): void {
+		if (ids.length === 0) return;
+		db.delete(invoices).where(inArray(invoices.id, ids)).run();
 	},
 };

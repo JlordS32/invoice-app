@@ -15,6 +15,13 @@
       "when": 1779160555620,
       "tag": "0001_silent_unicorn",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1779330597110,
+      "tag": "0002_sloppy_magma",
+      "breakpoints": true
     }
   ]
 }

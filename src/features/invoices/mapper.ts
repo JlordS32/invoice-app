@@ -15,6 +15,7 @@ export const toInvoiceDto = (rec: InvoiceWithRelations) => ({
 	createdAt: rec.invoice.createdAt,
 	paymentDue: rec.invoice.paymentDue,
 	total: rec.invoice.total,
+	archived: rec.invoice.archived,
 	senderAddress: addressFromPrefixed(rec.invoice, "sender"),
 	client: {
 		id: rec.client.id,

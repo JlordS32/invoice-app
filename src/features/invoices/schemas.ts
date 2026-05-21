@@ -48,6 +48,7 @@ const invoiceBaseSchema = z.object({
 	paymentDue: isoDateSchema,
 	senderAddress: addressSchema.optional(),
 	items: z.array(itemSchema).min(1).max(100),
+	archived: z.boolean().optional(),
 });
 
 const dateOrder = (createdAt?: string, paymentDue?: string) =>
@@ -80,6 +81,13 @@ export const invoiceUpdateSchema = invoiceBaseSchema
 		path: ["paymentDue"],
 	});
 
+export const archivedFilterSchema = z
+	.enum(["true", "false", "all"])
+	.default("all")
+	.transform((v) =>
+		v === "true" ? true : v === "false" ? false : undefined,
+	);
+
 export const invoiceListQuerySchema = z.object({
 	q: trimmedString(1, 200).optional(),
 	status: z
@@ -88,6 +96,7 @@ export const invoiceListQuerySchema = z.object({
 		.transform((v) => (v == null ? undefined : Array.isArray(v) ? v : [v])),
 	from: isoDateSchema.optional(),
 	to: isoDateSchema.optional(),
+	archived: archivedFilterSchema,
 	sort: z
 		.enum(["newest", "oldest", "amount-desc", "amount-asc", "due"])
 		.default("newest"),
@@ -95,6 +104,14 @@ export const invoiceListQuerySchema = z.object({
 	offset: z.coerce.number().int().nonnegative().default(0),
 });
 export type InvoiceListQuery = z.infer<typeof invoiceListQuerySchema>;
+
+// Max enforced manually in service/route layer so we can return the precise
+// `batch_too_large` error shape the frontend expects.
+export const BATCH_MAX = 100;
+export const batchIdsSchema = z.object({
+	ids: z.array(trimmedString(1, 64)).min(1),
+});
+export type BatchIdsInput = z.infer<typeof batchIdsSchema>;
 
 export type InvoiceCreateInput = z.infer<typeof invoiceCreateSchema>;
 export type InvoiceUpdateInput = z.infer<typeof invoiceUpdateSchema>;

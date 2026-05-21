@@ -8,18 +8,27 @@ import {
 	text,
 } from "drizzle-orm/sqlite-core";
 
-export const clients = sqliteTable("clients", {
-	id: text("id").primaryKey(),
-	name: text("name").notNull(),
-	email: text("email"),
-	street: text("street"),
-	city: text("city"),
-	postCode: text("post_code"),
-	country: text("country"),
-	createdAt: integer("created_at", { mode: "number" })
-		.notNull()
-		.default(sql`(unixepoch() * 1000)`),
-});
+export const clients = sqliteTable(
+	"clients",
+	{
+		id: text("id").primaryKey(),
+		name: text("name").notNull(),
+		email: text("email"),
+		street: text("street"),
+		city: text("city"),
+		postCode: text("post_code"),
+		country: text("country"),
+		archived: integer("archived", { mode: "boolean" })
+			.notNull()
+			.default(false),
+		createdAt: integer("created_at", { mode: "number" })
+			.notNull()
+			.default(sql`(unixepoch() * 1000)`),
+	},
+	(t) => ({
+		clientsArchivedIdx: index("clients_archived_idx").on(t.archived),
+	}),
+);
 
 export const invoices = sqliteTable(
 	"invoices",
@@ -38,6 +47,9 @@ export const invoices = sqliteTable(
 		senderPostCode: text("sender_post_code"),
 		senderCountry: text("sender_country"),
 		total: real("total").notNull(),
+		archived: integer("archived", { mode: "boolean" })
+			.notNull()
+			.default(false),
 	},
 	(t) => ({
 		statusCheck: check(
@@ -47,6 +59,7 @@ export const invoices = sqliteTable(
 		clientIdx: index("invoices_client_idx").on(t.clientId),
 		statusIdx: index("invoices_status_idx").on(t.status),
 		dueIdx: index("invoices_due_idx").on(t.paymentDue),
+		archivedIdx: index("invoices_archived_idx").on(t.archived),
 	}),
 );
 

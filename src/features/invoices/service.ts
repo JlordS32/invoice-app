@@ -3,6 +3,7 @@ import { generateInvoiceId } from "@/lib/id.js";
 import { addressToPrefixedColumns } from "@/lib/address.js";
 import { clientsService } from "@/features/clients/index.js";
 import { recordInvoiceEvent } from "@/features/events/emitter.js";
+import { partitionByExistence } from "@/lib/batch.js";
 import { invoicesRepository, type InvoiceWithRelations } from "./repository.js";
 import { buildItemRows, sumItems } from "./items.js";
 import { toInvoiceDto } from "./mapper.js";
@@ -110,6 +111,7 @@ export const invoicesService = {
 		copy("paymentTerms");
 		copy("createdAt");
 		copy("paymentDue");
+		copy("archived");
 		if (patch.senderAddress) Object.assign(updates, senderColumns(patch));
 		if (patch.items) {
 			invoicesRepository.replaceItems(id, buildItemRows(patch.items));
@@ -148,5 +150,25 @@ export const invoicesService = {
 				"invoice_not_found",
 				`Invoice ${id} not found`,
 			);
+	},
+
+	batchSetArchived(ids: string[], archived: boolean) {
+		const existing = invoicesRepository.existingIds(ids);
+		const { found, missing } = partitionByExistence(ids, existing);
+		invoicesRepository.setArchivedMany(found, archived);
+		return {
+			updated: found,
+			failed: missing.map((id) => ({ id, reason: "not_found" as const })),
+		};
+	},
+
+	batchDelete(ids: string[]) {
+		const existing = invoicesRepository.existingIds(ids);
+		const { found, missing } = partitionByExistence(ids, existing);
+		invoicesRepository.deleteMany(found);
+		return {
+			updated: found,
+			failed: missing.map((id) => ({ id, reason: "not_found" as const })),
+		};
 	},
 };

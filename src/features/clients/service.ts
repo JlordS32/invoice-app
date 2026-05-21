@@ -5,6 +5,7 @@ import {
 	addressToColumns,
 	type Address,
 } from "@/lib/address.js";
+import { partitionByExistence } from "@/lib/batch.js";
 import { clientsRepository } from "./repository.js";
 import type {
 	ClientCreateInput,
@@ -18,6 +19,7 @@ export interface ClientDto {
 	name: string;
 	email: string | null;
 	address: Address;
+	archived: boolean;
 	createdAt: number;
 }
 
@@ -27,6 +29,7 @@ const toDto = (row: ClientRow | undefined): ClientDto | undefined =>
 		name: row.name,
 		email: row.email,
 		address: addressFromColumns(row),
+		archived: row.archived,
 		createdAt: row.createdAt,
 	};
 
@@ -71,11 +74,32 @@ export const clientsService = {
 		return toDto(row)!;
 	},
 
+	batchSetArchived(ids: string[], archived: boolean) {
+		const existing = clientsRepository.existingIds(ids);
+		const { found, missing } = partitionByExistence(ids, existing);
+		clientsRepository.setArchivedMany(found, archived);
+		return {
+			updated: found,
+			failed: missing.map((id) => ({ id, reason: "not_found" as const })),
+		};
+	},
+
+	batchDelete(ids: string[]) {
+		const existing = clientsRepository.existingIds(ids);
+		const { found, missing } = partitionByExistence(ids, existing);
+		clientsRepository.deleteMany(found);
+		return {
+			updated: found,
+			failed: missing.map((id) => ({ id, reason: "not_found" as const })),
+		};
+	},
+
 	update(id: string, patch: ClientUpdateInput): ClientDto {
 		this.getOrThrow(id);
 		const updates: Record<string, unknown> = {};
 		if (patch.name !== undefined) updates.name = patch.name;
 		if (patch.email !== undefined) updates.email = patch.email;
+		if (patch.archived !== undefined) updates.archived = patch.archived;
 		if (patch.address)
 			Object.assign(updates, addressToColumns(patch.address));
 		const row = clientsRepository.update(id, updates);

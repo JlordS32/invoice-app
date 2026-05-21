@@ -118,6 +118,7 @@ interface InvoiceDto {
 	createdAt: string; // YYYY-MM-DD
 	paymentDue: string; // YYYY-MM-DD
 	total: number; // sum of items[].total, 2dp
+	archived: boolean; // soft-archive bucket; defaults to false
 	senderAddress: Address;
 	client: {
 		id: string; // c_xxxxxxxxxx
@@ -144,15 +145,16 @@ Joins client. `items` is always `[]` on list rows; fetch detail for line items.
 
 **Query params**
 
-| Name     | Type                                                             | Default  | Notes                                                           |
-| -------- | ---------------------------------------------------------------- | -------- | --------------------------------------------------------------- |
-| `q`      | `string`                                                         | -        | Case-insensitive substring on `id` + `description`              |
-| `status` | `InvoiceStatus \| InvoiceStatus[]`                               | -        | Repeat the key (`?status=paid&status=pending`) or pass an array |
-| `from`   | `YYYY-MM-DD`                                                     | -        | Inclusive lower bound on `createdAt`                            |
-| `to`     | `YYYY-MM-DD`                                                     | -        | Inclusive upper bound on `createdAt`                            |
-| `sort`   | `"newest" \| "oldest" \| "amount-desc" \| "amount-asc" \| "due"` | `newest` | `due` sorts by `paymentDue` ascending                           |
-| `limit`  | `int` (1-200)                                                    | `50`     |                                                                 |
-| `offset` | `int` (>= 0)                                                     | `0`      |                                                                 |
+| Name       | Type                                                             | Default  | Notes                                                                      |
+| ---------- | ---------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
+| `q`        | `string`                                                         | -        | Case-insensitive substring on `id` + `description`                         |
+| `status`   | `InvoiceStatus \| InvoiceStatus[]`                               | -        | Repeat the key (`?status=paid&status=pending`) or pass an array            |
+| `from`     | `YYYY-MM-DD`                                                     | -        | Inclusive lower bound on `createdAt`                                       |
+| `to`       | `YYYY-MM-DD`                                                     | -        | Inclusive upper bound on `createdAt`                                       |
+| `archived` | `"true" \| "false" \| "all"`                                     | `all`    | Bucket filter. `"false"` returns active only; omit or `"all"` returns both |
+| `sort`     | `"newest" \| "oldest" \| "amount-desc" \| "amount-asc" \| "due"` | `newest` | `due` sorts by `paymentDue` ascending                                      |
+| `limit`    | `int` (1-200)                                                    | `50`     |                                                                            |
+| `offset`   | `int` (>= 0)                                                     | `0`      |                                                                            |
 
 **200 OK**
 
@@ -217,6 +219,7 @@ interface UpdateInvoiceRequest {
 	paymentDue?: string;
 	senderAddress?: Address;
 	items?: Array<{ name: string; quantity: number; price: number }>;
+	archived?: boolean;
 }
 ```
 
@@ -246,6 +249,45 @@ Cascades to `invoice_items`. Idempotent only in the sense that a second call ret
 **204 No Content**.
 **404** -> `invoice_not_found`.
 
+### 4.8 Batch endpoints
+
+For bulk operations from the UI. Each replaces an N-call `Promise.all` round-trip with a single request.
+
+```
+POST /api/v1/invoices:batchArchive
+POST /api/v1/invoices:batchUnarchive
+POST /api/v1/invoices:batchDelete
+```
+
+**Request**
+
+```ts
+interface BatchIdsRequest {
+	ids: string[]; // 1..100 entries, each non-empty
+}
+```
+
+**200 OK**
+
+```ts
+interface BatchResult {
+	updated: string[]; // ids that were applied
+	failed: Array<{
+		id: string;
+		reason: "not_found" | "forbidden" | "conflict" | "internal";
+	}>;
+}
+```
+
+Partial success: missing ids land in `failed` (`reason: "not_found"`), the rest still apply. `batchDelete` cascades to `invoice_items`.
+
+**400** errors:
+
+| code               | When                                                            |
+| ------------------ | --------------------------------------------------------------- |
+| `validation_error` | `ids` empty, malformed, or wrong shape                          |
+| `batch_too_large`  | `ids.length > 100`. `details.max = 100`, `details.received = N` |
+
 ---
 
 ## 5. Clients
@@ -258,6 +300,7 @@ interface ClientDto {
 	name: string;
 	email: string | null;
 	address: Address;
+	archived: boolean; // soft-archive bucket; defaults to false
 	createdAt: number; // unix milliseconds
 }
 ```
@@ -266,11 +309,12 @@ interface ClientDto {
 
 **Query params**
 
-| Name     | Type          | Default | Notes                         |
-| -------- | ------------- | ------- | ----------------------------- |
-| `q`      | `string`      | -       | Substring on `name` + `email` |
-| `limit`  | `int` (1-200) | `100`   |                               |
-| `offset` | `int` (>= 0)  | `0`     |                               |
+| Name       | Type                         | Default | Notes                                                                      |
+| ---------- | ---------------------------- | ------- | -------------------------------------------------------------------------- |
+| `q`        | `string`                     | -       | Substring on `name` + `email`                                              |
+| `archived` | `"true" \| "false" \| "all"` | `all`   | Bucket filter. `"false"` returns active only; omit or `"all"` returns both |
+| `limit`    | `int` (1-200)                | `100`   |                                                                            |
+| `offset`   | `int` (>= 0)                 | `0`     |                                                                            |
 
 **200 OK**
 
@@ -305,10 +349,30 @@ interface CreateClientRequest {
 
 ### 5.5 `PATCH /clients/:id`
 
-Partial form of `CreateClientRequest`. Any omitted field is left untouched.
+Partial + strict. Unknown keys are rejected with `validation_error` (`code: "unrecognized_keys"`).
+
+```ts
+interface UpdateClientRequest {
+	name?: string;
+	email?: string | null;
+	address?: Address;
+	archived?: boolean;
+}
+```
 
 **200 OK** -> `ClientDto`.
+**400** -> `validation_error`.
 **404** -> `client_not_found`.
+
+### 5.6 Batch endpoints
+
+```
+POST /api/v1/clients:batchArchive
+POST /api/v1/clients:batchUnarchive
+POST /api/v1/clients:batchDelete
+```
+
+Request/response shape identical to §4.8 (`BatchIdsRequest` -> `BatchResult`). `batchDelete` is a hard delete - the destructive sibling of archive. Same 100-id cap and `batch_too_large` 400.
 
 ---
 
@@ -510,6 +574,7 @@ Example:
 | 400  | `invalid_client`       | A `clientId` reference doesn't match any client (invoice create, event create)      |
 | 400  | `invalid_invoice`      | An `invoiceId` reference doesn't match any invoice (event create)                   |
 | 400  | `invalid_date_range`   | `paymentDue` would precede `createdAt` after a PATCH                                |
+| 400  | `batch_too_large`      | Batch endpoint received > 100 ids. `details.max = 100`, `details.received = N`      |
 | 404  | `not_found`            | Unknown route (catch-all). `message` includes the method + path                     |
 | 404  | `invoice_not_found`    | Operation targeted an invoice id that doesn't exist                                 |
 | 404  | `client_not_found`     | Operation targeted a client id that doesn't exist                                   |

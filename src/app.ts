@@ -2,9 +2,12 @@ import cors from "cors";
 import express, { type Express } from "express";
 import morgan from "morgan";
 import { env } from "@/config/env.js";
-import { clientsRouter } from "@/features/clients/index.js";
+import { clientsBatchRouter, clientsRouter } from "@/features/clients/index.js";
 import { eventsRouter } from "@/features/events/index.js";
-import { invoicesRouter } from "@/features/invoices/index.js";
+import {
+	invoicesBatchRouter,
+	invoicesRouter,
+} from "@/features/invoices/index.js";
 import { paymentsRouter } from "@/features/payments/index.js";
 import { errorHandler, notFoundHandler } from "@/middleware/error-handler.js";
 import { healthRouter } from "@/routes/health.js";
@@ -21,6 +24,11 @@ export const buildApp = (): Express => {
 
 	app.use("/healthz", healthRouter);
 	app.use("/api/v1/health", healthRouter);
+	// Batch routers mount on /api/v1 directly because their paths contain a
+	// literal colon (`/clients:batchArchive`) - escaping it inside the router
+	// keeps it from being parsed as a path param.
+	app.use("/api/v1", clientsBatchRouter);
+	app.use("/api/v1", invoicesBatchRouter);
 	app.use("/api/v1/clients", clientsRouter);
 	app.use("/api/v1/invoices", invoicesRouter);
 	app.use("/api/v1/payments", paymentsRouter);
