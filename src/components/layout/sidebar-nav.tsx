@@ -78,7 +78,12 @@ export function SidebarNav({
 
 function Brand({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggleCollapsed: () => void }) {
   return (
-    <div className="flex items-center gap-3 px-1">
+    <div
+      className={cn(
+        "flex px-1",
+        collapsed ? "flex-col items-center gap-2" : "items-center gap-3",
+      )}
+    >
       <div className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-primary text-primary-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-1/2 after:rounded-tl-[12px] after:bg-white/10 after:content-['']">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" className="relative z-10">
           <path d="M5 4 L12 18 L19 4 L12 9 Z" fill="currentColor" />
@@ -95,8 +100,8 @@ function Brand({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggleC
       <button
         type="button"
         onClick={onToggleCollapsed}
-        aria-label="Toggle sidebar"
-        className="rounded-md p-1 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       >
         {collapsed ? <ChevronRight className="size-3.5" /> : <ChevronLeft className="size-3.5" />}
       </button>
