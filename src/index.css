@@ -301,16 +301,23 @@
         display: none !important;
     }
 
-    /* Reveal print-only blocks and reset positioning so the canvas
-     * flows naturally in the print stream. */
+    /* Pin the print-only block to the page origin so ancestor padding /
+     * max-width / centering on the invoice detail wrapper can't push it
+     * onto a second page. */
     .print-only {
         display: block !important;
-        position: static !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
+        z-index: 0 !important;
     }
 
-    /* Drop the on-screen sizing caps so the template canvas fills the page. */
+    /* Canvas root inside .print-only fills the printable area edge-to-edge. */
     .print-only > * {
         max-width: none !important;
         width: 100% !important;
@@ -318,6 +325,7 @@
         min-height: 100vh !important;
         border-radius: 0 !important;
         box-shadow: none !important;
+        margin: 0 !important;
     }
 
     /* Promote print-area to fill the page (template builder export). */
