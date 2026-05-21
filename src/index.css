@@ -267,9 +267,11 @@
 }
 
 @media print {
-    /* Page setup */
+    /* Page setup - zero margin so the template fills the printable area
+     * edge-to-edge. The paper component owns its own internal padding. */
     @page {
-        margin: 12mm;
+        margin: 0;
+        size: A4;
     }
 
     /* Force backgrounds, borders, and tints to print. Browsers strip these by
@@ -313,7 +315,7 @@
         max-width: none !important;
         width: 100% !important;
         aspect-ratio: auto !important;
-        min-height: calc(100vh - 24mm) !important;
+        min-height: 100vh !important;
         border-radius: 0 !important;
         box-shadow: none !important;
     }
