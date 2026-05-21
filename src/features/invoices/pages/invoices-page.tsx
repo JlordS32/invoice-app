@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pagination } from "@/components/data-table";
+import { Trash2 } from "lucide-react";
+import { BulkBar, Pagination } from "@/components/data-table";
+import { useDeleteInvoice } from "../api/use-delete-invoice";
 import { useInvoices } from "../api/use-invoices";
 import { EmptyState } from "../components/empty-state";
 import { InvoiceCards } from "../components/invoice-cards";
@@ -24,9 +26,51 @@ export function InvoicesPage() {
   const filterSig = `${filters.query}|${filters.statuses.join(",")}|${filters.sort}|${filters.dateRange}`;
   const { page, setPage, pageSize, setPageSize, paginate } = usePagination(filterSig);
   const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const deleteMut = useDeleteInvoice();
 
   const pageItems = paginate(filters.filtered);
   const openDetail = (id: string) => navigate(`/invoices/${id}`);
+
+  const filteredIds = useMemo(
+    () => new Set(filters.filtered.map((inv) => inv.id)),
+    [filters.filtered],
+  );
+
+  useEffect(() => {
+    setSelected((prev) => {
+      let mutated = false;
+      const next = new Set<string>();
+      prev.forEach((id) => {
+        if (filteredIds.has(id)) next.add(id);
+        else mutated = true;
+      });
+      return mutated ? next : prev;
+    });
+  }, [filteredIds]);
+
+  const toggleSelect = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelected(new Set());
+
+  const handleBulkDelete = async () => {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    const noun = ids.length === 1 ? "invoice" : "invoices";
+    const confirmed = window.confirm(
+      `Delete ${ids.length} ${noun}? This action cannot be undone.`,
+    );
+    if (!confirmed) return;
+    await Promise.all(ids.map((id) => deleteMut.mutateAsync(id)));
+    clearSelection();
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
@@ -50,7 +94,13 @@ export function InvoicesPage() {
         <EmptyState />
       ) : (
         <>
-          <LayoutView items={pageItems} layout={layout} onOpen={openDetail} />
+          <LayoutView
+            items={pageItems}
+            layout={layout}
+            onOpen={openDetail}
+            selected={selected}
+            onToggleSelect={toggleSelect}
+          />
           <Pagination
             total={filters.filtered.length}
             page={page}
@@ -66,20 +116,47 @@ export function InvoicesPage() {
         open={creating}
         onClose={() => setCreating(false)}
       />
+      <BulkBar
+        count={selected.size}
+        itemLabel="invoice"
+        onClear={clearSelection}
+        actions={[
+          {
+            label: "Delete",
+            icon: Trash2,
+            variant: "destructive",
+            onClick: handleBulkDelete,
+          },
+        ]}
+      />
     </div>
   );
+}
+
+interface LayoutViewProps {
+  items: Invoice[];
+  layout: InvoiceLayout;
+  onOpen: (id: string) => void;
+  selected: Set<string>;
+  onToggleSelect: (id: string) => void;
 }
 
 function LayoutView({
   items,
   layout,
   onOpen,
-}: {
-  items: Invoice[];
-  layout: InvoiceLayout;
-  onOpen: (id: string) => void;
-}) {
-  if (layout === "cards") return <InvoiceCards invoices={items} onOpen={onOpen} />;
+  selected,
+  onToggleSelect,
+}: LayoutViewProps) {
+  if (layout === "cards")
+    return (
+      <InvoiceCards
+        invoices={items}
+        onOpen={onOpen}
+        selected={selected}
+        onToggleSelect={onToggleSelect}
+      />
+    );
   if (layout === "compact") return <InvoiceCompact invoices={items} onOpen={onOpen} />;
   return <InvoiceTable invoices={items} onOpen={onOpen} />;
 }

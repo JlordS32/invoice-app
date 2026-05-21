@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { fmtDate, fmtMoney, initials } from "../utils/format";
@@ -8,33 +9,74 @@ import { StatusPill } from "./status-pill";
 interface InvoiceCardsProps {
   invoices: Invoice[];
   onOpen?: (id: string) => void;
+  selected: Set<string>;
+  onToggleSelect: (id: string) => void;
 }
 
-export function InvoiceCards({ invoices, onOpen }: InvoiceCardsProps) {
+export function InvoiceCards({
+  invoices,
+  onOpen,
+  selected,
+  onToggleSelect,
+}: InvoiceCardsProps) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {invoices.map((inv) => (
-        <InvoiceCard key={inv.id} invoice={inv} onOpen={onOpen} />
+        <InvoiceCard
+          key={inv.id}
+          invoice={inv}
+          isSelected={selected.has(inv.id)}
+          onOpen={onOpen}
+          onToggleSelect={onToggleSelect}
+        />
       ))}
     </div>
   );
 }
 
-function InvoiceCard({ invoice, onOpen }: { invoice: Invoice; onOpen?: (id: string) => void }) {
+interface InvoiceCardProps {
+  invoice: Invoice;
+  isSelected: boolean;
+  onOpen?: (id: string) => void;
+  onToggleSelect: (id: string) => void;
+}
+
+function InvoiceCard({
+  invoice,
+  isSelected,
+  onOpen,
+  onToggleSelect,
+}: InvoiceCardProps) {
   const dueLabel = buildDueLabel(invoice, { prefixDue: true });
   const late = isLate(invoice);
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpen?.(invoice.id)}
-      className="flex w-full flex-col gap-3.5 rounded-[14px] border border-border bg-card p-5 text-left transition-all hover:-translate-y-px hover:border-foreground/20 hover:shadow-md"
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={isSelected}
+      onClick={() => onToggleSelect(invoice.id)}
+      onKeyDown={(event) => {
+        if (event.key === " " || event.key === "Enter") {
+          event.preventDefault();
+          onToggleSelect(invoice.id);
+        }
+      }}
+      className={cn(
+        "flex w-full cursor-pointer flex-col gap-3.5 rounded-[14px] border border-border bg-card p-5 text-left outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40",
+        isSelected
+          ? "border-primary shadow-md shadow-[0_0_0_1px_var(--color-primary)]"
+          : "hover:-translate-y-px hover:border-foreground/20 hover:shadow-md",
+      )}
     >
       <div className="flex items-center justify-between">
         <span className="font-mono text-[13px] font-medium text-muted-foreground">
           #{invoice.id}
         </span>
-        <StatusPill status={invoice.status} />
+        <div className="inline-flex items-center gap-2">
+          <StatusPill status={invoice.status} />
+          <OpenButton invoiceId={invoice.id} onOpen={onOpen} />
+        </div>
       </div>
       <div className="flex min-w-0 items-center gap-2.5">
         <Avatar className="size-8">
@@ -78,6 +120,32 @@ function InvoiceCard({ invoice, onOpen }: { invoice: Invoice; onOpen?: (id: stri
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function OpenButton({
+  invoiceId,
+  onOpen,
+}: {
+  invoiceId: string;
+  onOpen?: (id: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label="Open invoice"
+      title="Open invoice"
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen?.(invoiceId);
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+      }}
+      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-muted text-muted-foreground outline-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+    >
+      <ArrowUpRight className="size-3.5" />
     </button>
   );
 }
