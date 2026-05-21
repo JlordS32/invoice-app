@@ -41,7 +41,7 @@ export function PaperHeader({ cfg, invoiceId, studio }: PaperHeaderProps) {
         )}
         style={innerStyle}
       >
-        {cfg.showLogo && <StudioLogo isBand={isBand} studio={studio} />}
+        {cfg.showLogo && <StudioLogo isBand={isBand} studio={studio} accent={cfg.accent} />}
         <MetaBlock
           invoiceId={invoiceId}
           isBand={isBand}
@@ -52,14 +52,23 @@ export function PaperHeader({ cfg, invoiceId, studio }: PaperHeaderProps) {
   );
 }
 
-function StudioLogo({ isBand, studio }: { isBand: boolean; studio: PaperStudio }) {
+function StudioLogo({
+  isBand,
+  studio,
+  accent,
+}: {
+  isBand: boolean;
+  studio: PaperStudio;
+  accent: string;
+}) {
+  const badgeBg = isBand ? "rgba(255,255,255,0.22)" : accent;
   return (
     <div className="flex items-center gap-3">
       <div
         className="grid size-10 place-items-center rounded-[10px] text-sm font-bold tracking-tight"
         style={{
-          background: isBand ? "rgba(255,255,255,0.22)" : "var(--paper-accent)",
-          backgroundColor: isBand ? "rgba(255,255,255,0.22)" : "var(--paper-accent)",
+          background: badgeBg,
+          backgroundColor: badgeBg,
           color: "#fff",
           fontFamily: "var(--paper-h-font)",
         }}

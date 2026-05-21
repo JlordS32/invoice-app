@@ -297,6 +297,16 @@
         background: #fff !important;
     }
 
+    /* Drop the on-screen sizing caps so the template canvas fills the page. */
+    .print-only > * {
+        max-width: none !important;
+        width: 100% !important;
+        aspect-ratio: auto !important;
+        min-height: calc(100vh - 24mm) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
     /* Promote print-area to fill the page (template builder export). */
     .print-area {
         box-shadow: none !important;
