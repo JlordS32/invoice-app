@@ -272,6 +272,17 @@
         margin: 12mm;
     }
 
+    /* Force backgrounds, borders, and tints to print. Browsers strip these by
+     * default ("Background graphics" off) which kills the accent badge and the
+     * Payment Details tint. */
+    *,
+    *::before,
+    *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
+
     html,
     body {
         background: #ffffff !important;
