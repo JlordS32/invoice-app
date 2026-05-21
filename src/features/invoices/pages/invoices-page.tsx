@@ -1,33 +1,41 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trash2 } from "lucide-react";
-import { BulkBar, Pagination } from "@/components/data-table";
+import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import {
+  ActiveArchivedTabs,
+  BulkBar,
+  Pagination,
+} from "@/components/data-table";
 import { useBulkSelection } from "@/lib/use-bulk-selection";
+import { useBucketedItems } from "@/lib/use-bucketed-items";
+import { useArchiveInvoice, useUnarchiveInvoice } from "../api/use-archive-invoice";
 import { useDeleteInvoice } from "../api/use-delete-invoice";
 import { useInvoices } from "../api/use-invoices";
 import { EmptyState } from "../components/empty-state";
-import { InvoiceCards } from "../components/invoice-cards";
-import { InvoiceCompact } from "../components/invoice-compact";
 import { InvoiceFilters } from "../components/invoice-filters";
 import { InvoiceFormDrawer } from "../components/invoice-form-drawer";
 import { InvoiceKpis } from "../components/invoice-kpis";
+import { InvoiceLayoutView } from "../components/invoice-layout-view";
 import { InvoicePageHeader } from "../components/page-header";
-import { InvoiceTable } from "../components/invoice-table";
 import { useInvoiceFilters } from "../hooks/use-invoice-filters";
 import { useLayout } from "../hooks/use-layout";
 import { usePagination } from "../hooks/use-pagination";
-import type { Invoice } from "../types/invoice";
-import type { InvoiceLayout } from "../types/layout";
+
+const BUCKET_KEY = "ledger:invoices:bucket";
 
 export function InvoicesPage() {
   const navigate = useNavigate();
   const { data: invoices = [], isLoading } = useInvoices();
-  const filters = useInvoiceFilters({ invoices });
+  const { bucket, setBucket, bucketed, activeCount, archivedCount } =
+    useBucketedItems(BUCKET_KEY, invoices);
+  const filters = useInvoiceFilters({ invoices: bucketed });
   const { layout, setLayout } = useLayout("list");
-  const filterSig = `${filters.query}|${filters.statuses.join(",")}|${filters.sort}|${filters.dateRange}`;
+  const filterSig = `${bucket}|${filters.query}|${filters.statuses.join(",")}|${filters.sort}|${filters.dateRange}`;
   const { page, setPage, pageSize, setPageSize, paginate } = usePagination(filterSig);
   const [creating, setCreating] = useState(false);
   const deleteMut = useDeleteInvoice();
+  const archiveMut = useArchiveInvoice();
+  const unarchiveMut = useUnarchiveInvoice();
 
   const pageItems = paginate(filters.filtered);
   const openDetail = (id: string) => navigate(`/invoices/${id}`);
@@ -41,22 +49,51 @@ export function InvoicesPage() {
     someSelected,
   } = useBulkSelection(filters.filtered, (inv) => inv.id);
 
-  const handleBulkDelete = async () => {
+  const runBulk = async (
+    verb: string,
+    runner: (id: string) => Promise<unknown>,
+  ) => {
     const ids = Array.from(selected);
     if (ids.length === 0) return;
     const noun = ids.length === 1 ? "invoice" : "invoices";
-    const confirmed = window.confirm(
-      `Delete ${ids.length} ${noun}? This action cannot be undone.`,
-    );
-    if (!confirmed) return;
-    await Promise.all(ids.map((id) => deleteMut.mutateAsync(id)));
+    if (!window.confirm(`${verb} ${ids.length} ${noun}?`)) return;
+    // TODO: switch to POST /api/v1/invoices:batch<Op> { ids } once backend ships batch endpoints.
+    await Promise.all(ids.map((id) => runner(id)));
     clearSelection();
   };
+
+  const handleBulkArchive = () =>
+    runBulk("Archive", (id) => archiveMut.mutateAsync(id));
+  const handleBulkUnarchive = () =>
+    runBulk("Unarchive", (id) => unarchiveMut.mutateAsync(id));
+  const handleBulkDelete = () =>
+    runBulk("Delete", (id) => deleteMut.mutateAsync(id));
+
+  const archiveAction =
+    bucket === "archived"
+      ? {
+          label: "Unarchive",
+          icon: ArchiveRestore,
+          variant: "default" as const,
+          onClick: handleBulkUnarchive,
+        }
+      : {
+          label: "Archive",
+          icon: Archive,
+          variant: "default" as const,
+          onClick: handleBulkArchive,
+        };
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
       <InvoicePageHeader invoices={invoices} onNewInvoice={() => setCreating(true)} />
       <InvoiceKpis invoices={invoices} />
+      <ActiveArchivedTabs
+        value={bucket}
+        onChange={setBucket}
+        activeCount={activeCount}
+        archivedCount={archivedCount}
+      />
       <InvoiceFilters
         query={filters.query}
         onQueryChange={filters.setQuery}
@@ -75,7 +112,7 @@ export function InvoicesPage() {
         <EmptyState />
       ) : (
         <>
-          <LayoutView
+          <InvoiceLayoutView
             items={pageItems}
             layout={layout}
             onOpen={openDetail}
@@ -105,6 +142,7 @@ export function InvoicesPage() {
         itemLabel="invoice"
         onClear={clearSelection}
         actions={[
+          archiveAction,
           {
             label: "Delete",
             icon: Trash2,
@@ -114,58 +152,6 @@ export function InvoicesPage() {
         ]}
       />
     </div>
-  );
-}
-
-interface LayoutViewProps {
-  items: Invoice[];
-  layout: InvoiceLayout;
-  onOpen: (id: string) => void;
-  selected: Set<string>;
-  onToggleSelect: (id: string) => void;
-  onToggleAll: () => void;
-  allSelected: boolean;
-  someSelected: boolean;
-}
-
-function LayoutView({
-  items,
-  layout,
-  onOpen,
-  selected,
-  onToggleSelect,
-  onToggleAll,
-  allSelected,
-  someSelected,
-}: LayoutViewProps) {
-  if (layout === "cards")
-    return (
-      <InvoiceCards
-        invoices={items}
-        onOpen={onOpen}
-        selected={selected}
-        onToggleSelect={onToggleSelect}
-      />
-    );
-  if (layout === "compact")
-    return (
-      <InvoiceCompact
-        invoices={items}
-        onOpen={onOpen}
-        selected={selected}
-        onToggleSelect={onToggleSelect}
-      />
-    );
-  return (
-    <InvoiceTable
-      invoices={items}
-      onOpen={onOpen}
-      selected={selected}
-      onToggleSelect={onToggleSelect}
-      onToggleAll={onToggleAll}
-      allSelected={allSelected}
-      someSelected={someSelected}
-    />
   );
 }
 

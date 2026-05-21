@@ -12,7 +12,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useInvoices } from "@/features/invoices";
-import { useArchiveClient } from "../api/use-archive-client";
+import {
+  useArchiveClient,
+  useUnarchiveClient,
+} from "../api/use-archive-client";
 import { useClient } from "../api/use-client";
 import { ClientDetailHero } from "../components/client-detail-hero";
 import { ClientDetailKpis } from "../components/client-detail-kpis";
@@ -29,6 +32,7 @@ export function ClientDetailPage() {
   const { data: invoices = [] } = useInvoices();
   const statsMap = useClientStats(invoices);
   const archiveMut = useArchiveClient();
+  const unarchiveMut = useUnarchiveClient();
   const [editOpen, setEditOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
 
@@ -42,6 +46,7 @@ export function ClientDetailPage() {
 
   const stats = getStatsFor(statsMap, client.id, client.name);
   const openInvoice = (invoiceId: string) => navigate(`/invoices/${invoiceId}`);
+  const isArchived = client.archived === true;
 
   const confirmArchive = async () => {
     try {
@@ -50,6 +55,14 @@ export function ClientDetailPage() {
       navigate("/clients");
     } catch {
       setArchiveOpen(false);
+    }
+  };
+
+  const handleUnarchive = async () => {
+    try {
+      await unarchiveMut.mutateAsync(client.id);
+    } catch {
+      // toast/inline surfaces would handle this; safe no-op for now
     }
   };
 
@@ -66,7 +79,9 @@ export function ClientDetailPage() {
       <ClientDetailHero
         client={client}
         onEdit={() => setEditOpen(true)}
-        onArchive={() => setArchiveOpen(true)}
+        onArchive={isArchived ? handleUnarchive : () => setArchiveOpen(true)}
+        archived={isArchived}
+        archivePending={isArchived ? unarchiveMut.isPending : archiveMut.isPending}
       />
       <ClientDetailKpis stats={stats} />
 

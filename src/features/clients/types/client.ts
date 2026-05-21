@@ -7,6 +7,7 @@ export interface Client {
   phone: string;
   address: InvoiceAddress;
   createdAt: string;
+  archived?: boolean;
 }
 
 export interface ClientStats {

@@ -28,4 +28,5 @@ export interface Invoice {
   clientAddress: InvoiceAddress;
   items: InvoiceLineItem[];
   total: number;
+  archived?: boolean;
 }

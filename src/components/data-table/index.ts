@@ -8,3 +8,7 @@ export { FilterToggleChip } from "./filter-toggle-chip";
 export { KpiCard, KpiRow, type KpiItem, type KpiTone } from "./kpi-card";
 export { BulkBar, type BulkBarAction } from "./bulk-bar";
 export { RowCheck } from "./row-check";
+export {
+  ActiveArchivedTabs,
+  type ArchiveBucket,
+} from "./active-archived-tabs";

@@ -15,6 +15,7 @@ interface ServerClientDto {
   phone?: string | null;
   address: ServerAddress;
   createdAt: number | string;
+  archived?: boolean;
 }
 
 const CLIENTS_LIMIT = 100;
@@ -36,6 +37,7 @@ const toClient = (dto: ServerClientDto): Client => ({
   phone: dto.phone ?? "",
   address: normAddr(dto.address),
   createdAt: toIsoString(dto.createdAt),
+  archived: dto.archived ?? false,
 });
 
 const fetchClients = async (): Promise<Client[]> => {

@@ -28,6 +28,7 @@ interface ServerInvoiceDto {
     address: ServerAddress;
   };
   items: { name: string; quantity: number; price: number; total: number }[];
+  archived?: boolean;
 }
 
 const normAddr = (a: ServerAddress): InvoiceAddress => ({
@@ -51,6 +52,7 @@ const toInvoice = (dto: ServerInvoiceDto): Invoice => ({
   clientAddress: normAddr(dto.client.address),
   items: dto.items,
   total: dto.total,
+  archived: dto.archived ?? false,
 });
 
 const postInvoice = async (body: InvoicePostBody): Promise<Invoice> => {
