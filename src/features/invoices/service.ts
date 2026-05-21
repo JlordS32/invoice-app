@@ -3,7 +3,7 @@ import { addressToPrefixedColumns } from "@/lib/address.js";
 import { errors } from "@/lib/errors.js";
 import { clientsService } from "@/features/clients/index.js";
 import { recordInvoiceEvent } from "@/features/events/emitter.js";
-import { partitionByExistence } from "@/lib/batch.js";
+import { runBatch } from "@/lib/batch.js";
 import { invoicesRepository, type InvoiceWithRelations } from "./repository.js";
 import { buildItemRows, sumItems } from "./items.js";
 import { toInvoiceDto } from "./mapper.js";
@@ -122,23 +122,18 @@ export const invoicesService = {
 		if (!ok) throw errors.invoiceNotFound(id);
 	},
 
+	// Batch operations call the single-id service methods so business rules
+	// (existence checks, date-order guard, event emission, etc) stay in one
+	// place. runBatch catches each thrown HttpError + classifies it per id.
 	batchSetArchived(ids: string[], archived: boolean) {
-		const existing = invoicesRepository.existingIds(ids);
-		const { found, missing } = partitionByExistence(ids, existing);
-		invoicesRepository.setArchivedMany(found, archived);
-		return {
-			updated: found,
-			failed: missing.map((id) => ({ id, reason: "not_found" as const })),
-		};
+		return runBatch(ids, (id) => {
+			this.update(id, { archived });
+		});
 	},
 
 	batchDelete(ids: string[]) {
-		const existing = invoicesRepository.existingIds(ids);
-		const { found, missing } = partitionByExistence(ids, existing);
-		invoicesRepository.deleteMany(found);
-		return {
-			updated: found,
-			failed: missing.map((id) => ({ id, reason: "not_found" as const })),
-		};
+		return runBatch(ids, (id) => {
+			this.delete(id);
+		});
 	},
 };

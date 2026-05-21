@@ -9,7 +9,7 @@ import {
 	lte,
 	or,
 	sql,
-} from "drizzle-orm";
+} from "drizzle-orm"; // inArray stays - used by list-filter status[]
 import { db } from "@/db/client.js";
 import {
 	clients,
@@ -130,28 +130,5 @@ export const invoicesRepository = {
 	delete(id: string): boolean {
 		const result = db.delete(invoices).where(eq(invoices.id, id)).run();
 		return result.changes > 0;
-	},
-
-	existingIds(ids: string[]): Set<string> {
-		if (ids.length === 0) return new Set();
-		const rows = db
-			.select({ id: invoices.id })
-			.from(invoices)
-			.where(inArray(invoices.id, ids))
-			.all();
-		return new Set(rows.map((r) => r.id));
-	},
-
-	setArchivedMany(ids: string[], archived: boolean): void {
-		if (ids.length === 0) return;
-		db.update(invoices)
-			.set({ archived })
-			.where(inArray(invoices.id, ids))
-			.run();
-	},
-
-	deleteMany(ids: string[]): void {
-		if (ids.length === 0) return;
-		db.delete(invoices).where(inArray(invoices.id, ids)).run();
 	},
 };

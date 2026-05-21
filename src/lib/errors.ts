@@ -65,6 +65,13 @@ export const errors = {
 			},
 		),
 
+	clientInUse: (id: string) =>
+		new HttpError(409, "client_in_use", `Client ${id} still has invoices`, {
+			userMessage: "This client still has invoices.",
+			hint: "Delete or reassign the invoices first.",
+			details: { id },
+		}),
+
 	batchTooLarge: (received: number, max: number) =>
 		new HttpError(
 			400,

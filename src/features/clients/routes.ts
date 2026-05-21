@@ -24,3 +24,8 @@ clientsRouter.post("/", validate(clientCreateSchema), (req, res) => {
 clientsRouter.patch("/:id", validate(clientUpdateSchema), (req, res) => {
 	res.json(clientsService.update(String(req.params.id), req.body));
 });
+
+clientsRouter.delete("/:id", (req, res) => {
+	clientsService.delete(String(req.params.id));
+	res.status(204).end();
+});

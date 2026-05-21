@@ -1,3 +1,6 @@
+import { HttpError } from "@/middleware/error-handler.js";
+import { classifyDbError } from "./db-errors.js";
+
 export type BatchFailureReason =
 	| "not_found"
 	| "forbidden"
@@ -9,12 +12,35 @@ export interface BatchResult {
 	failed: Array<{ id: string; reason: BatchFailureReason }>;
 }
 
-export const partitionByExistence = (
-	requested: string[],
-	existing: Set<string>,
-): { found: string[]; missing: string[] } => {
-	const found: string[] = [];
-	const missing: string[] = [];
-	for (const id of requested) (existing.has(id) ? found : missing).push(id);
-	return { found, missing };
+const reasonFromError = (err: unknown): BatchFailureReason => {
+	if (err instanceof HttpError) {
+		if (err.status === 404 || err.code.endsWith("_not_found"))
+			return "not_found";
+		if (err.status === 403) return "forbidden";
+		if (err.status === 409 || (err.status >= 400 && err.status < 500))
+			return "conflict";
+		return "internal";
+	}
+	return classifyDbError(err);
+};
+
+// Run `op(id)` per id. Each call is independent - one failure never blocks
+// the others. `op` is expected to throw `HttpError` for known states (404 ->
+// not_found, 4xx -> conflict) or any SQLite error (constraint -> conflict,
+// else internal). On success, the id lands in `updated`.
+export const runBatch = (
+	ids: string[],
+	op: (id: string) => void,
+): BatchResult => {
+	const updated: string[] = [];
+	const failed: BatchResult["failed"] = [];
+	for (const id of ids) {
+		try {
+			op(id);
+			updated.push(id);
+		} catch (err) {
+			failed.push({ id, reason: reasonFromError(err) });
+		}
+	}
+	return { updated, failed };
 };

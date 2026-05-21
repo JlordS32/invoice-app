@@ -5,7 +5,8 @@ import {
 	addressToColumns,
 	type Address,
 } from "@/lib/address.js";
-import { partitionByExistence } from "@/lib/batch.js";
+import { runBatch } from "@/lib/batch.js";
+import { classifyDbError } from "@/lib/db-errors.js";
 import { clientsRepository } from "./repository.js";
 import type {
 	ClientCreateInput,
@@ -69,26 +70,6 @@ export const clientsService = {
 		return toDto(row)!;
 	},
 
-	batchSetArchived(ids: string[], archived: boolean) {
-		const existing = clientsRepository.existingIds(ids);
-		const { found, missing } = partitionByExistence(ids, existing);
-		clientsRepository.setArchivedMany(found, archived);
-		return {
-			updated: found,
-			failed: missing.map((id) => ({ id, reason: "not_found" as const })),
-		};
-	},
-
-	batchDelete(ids: string[]) {
-		const existing = clientsRepository.existingIds(ids);
-		const { found, missing } = partitionByExistence(ids, existing);
-		clientsRepository.deleteMany(found);
-		return {
-			updated: found,
-			failed: missing.map((id) => ({ id, reason: "not_found" as const })),
-		};
-	},
-
 	update(id: string, patch: ClientUpdateInput): ClientDto {
 		this.getOrThrow(id);
 		const updates: Record<string, unknown> = {};
@@ -99,5 +80,32 @@ export const clientsService = {
 			Object.assign(updates, addressToColumns(patch.address));
 		const row = clientsRepository.update(id, updates);
 		return toDto(row)!;
+	},
+
+	delete(id: string): void {
+		this.getOrThrow(id);
+		try {
+			const ok = clientsRepository.delete(id);
+			if (!ok) throw errors.clientNotFound(id);
+		} catch (err) {
+			if (classifyDbError(err) === "conflict")
+				throw errors.clientInUse(id);
+			throw err;
+		}
+	},
+
+	// Batch operations call the single-id service methods so business rules
+	// (existence checks, FK-conflict mapping) stay in one place. runBatch
+	// catches each thrown HttpError + classifies it per id.
+	batchSetArchived(ids: string[], archived: boolean) {
+		return runBatch(ids, (id) => {
+			this.update(id, { archived });
+		});
+	},
+
+	batchDelete(ids: string[]) {
+		return runBatch(ids, (id) => {
+			this.delete(id);
+		});
 	},
 };

@@ -83,7 +83,8 @@ Endpoints at a glance:
 
 - `GET /api/v1/health`
 - `GET|POST|PATCH|DELETE /api/v1/invoices[/:id]` + `POST /api/v1/invoices/:id/mark-paid`
-- `GET|POST|PATCH /api/v1/clients[/:id]`
+- `GET|POST|PATCH|DELETE /api/v1/clients[/:id]`
+- `POST /api/v1/{invoices,clients}:batchArchive|batchUnarchive|batchDelete`
 - `POST /api/v1/payments/validate-card`
 - `GET|POST /api/v1/events`
 

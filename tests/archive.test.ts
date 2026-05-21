@@ -255,3 +255,92 @@ describe("batch - invoices", () => {
 		]);
 	});
 });
+
+describe("partial batch success + FK conflicts", () => {
+	beforeEach(() => {
+		resetDb();
+		insertClient();
+	});
+
+	const seedInvoices = async (n: number) => {
+		const ids: string[] = [];
+		for (let i = 0; i < n; i++) {
+			const res = await request(app)
+				.post("/api/v1/invoices")
+				.send(buildInvoice());
+			ids.push(res.body.id);
+		}
+		return ids;
+	};
+
+	it("DELETE /clients/:id 409s when invoices reference the client", async () => {
+		await seedInvoices(1);
+		const res = await request(app).delete("/api/v1/clients/c_test");
+		expect(res.status).toBe(409);
+		expect(res.body.error.code).toBe("client_in_use");
+		expect(res.body.error.hint).toBeDefined();
+	});
+
+	it("DELETE /clients/:id succeeds when no invoices reference the client", async () => {
+		const created = await request(app)
+			.post("/api/v1/clients")
+			.send({ name: "Standalone" });
+		const res = await request(app).delete(
+			`/api/v1/clients/${created.body.id}`,
+		);
+		expect(res.status).toBe(204);
+		const after = await request(app).get(
+			`/api/v1/clients/${created.body.id}`,
+		);
+		expect(after.status).toBe(404);
+	});
+
+	it("batchDelete clients reports conflict for in-use clients while deleting others", async () => {
+		const standalone = await request(app)
+			.post("/api/v1/clients")
+			.send({ name: "Standalone" });
+		await seedInvoices(1); // c_test now has an invoice
+		const res = await request(app)
+			.post("/api/v1/clients:batchDelete")
+			.send({ ids: ["c_test", standalone.body.id, "c_missing"] });
+		expect(res.status).toBe(200);
+		expect(res.body.updated).toEqual([standalone.body.id]);
+		const reasons = Object.fromEntries(
+			res.body.failed.map((f: { id: string; reason: string }) => [
+				f.id,
+				f.reason,
+			]),
+		);
+		expect(reasons["c_test"]).toBe("conflict");
+		expect(reasons["c_missing"]).toBe("not_found");
+	});
+
+	it("batchArchive invoices succeeds for valid + reports not_found for missing in same call", async () => {
+		const ids = await seedInvoices(2);
+		const res = await request(app)
+			.post("/api/v1/invoices:batchArchive")
+			.send({ ids: [ids[0], "i_missing", ids[1]] });
+		expect(res.body.updated.sort()).toEqual([ids[0], ids[1]].sort());
+		expect(res.body.failed).toEqual([
+			{ id: "i_missing", reason: "not_found" },
+		]);
+		const archived = await request(app)
+			.get("/api/v1/invoices")
+			.query({ archived: "true" });
+		expect(archived.body.total).toBe(2);
+	});
+
+	it("batch endpoints always return 200 even when every id fails", async () => {
+		const res = await request(app)
+			.post("/api/v1/invoices:batchArchive")
+			.send({ ids: ["i_a", "i_b", "i_c"] });
+		expect(res.status).toBe(200);
+		expect(res.body.updated).toEqual([]);
+		expect(res.body.failed).toHaveLength(3);
+		expect(
+			res.body.failed.every(
+				(f: { reason: string }) => f.reason === "not_found",
+			),
+		).toBe(true);
+	});
+});

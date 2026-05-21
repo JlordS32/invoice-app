@@ -1,4 +1,4 @@
-import { and, eq, inArray, like, or, sql } from "drizzle-orm";
+import { and, eq, like, or, sql } from "drizzle-orm";
 import { db } from "@/db/client.js";
 import { clients, type ClientInsert, type ClientRow } from "@/db/schema.js";
 import type { ClientListQuery } from "./schemas.js";
@@ -37,16 +37,6 @@ export const clientsRepository = {
 		return db.select().from(clients).where(eq(clients.id, id)).get();
 	},
 
-	existingIds(ids: string[]): Set<string> {
-		if (ids.length === 0) return new Set();
-		const rows = db
-			.select({ id: clients.id })
-			.from(clients)
-			.where(inArray(clients.id, ids))
-			.all();
-		return new Set(rows.map((r) => r.id));
-	},
-
 	insert(row: ClientInsert): ClientRow {
 		db.insert(clients).values(row).run();
 		return this.byId(row.id)!;
@@ -54,20 +44,14 @@ export const clientsRepository = {
 
 	update(id: string, patch: Partial<ClientInsert>): ClientRow | undefined {
 		if (Object.keys(patch).length === 0) return this.byId(id);
+		const exists = this.byId(id);
+		if (!exists) return undefined;
 		db.update(clients).set(patch).where(eq(clients.id, id)).run();
 		return this.byId(id);
 	},
 
-	setArchivedMany(ids: string[], archived: boolean): void {
-		if (ids.length === 0) return;
-		db.update(clients)
-			.set({ archived })
-			.where(inArray(clients.id, ids))
-			.run();
-	},
-
-	deleteMany(ids: string[]): void {
-		if (ids.length === 0) return;
-		db.delete(clients).where(inArray(clients.id, ids)).run();
+	delete(id: string): boolean {
+		const result = db.delete(clients).where(eq(clients.id, id)).run();
+		return result.changes > 0;
 	},
 };
