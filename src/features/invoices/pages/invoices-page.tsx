@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 import { BulkBar, Pagination } from "@/components/data-table";
+import { useBulkSelection } from "@/lib/use-bulk-selection";
 import { useDeleteInvoice } from "../api/use-delete-invoice";
 import { useInvoices } from "../api/use-invoices";
 import { EmptyState } from "../components/empty-state";
@@ -26,39 +27,19 @@ export function InvoicesPage() {
   const filterSig = `${filters.query}|${filters.statuses.join(",")}|${filters.sort}|${filters.dateRange}`;
   const { page, setPage, pageSize, setPageSize, paginate } = usePagination(filterSig);
   const [creating, setCreating] = useState(false);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const deleteMut = useDeleteInvoice();
 
   const pageItems = paginate(filters.filtered);
   const openDetail = (id: string) => navigate(`/invoices/${id}`);
 
-  const filteredIds = useMemo(
-    () => new Set(filters.filtered.map((inv) => inv.id)),
-    [filters.filtered],
-  );
-
-  useEffect(() => {
-    setSelected((prev) => {
-      let mutated = false;
-      const next = new Set<string>();
-      prev.forEach((id) => {
-        if (filteredIds.has(id)) next.add(id);
-        else mutated = true;
-      });
-      return mutated ? next : prev;
-    });
-  }, [filteredIds]);
-
-  const toggleSelect = (id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const clearSelection = () => setSelected(new Set());
+  const {
+    selected,
+    toggleSelect,
+    toggleAll,
+    clearSelection,
+    allSelected,
+    someSelected,
+  } = useBulkSelection(filters.filtered, (inv) => inv.id);
 
   const handleBulkDelete = async () => {
     const ids = Array.from(selected);
@@ -100,6 +81,9 @@ export function InvoicesPage() {
             onOpen={openDetail}
             selected={selected}
             onToggleSelect={toggleSelect}
+            onToggleAll={toggleAll}
+            allSelected={allSelected}
+            someSelected={someSelected}
           />
           <Pagination
             total={filters.filtered.length}
@@ -139,6 +123,9 @@ interface LayoutViewProps {
   onOpen: (id: string) => void;
   selected: Set<string>;
   onToggleSelect: (id: string) => void;
+  onToggleAll: () => void;
+  allSelected: boolean;
+  someSelected: boolean;
 }
 
 function LayoutView({
@@ -147,6 +134,9 @@ function LayoutView({
   onOpen,
   selected,
   onToggleSelect,
+  onToggleAll,
+  allSelected,
+  someSelected,
 }: LayoutViewProps) {
   if (layout === "cards")
     return (
@@ -157,8 +147,26 @@ function LayoutView({
         onToggleSelect={onToggleSelect}
       />
     );
-  if (layout === "compact") return <InvoiceCompact invoices={items} onOpen={onOpen} />;
-  return <InvoiceTable invoices={items} onOpen={onOpen} />;
+  if (layout === "compact")
+    return (
+      <InvoiceCompact
+        invoices={items}
+        onOpen={onOpen}
+        selected={selected}
+        onToggleSelect={onToggleSelect}
+      />
+    );
+  return (
+    <InvoiceTable
+      invoices={items}
+      onOpen={onOpen}
+      selected={selected}
+      onToggleSelect={onToggleSelect}
+      onToggleAll={onToggleAll}
+      allSelected={allSelected}
+      someSelected={someSelected}
+    />
+  );
 }
 
 function LoadingState() {

@@ -1,4 +1,5 @@
 import { ChevronRight, MapPin } from "lucide-react";
+import { RowCheck } from "@/components/data-table";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Table,
@@ -16,6 +17,11 @@ import { formatRegion } from "../utils/region";
 interface ClientListProps {
   clients: ClientWithStats[];
   onOpen: (id: string) => void;
+  selected: Set<string>;
+  onToggleSelect: (id: string) => void;
+  onToggleAll: () => void;
+  allSelected: boolean;
+  someSelected: boolean;
 }
 
 const HEADERS = [
@@ -27,19 +33,34 @@ const HEADERS = [
   { label: "LAST ACTIVITY", align: "right" as const },
 ];
 
-export function ClientListView({ clients, onOpen }: ClientListProps) {
+export function ClientListView({
+  clients,
+  onOpen,
+  selected,
+  onToggleSelect,
+  onToggleAll,
+  allSelected,
+  someSelected,
+}: ClientListProps) {
   return (
     <div className="overflow-hidden rounded-[14px] border border-border bg-card">
       <Table>
         <TableHeader>
           <TableRow className="border-b border-border bg-muted/40 hover:bg-muted/40">
+            <TableHead className="h-12 w-[44px] px-4">
+              <RowCheck
+                checked={allSelected}
+                indeterminate={someSelected}
+                onToggle={onToggleAll}
+                ariaLabel="Select all clients"
+              />
+            </TableHead>
             {HEADERS.map((h) => (
               <TableHead
                 key={h.label}
                 className={cn(
                   "h-12 px-6 font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground",
                   h.align === "right" && "text-right",
-                  h.align === "center" && "text-center",
                 )}
               >
                 {h.label}
@@ -50,7 +71,13 @@ export function ClientListView({ clients, onOpen }: ClientListProps) {
         </TableHeader>
         <TableBody>
           {clients.map((c) => (
-            <ClientListRow key={c.id} client={c} onOpen={onOpen} />
+            <ClientListRow
+              key={c.id}
+              client={c}
+              onOpen={onOpen}
+              isSelected={selected.has(c.id)}
+              onToggleSelect={onToggleSelect}
+            />
           ))}
         </TableBody>
       </Table>
@@ -60,14 +87,36 @@ export function ClientListView({ clients, onOpen }: ClientListProps) {
 
 const cellBase = "px-6 py-5 align-middle";
 
-function ClientListRow({ client, onOpen }: { client: ClientWithStats; onOpen: (id: string) => void }) {
+interface ClientListRowProps {
+  client: ClientWithStats;
+  onOpen: (id: string) => void;
+  isSelected: boolean;
+  onToggleSelect: (id: string) => void;
+}
+
+function ClientListRow({
+  client,
+  onOpen,
+  isSelected,
+  onToggleSelect,
+}: ClientListRowProps) {
   const region = formatRegion(client.address.city, client.address.country);
   const outstanding = client.stats.outstanding;
   return (
     <TableRow
       onClick={() => onOpen(client.id)}
-      className="cursor-pointer border-b border-hairline transition-colors last:border-b-0 hover:bg-muted/60"
+      className={cn(
+        "cursor-pointer border-b border-hairline transition-colors last:border-b-0 hover:bg-muted/60",
+        isSelected && "bg-primary/5",
+      )}
     >
+      <TableCell className={cn(cellBase, "w-[44px] px-4")}>
+        <RowCheck
+          checked={isSelected}
+          onToggle={() => onToggleSelect(client.id)}
+          ariaLabel={`Select client ${client.name}`}
+        />
+      </TableCell>
       <TableCell className={cellBase}>
         <div className="flex items-center gap-3">
           <Avatar className="size-9 shrink-0">

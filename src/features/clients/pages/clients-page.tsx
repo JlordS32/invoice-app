@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Archive } from "lucide-react";
 import { BulkBar, Pagination } from "@/components/data-table";
+import { useBulkSelection } from "@/lib/use-bulk-selection";
 import { useInvoices } from "@/features/invoices";
 import { useArchiveClient } from "../api/use-archive-client";
 import { useClients } from "../api/use-clients";
@@ -22,7 +23,6 @@ export function ClientsPage() {
   const statsMap = useClientStats(invoices);
   const filters = useClientsFilters({ clients, statsMap });
   const [drawerMode, setDrawerMode] = useState<"create" | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const archiveMut = useArchiveClient();
 
   const openClient = (id: string) => navigate(`/clients/${id}`);
@@ -30,33 +30,14 @@ export function ClientsPage() {
 
   const hasActiveFilters = filters.query.trim() !== "" || filters.region !== ALL_REGIONS;
 
-  const filteredIds = useMemo(
-    () => new Set(filters.filtered.map((c) => c.id)),
-    [filters.filtered],
-  );
-
-  useEffect(() => {
-    setSelected((prev) => {
-      let mutated = false;
-      const next = new Set<string>();
-      prev.forEach((id) => {
-        if (filteredIds.has(id)) next.add(id);
-        else mutated = true;
-      });
-      return mutated ? next : prev;
-    });
-  }, [filteredIds]);
-
-  const toggleSelect = (id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const clearSelection = () => setSelected(new Set());
+  const {
+    selected,
+    toggleSelect,
+    toggleAll,
+    clearSelection,
+    allSelected,
+    someSelected,
+  } = useBulkSelection(filters.filtered, (c) => c.id);
 
   const handleBulkArchive = async () => {
     const ids = Array.from(selected);
@@ -95,9 +76,22 @@ export function ClientsPage() {
       ) : (
         <>
           {filters.layout === "list" ? (
-            <ClientListView clients={filters.paged} onOpen={openClient} />
+            <ClientListView
+              clients={filters.paged}
+              onOpen={openClient}
+              selected={selected}
+              onToggleSelect={toggleSelect}
+              onToggleAll={toggleAll}
+              allSelected={allSelected}
+              someSelected={someSelected}
+            />
           ) : filters.layout === "compact" ? (
-            <ClientCompactList clients={filters.paged} onOpen={openClient} />
+            <ClientCompactList
+              clients={filters.paged}
+              onOpen={openClient}
+              selected={selected}
+              onToggleSelect={toggleSelect}
+            />
           ) : (
             <ClientGrid
               clients={filters.paged}

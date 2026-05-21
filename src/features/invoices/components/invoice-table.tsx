@@ -1,3 +1,4 @@
+import { RowCheck } from "@/components/data-table";
 import {
   Table,
   TableBody,
@@ -11,16 +12,37 @@ import { InvoiceRow } from "./invoice-row";
 interface InvoiceTableProps {
   invoices: Invoice[];
   onOpen?: (id: string) => void;
+  selected: Set<string>;
+  onToggleSelect: (id: string) => void;
+  onToggleAll: () => void;
+  allSelected: boolean;
+  someSelected: boolean;
 }
 
 const HEADERS = ["INVOICE", "CLIENT", "PROJECT", "DUE", "STATUS"];
 
-export function InvoiceTable({ invoices, onOpen }: InvoiceTableProps) {
+export function InvoiceTable({
+  invoices,
+  onOpen,
+  selected,
+  onToggleSelect,
+  onToggleAll,
+  allSelected,
+  someSelected,
+}: InvoiceTableProps) {
   return (
     <div className="overflow-hidden rounded-[14px] border border-border bg-card">
       <Table>
         <TableHeader>
           <TableRow className="border-b border-border bg-muted/40 hover:bg-muted/40">
+            <TableHead className="h-12 w-[44px] px-4">
+              <RowCheck
+                checked={allSelected}
+                indeterminate={someSelected}
+                onToggle={onToggleAll}
+                ariaLabel="Select all invoices"
+              />
+            </TableHead>
             {HEADERS.map((h) => (
               <TableHead
                 key={h}
@@ -37,7 +59,13 @@ export function InvoiceTable({ invoices, onOpen }: InvoiceTableProps) {
         </TableHeader>
         <TableBody>
           {invoices.map((inv) => (
-            <InvoiceRow key={inv.id} invoice={inv} onOpen={onOpen} />
+            <InvoiceRow
+              key={inv.id}
+              invoice={inv}
+              onOpen={onOpen}
+              isSelected={selected.has(inv.id)}
+              onToggleSelect={onToggleSelect}
+            />
           ))}
         </TableBody>
       </Table>
