@@ -43,7 +43,7 @@ function BankBlock({ bank }: { bank: PaperBank }) {
   return (
     <div
       className="rounded-md p-4"
-      style={{ background: "rgba(0,0,0,0.03)" }}
+      style={{ background: "rgba(15,17,27,0.05)" }}
     >
       <div
         className="mb-2.5 text-[9px] tracking-[0.16em] uppercase"
@@ -51,7 +51,10 @@ function BankBlock({ bank }: { bank: PaperBank }) {
       >
         Payment details
       </div>
-      <div className="grid grid-cols-4 gap-3">
+      <div
+        className="grid gap-3"
+        style={{ gridTemplateColumns: "1.4fr 1fr 1fr 1.5fr" }}
+      >
         <BankCell label="Bank" value={bank.bank} />
         <BankCell label="BSB" value={bank.bsb} mono />
         <BankCell label="Account" value={bank.account} mono />

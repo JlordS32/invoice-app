@@ -56,9 +56,10 @@ function StudioLogo({ isBand, studio }: { isBand: boolean; studio: PaperStudio }
   return (
     <div className="flex items-center gap-3">
       <div
-        className="grid size-10 place-items-center rounded-[10px] text-sm font-bold tracking-tight backdrop-blur-md"
+        className="grid size-10 place-items-center rounded-[10px] text-sm font-bold tracking-tight"
         style={{
           background: isBand ? "rgba(255,255,255,0.22)" : "var(--paper-accent)",
+          backgroundColor: isBand ? "rgba(255,255,255,0.22)" : "var(--paper-accent)",
           color: "#fff",
           fontFamily: "var(--paper-h-font)",
         }}
