@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { fmtMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useInvoice } from "../api/use-invoice";
 import { useMarkInvoicePaid } from "../api/use-update-invoice";
@@ -29,13 +30,18 @@ export function InvoiceDetailPage() {
   const [editing, setEditing] = useState(false);
   const [composing, setComposing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingMarkPaid, setConfirmingMarkPaid] = useState(false);
 
   const goBack = () => navigate("/invoices");
 
   if (isLoading) return <DetailFrame><LoadingMessage /></DetailFrame>;
   if (error || !invoice) return <DetailFrame><NotFound onBack={goBack} /></DetailFrame>;
 
-  const handleMarkPaid = () => markPaid.mutate(invoice.id);
+  const handleConfirmMarkPaid = () => {
+    markPaid.mutate(invoice.id, {
+      onSettled: () => setConfirmingMarkPaid(false),
+    });
+  };
   const handleConfirmDelete = () => {
     remove.mutate(invoice.id, {
       onSuccess: () => {
@@ -54,7 +60,7 @@ export function InvoiceDetailPage() {
         onDownload={handleDownload}
         onSendEmail={() => setComposing(true)}
         onEdit={() => setEditing(true)}
-        onMarkPaid={handleMarkPaid}
+        onMarkPaid={() => setConfirmingMarkPaid(true)}
         onDelete={() => setConfirmingDelete(true)}
         markingPaid={markPaid.isPending}
         deleting={remove.isPending}
@@ -95,6 +101,34 @@ export function InvoiceDetailPage() {
               className={cn(buttonVariants({ variant: "destructive" }), "rounded-full")}
             >
               Delete invoice
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={confirmingMarkPaid}
+        onOpenChange={(next) => {
+          if (!markPaid.isPending) setConfirmingMarkPaid(next);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark as paid?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Invoice #{invoice.id} for {fmtMoney(invoice.total)} will be flagged paid and a
+              payment_received event will be logged. This cannot be reversed from the UI.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={markPaid.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirmMarkPaid();
+              }}
+              disabled={markPaid.isPending}
+            >
+              Mark as paid
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
