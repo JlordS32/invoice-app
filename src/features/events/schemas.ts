@@ -37,6 +37,18 @@ export const eventCreateSchema = z.object({
 
 export const eventListQuerySchema = z.object({
 	type: eventTypeSchema.optional(),
+	invoiceId: z
+		.string()
+		.trim()
+		.min(1, "invoiceId can't be empty.")
+		.max(64)
+		.optional(),
+	clientId: z
+		.string()
+		.trim()
+		.min(1, "clientId can't be empty.")
+		.max(64)
+		.optional(),
 	limit: z.coerce
 		.number()
 		.int()

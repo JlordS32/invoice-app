@@ -496,11 +496,42 @@ Recent events first.
 
 **Query params**
 
-| Name     | Type          | Default | Notes                                                 |
-| -------- | ------------- | ------- | ----------------------------------------------------- |
-| `limit`  | `int` (1-100) | `20`    |                                                       |
-| `offset` | `int` (>= 0)  | `0`     |                                                       |
-| `type`   | `string`      | -       | Optional filter, one of the `EventDto["type"]` values |
+| Name        | Type          | Default | Notes                                                                                                      |
+| ----------- | ------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `type`      | `string`      | -       | Optional. One of `invoice_sent`, `invoice_paid`, `invoice_overdue`, `payment_received`.                    |
+| `invoiceId` | `string`      | -       | Optional. Filters rows where `events.invoice_id` matches. Rejects unknown ids with `400 validation_error`. |
+| `clientId`  | `string`      | -       | Optional. Filters rows where `events.client_id` matches. Rejects unknown ids with `400 validation_error`.  |
+| `limit`     | `int` (1-100) | `20`    |                                                                                                            |
+| `offset`    | `int` (>= 0)  | `0`     |                                                                                                            |
+
+Filters combine with AND - `?type=payment_received&invoiceId=i_X&clientId=c_Y` returns only payments for that invoice and client.
+
+**Unknown-id semantics.** If `invoiceId` or `clientId` is supplied but the referenced entity doesn't exist, the response is `400 validation_error` (not `404`). Reason: a `404` here would be misleading - the events resource itself isn't missing, the _filter_ is invalid. The error envelope mirrors the standard validation shape so the frontend can mark the filter input as invalid:
+
+```json
+{
+	"error": {
+		"code": "validation_error",
+		"message": "Invalid filter",
+		"userMessage": "That filter doesn't match any record.",
+		"details": {
+			"source": "query",
+			"issues": [
+				{
+					"path": "invoiceId",
+					"label": "Invoice",
+					"code": "custom",
+					"message": "Invoice i_missing not found."
+				}
+			],
+			"fieldErrors": { "invoiceId": ["Invoice i_missing not found."] },
+			"formErrors": []
+		}
+	}
+}
+```
+
+A filter that's valid but matches zero rows still returns `200` with `data: []` (empty-match semantics).
 
 **200 OK**
 

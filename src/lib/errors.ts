@@ -72,6 +72,27 @@ export const errors = {
 			details: { id },
 		}),
 
+	unknownFilterId: (field: "invoiceId" | "clientId", id: string) => {
+		const label = field === "invoiceId" ? "Invoice" : "Client";
+		const message = `${label} ${id} not found.`;
+		return new HttpError(400, "validation_error", "Invalid filter", {
+			userMessage: "That filter doesn't match any record.",
+			details: {
+				source: "query",
+				issues: [
+					{
+						path: field,
+						label,
+						code: "custom",
+						message,
+					},
+				],
+				fieldErrors: { [field]: [message] },
+				formErrors: [],
+			},
+		});
+	},
+
 	batchTooLarge: (received: number, max: number) =>
 		new HttpError(
 			400,

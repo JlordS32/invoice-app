@@ -18,6 +18,10 @@ const toDto = (row: EventRow) => ({
 
 export const eventsService = {
 	list(q: EventListQuery) {
+		if (q.invoiceId && !invoicesService.exists(q.invoiceId))
+			throw errors.unknownFilterId("invoiceId", q.invoiceId);
+		if (q.clientId && !clientsService.exists(q.clientId))
+			throw errors.unknownFilterId("clientId", q.clientId);
 		const { rows, total } = eventsRepository.list(q);
 		return {
 			data: rows.map(toDto),

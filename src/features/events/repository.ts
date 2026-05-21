@@ -1,11 +1,17 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client.js";
 import { events, type EventInsert, type EventRow } from "@/db/schema.js";
 import type { EventListQuery } from "./schemas.js";
 
 export const eventsRepository = {
 	list(q: EventListQuery): { rows: EventRow[]; total: number } {
-		const where = q.type ? eq(events.type, q.type) : undefined;
+		const filters = [
+			q.type ? eq(events.type, q.type) : undefined,
+			q.invoiceId ? eq(events.invoiceId, q.invoiceId) : undefined,
+			q.clientId ? eq(events.clientId, q.clientId) : undefined,
+		].filter(Boolean);
+		const where = filters.length ? and(...filters) : undefined;
+
 		const rows = db
 			.select()
 			.from(events)
