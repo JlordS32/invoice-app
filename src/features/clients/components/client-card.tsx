@@ -1,4 +1,4 @@
-import { MapPin } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusPill } from "@/components/status-pill";
 import { useInvoices } from "@/features/invoices";
@@ -11,11 +11,19 @@ const MAX_RECENT_INVOICES = 3;
 
 interface ClientCardProps {
   client: ClientWithStats;
+  selected: boolean;
   onOpen: () => void;
+  onToggleSelect: () => void;
   onOpenInvoice: (id: string) => void;
 }
 
-export function ClientCard({ client, onOpen, onOpenInvoice }: ClientCardProps) {
+export function ClientCard({
+  client,
+  selected,
+  onOpen,
+  onToggleSelect,
+  onOpenInvoice,
+}: ClientCardProps) {
   const recent = useRecentInvoices(client.id);
   const region = formatRegion(client.address.city, client.address.country);
 
@@ -23,16 +31,23 @@ export function ClientCard({ client, onOpen, onOpenInvoice }: ClientCardProps) {
     <div
       role="button"
       tabIndex={0}
-      onClick={onOpen}
+      aria-pressed={selected}
+      onClick={onToggleSelect}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onOpen();
+          onToggleSelect();
         }
       }}
-      className="flex w-full cursor-pointer flex-col gap-3.5 rounded-[14px] border border-border bg-card p-5 text-left transition-all hover:-translate-y-px hover:border-foreground/20 hover:shadow-md"
+      className={cn(
+        "relative flex w-full cursor-pointer flex-col gap-3.5 rounded-[14px] border border-border bg-card p-5 text-left outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40",
+        selected
+          ? "border-primary shadow-md shadow-[0_0_0_1px_var(--color-primary)]"
+          : "hover:border-foreground/20 hover:shadow-md",
+      )}
     >
-      <header className="flex items-center gap-3">
+      <OpenButton onOpen={onOpen} />
+      <header className="flex items-center gap-3 pr-9">
         <Avatar className="size-9 shrink-0">
           <AvatarFallback className="bg-[#3F4267] text-[12px] font-medium text-white">
             {initials(client.name || "-")}
@@ -69,6 +84,26 @@ export function ClientCard({ client, onOpen, onOpenInvoice }: ClientCardProps) {
 
       <ClientRecentInvoices invoices={recent} onOpenInvoice={onOpenInvoice} />
     </div>
+  );
+}
+
+function OpenButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Open client"
+      title="Open client"
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen();
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+      }}
+      className="absolute top-3 right-3 inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-hairline bg-muted text-muted-foreground outline-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+    >
+      <ArrowUpRight className="size-3.5" />
+    </button>
   );
 }
 

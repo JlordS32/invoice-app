@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pagination } from "@/components/data-table";
+import { Archive } from "lucide-react";
+import { BulkBar, Pagination } from "@/components/data-table";
 import { useInvoices } from "@/features/invoices";
+import { useArchiveClient } from "../api/use-archive-client";
 import { useClients } from "../api/use-clients";
 import { ClientCompactList } from "../components/client-compact-row";
 import { ClientFormDrawer } from "../components/client-form-drawer";
@@ -20,11 +22,53 @@ export function ClientsPage() {
   const statsMap = useClientStats(invoices);
   const filters = useClientsFilters({ clients, statsMap });
   const [drawerMode, setDrawerMode] = useState<"create" | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const archiveMut = useArchiveClient();
 
   const openClient = (id: string) => navigate(`/clients/${id}`);
   const openInvoice = (id: string) => navigate(`/invoices/${id}`);
 
   const hasActiveFilters = filters.query.trim() !== "" || filters.region !== ALL_REGIONS;
+
+  const filteredIds = useMemo(
+    () => new Set(filters.filtered.map((c) => c.id)),
+    [filters.filtered],
+  );
+
+  useEffect(() => {
+    setSelected((prev) => {
+      let mutated = false;
+      const next = new Set<string>();
+      prev.forEach((id) => {
+        if (filteredIds.has(id)) next.add(id);
+        else mutated = true;
+      });
+      return mutated ? next : prev;
+    });
+  }, [filteredIds]);
+
+  const toggleSelect = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelected(new Set());
+
+  const handleBulkArchive = async () => {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    const noun = ids.length === 1 ? "client" : "clients";
+    const confirmed = window.confirm(
+      `Archive ${ids.length} ${noun}? This action cannot be undone.`,
+    );
+    if (!confirmed) return;
+    await Promise.all(ids.map((id) => archiveMut.mutateAsync(id)));
+    clearSelection();
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
@@ -57,8 +101,10 @@ export function ClientsPage() {
           ) : (
             <ClientGrid
               clients={filters.paged}
+              selected={selected}
               onOpen={openClient}
               onOpenInvoice={openInvoice}
+              onToggleSelect={toggleSelect}
             />
           )}
           <Pagination
@@ -76,6 +122,19 @@ export function ClientsPage() {
         mode="create"
         open={drawerMode === "create"}
         onClose={() => setDrawerMode(null)}
+      />
+      <BulkBar
+        count={selected.size}
+        itemLabel="client"
+        onClear={clearSelection}
+        actions={[
+          {
+            label: "Archive",
+            icon: Archive,
+            variant: "default",
+            onClick: handleBulkArchive,
+          },
+        ]}
       />
     </div>
   );
