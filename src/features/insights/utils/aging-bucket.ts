@@ -1,4 +1,4 @@
-import type { Invoice } from "@/features/invoices/types/invoice";
+import type { Invoice } from "@/features/invoices";
 import { daysUntil } from "@/lib/format";
 import { AGING_BUCKETS, type AgingBucketDef } from "../constants/aging";
 

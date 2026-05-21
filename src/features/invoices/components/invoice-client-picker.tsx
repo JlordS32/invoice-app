@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { initials } from "../utils/format";
-import type { Client } from "@/features/clients/types/client";
+import type { Client } from "@/features/clients";
 
 interface InvoiceClientPickerProps {
   clients: Client[];

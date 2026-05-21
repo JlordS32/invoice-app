@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Invoice, InvoiceStatus } from "@/features/invoices/types/invoice";
+import type { Invoice, InvoiceStatus } from "@/features/invoices";
 import { ORDERED_STATUSES } from "../constants/status-colors";
 import { buildAgingBuckets, type AgingBucket } from "../utils/aging-bucket";
 import { buildEmptyMonths, monthKeyOf, type MonthBucket } from "../utils/month-bucket";

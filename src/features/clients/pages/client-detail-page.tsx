@@ -11,7 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useInvoices } from "@/features/invoices/api/use-invoices";
+import { useInvoices } from "@/features/invoices";
 import { useArchiveClient } from "../api/use-archive-client";
 import { useClient } from "../api/use-client";
 import { ClientDetailHero } from "../components/client-detail-hero";

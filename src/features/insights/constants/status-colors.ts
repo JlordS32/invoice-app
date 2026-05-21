@@ -1,4 +1,4 @@
-import type { InvoiceStatus } from "@/features/invoices/types/invoice";
+import type { InvoiceStatus } from "@/features/invoices";
 
 export const STATUS_DOT_CLASS: Record<InvoiceStatus, string> = {
   paid: "bg-status-paid",

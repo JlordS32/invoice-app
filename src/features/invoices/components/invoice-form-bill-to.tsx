@@ -1,5 +1,5 @@
 import { Input } from "@/components/ui/input";
-import type { Client } from "@/features/clients/types/client";
+import type { Client } from "@/features/clients";
 import type { InvoiceAddress } from "../types/invoice";
 import { InvoiceClientPicker } from "./invoice-client-picker";
 import { FormField, FormGrid, InvoiceFormSection } from "./invoice-form-section";

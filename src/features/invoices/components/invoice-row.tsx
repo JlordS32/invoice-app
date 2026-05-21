@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { fmtDate, fmtMoney, initials } from "../utils/format";
 import { buildDueLabel, isLate } from "../utils/due-label";
 import type { Invoice } from "../types/invoice";
-import { StatusPill } from "./status-pill";
+import { StatusPill } from "@/components/status-pill";
 
 interface InvoiceRowProps {
   invoice: Invoice;

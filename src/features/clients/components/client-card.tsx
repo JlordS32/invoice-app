@@ -1,7 +1,7 @@
 import { MapPin } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { StatusPill } from "@/features/invoices/components/status-pill";
-import { useInvoices } from "@/features/invoices/api/use-invoices";
+import { StatusPill } from "@/components/status-pill";
+import { useInvoices } from "@/features/invoices";
 import { fmtMoney, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ClientWithStats } from "../types/client";

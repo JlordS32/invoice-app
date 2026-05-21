@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Pagination } from "@/components/data-table";
-import { useInvoices } from "@/features/invoices/api/use-invoices";
+import { useInvoices } from "@/features/invoices";
 import { useClients } from "../api/use-clients";
 import { ClientCompactList } from "../components/client-compact-row";
 import { ClientFormDrawer } from "../components/client-form-drawer";

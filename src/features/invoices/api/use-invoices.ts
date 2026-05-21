@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Invoice, InvoiceStatus } from "../types/invoice";
+import { INVOICES_FETCH_LIMIT } from "../constants/api";
 
 interface ServerAddress {
   street: string | null;
@@ -51,7 +52,7 @@ const toInvoice = (dto: ServerInvoiceDto): Invoice => ({
 });
 
 const fetchInvoices = async (): Promise<Invoice[]> => {
-  const res = await fetch("/api/v1/invoices?limit=200");
+  const res = await fetch(`/api/v1/invoices?limit=${INVOICES_FETCH_LIMIT}`);
   if (!res.ok) throw new Error(`Failed to load invoices (${res.status})`);
   const json = (await res.json()) as { data: ServerInvoiceDto[] };
   return json.data.map(toInvoice);

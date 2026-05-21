@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
-import { STATUS_META } from "../constants/status";
-import type { InvoiceStatus } from "../types/invoice";
+import { STATUS_META, type InvoiceStatus } from "@/features/invoices";
 
 interface StatusPillProps {
   status: InvoiceStatus;

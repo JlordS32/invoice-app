@@ -8,7 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useClients } from "@/features/clients/api/use-clients";
+import { useClients } from "@/features/clients";
 import { useCreateInvoice } from "../api/use-create-invoice";
 import { useUpdateInvoice } from "../api/use-update-invoice";
 import { useInvoiceForm } from "../hooks/use-invoice-form";

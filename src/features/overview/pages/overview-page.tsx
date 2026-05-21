@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useInvoices } from "@/features/invoices/api/use-invoices";
-import { useMarkInvoicePaid } from "@/features/invoices/api/use-update-invoice";
+import { useInvoices, useMarkInvoicePaid } from "@/features/invoices";
 import { AttentionList } from "../components/attention-list";
 import { CashflowChart } from "../components/cashflow-chart";
 import { GreetingHeader } from "../components/greeting-header";

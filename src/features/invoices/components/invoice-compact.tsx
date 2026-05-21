@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { fmtDateShort, fmtMoney } from "../utils/format";
 import type { Invoice } from "../types/invoice";
-import { StatusPill } from "./status-pill";
+import { StatusPill } from "@/components/status-pill";
 
 interface InvoiceCompactProps {
   invoices: Invoice[];

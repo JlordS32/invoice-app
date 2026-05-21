@@ -1,4 +1,4 @@
-import { useInvoices } from "@/features/invoices/api/use-invoices";
+import { useInvoices } from "@/features/invoices";
 import { AgingReport } from "../components/aging-report";
 import { InsightsKpis } from "../components/insights-kpis";
 import { InsightsPageHeader } from "../components/insights-page-header";
