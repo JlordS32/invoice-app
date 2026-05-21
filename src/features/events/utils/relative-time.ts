@@ -1,5 +1,4 @@
-import { TIMING } from "../constants/overview";
-
+const MS_PER_DAY = 86_400_000;
 const DAYS_PER_WEEK = 7;
 const DAYS_PER_MONTH_APPROX = 30;
 
@@ -12,7 +11,7 @@ export const relTime = (iso: string): string => {
       month: "short",
     });
   }
-  const days = Math.floor(diff / TIMING.msPerDay);
+  const days = Math.floor(diff / MS_PER_DAY);
   if (days === 0) return "today";
   if (days === 1) return "yesterday";
   if (days < DAYS_PER_WEEK) return `${days}d ago`;

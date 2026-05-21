@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { DetailActivitySection, useEvents } from "@/features/events";
 import { useInvoices } from "@/features/invoices";
 import {
   useArchiveClient,
@@ -30,6 +31,7 @@ export function ClientDetailPage() {
   const navigate = useNavigate();
   const { data: client, isLoading, isError } = useClient(id);
   const { data: invoices = [] } = useInvoices();
+  const { data: events = [] } = useEvents(id ? { clientId: id } : undefined);
   const statsMap = useClientStats(invoices);
   const archiveMut = useArchiveClient();
   const unarchiveMut = useUnarchiveClient();
@@ -89,6 +91,12 @@ export function ClientDetailPage() {
         <ClientInvoicesCard invoices={clientInvoices} onOpenInvoice={openInvoice} />
         <ClientSidePanel client={client} />
       </div>
+
+      <DetailActivitySection
+        events={events}
+        invoices={clientInvoices}
+        onOpen={openInvoice}
+      />
 
       <ClientFormDrawer
         mode="edit"

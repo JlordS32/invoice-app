@@ -2,19 +2,12 @@ import { useMemo } from "react";
 import type { Invoice } from "@/features/invoices";
 import { daysUntil } from "@/lib/format";
 import {
-  ACTIVITY_LIMIT,
   SPARK_DAYS,
   TOP_CLIENTS_LIMIT,
   UPCOMING_LIST_LIMIT,
   UPCOMING_WINDOW_DAYS,
 } from "../constants/overview";
-import type {
-  ActivityEvent,
-  SparkPoint,
-  TopClient,
-  UpcomingItem,
-} from "../types/overview";
-import { buildActivity } from "../utils/activity";
+import type { SparkPoint, TopClient, UpcomingItem } from "../types/overview";
 import { buildSparkline } from "../utils/sparkline";
 
 export interface OverviewMetrics {
@@ -29,7 +22,6 @@ export interface OverviewMetrics {
   upcoming: UpcomingItem[];
   topClients: TopClient[];
   topMax: number;
-  events: ActivityEvent[];
   sparkData: SparkPoint[];
 }
 
@@ -115,7 +107,6 @@ export const useOverviewMetrics = (invoices: Invoice[]): OverviewMetrics =>
       upcoming: computeUpcoming(invoices),
       topClients,
       topMax,
-      events: buildActivity(invoices).slice(0, ACTIVITY_LIMIT),
       sparkData: buildSparkline(invoices, SPARK_DAYS),
     };
   }, [invoices]);

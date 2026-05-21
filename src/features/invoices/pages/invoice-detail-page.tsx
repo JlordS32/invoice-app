@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { DetailActivitySection, useEvents } from "@/features/events";
 import { fmtMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useInvoice } from "../api/use-invoice";
@@ -25,6 +26,9 @@ export function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: invoice, isLoading, error } = useInvoice(id);
+  const { data: events = [] } = useEvents(
+    invoice ? { invoiceId: invoice.id } : undefined,
+  );
   const markPaid = useMarkInvoicePaid();
   const remove = useDeleteInvoice();
   const [editing, setEditing] = useState(false);
@@ -65,6 +69,13 @@ export function InvoiceDetailPage() {
         markingPaid={markPaid.isPending}
         deleting={remove.isPending}
       />
+      <div className="screen-only">
+        <DetailActivitySection
+          events={events}
+          invoices={[invoice]}
+          onOpen={(invoiceId) => navigate(`/invoices/${invoiceId}`)}
+        />
+      </div>
       <InvoicePrintCanvas invoice={invoice} />
       <InvoiceFormDrawer
         mode="edit"

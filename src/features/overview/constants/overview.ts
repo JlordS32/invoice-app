@@ -2,7 +2,6 @@ export const UPCOMING_WINDOW_DAYS = 14;
 export const UPCOMING_LIST_LIMIT = 5;
 export const OVERDUE_LIST_LIMIT = 4;
 export const TOP_CLIENTS_LIMIT = 3;
-export const ACTIVITY_LIMIT = 7;
 export const SPARK_DAYS = 30;
 
 export const HOUR_LATE_NIGHT = 5;

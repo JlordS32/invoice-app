@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useEvents } from "@/features/events";
 import { useInvoices, useMarkInvoicePaid } from "@/features/invoices";
 import { AttentionList } from "../components/attention-list";
 import { CashflowChart } from "../components/cashflow-chart";
@@ -13,6 +14,7 @@ import { useOverviewMetrics } from "../hooks/use-overview-metrics";
 export function OverviewPage() {
   const navigate = useNavigate();
   const { data: invoices = [], isLoading } = useInvoices();
+  const { data: events = [] } = useEvents();
   const metrics = useOverviewMetrics(invoices);
   const markPaid = useMarkInvoicePaid();
 
@@ -52,7 +54,7 @@ export function OverviewPage() {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-3.5">
-            <RecentActivity events={metrics.events} onOpen={openInvoice} />
+            <RecentActivity events={events} invoices={invoices} onOpen={openInvoice} />
             <TopClients
               top={metrics.topClients}
               max={metrics.topMax}
