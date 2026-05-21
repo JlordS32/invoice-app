@@ -59,8 +59,9 @@ export function SidebarNav({
     >
       <Brand collapsed={collapsed} onToggleCollapsed={onToggleCollapsed} />
       <NavGroup label="WORKSPACE" items={PRIMARY} collapsed={collapsed} />
-      <NavGroup label="CONFIGURE" items={SECONDARY} collapsed={collapsed} />
       <div className="mt-auto flex flex-col gap-3">
+        <NavGroup label="CONFIGURE" items={SECONDARY} collapsed={collapsed} />
+        <div className="h-px bg-sidebar-border" />
         <Button
           variant="ghost"
           onClick={onToggleDark}
