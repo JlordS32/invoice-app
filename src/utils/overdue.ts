@@ -1,4 +1,4 @@
-import type { InvoiceStatus } from "@/features/invoices/schemas.js";
+import type { InvoiceStatus } from "@/features/invoices/invoices.validation.js";
 
 // "overdue" is derived from paymentDue + status. A pending invoice whose due
 // date is in the past gets surfaced as overdue. We never persist this -

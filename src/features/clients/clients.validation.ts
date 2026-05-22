@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
 	addressSchema,
 	archivedFilterSchema,
-} from "@/features/invoices/schemas.js";
+} from "@/features/invoices/invoices.validation.js";
 
 export const clientCreateSchema = z.object({
 	name: z

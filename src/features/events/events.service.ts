@@ -1,9 +1,9 @@
-import { generateEventId } from "@/lib/id.js";
-import { errors } from "@/lib/errors.js";
+import { generateEventId } from "@/utils/id.js";
+import { errors } from "@/utils/errors.js";
 import { clientsService } from "@/features/clients/index.js";
 import { invoicesService } from "@/features/invoices/index.js";
-import { eventsRepository } from "./repository.js";
-import type { EventCreateInput, EventListQuery } from "./schemas.js";
+import { eventsRepository } from "./events.repository.js";
+import type { EventCreateInput, EventListQuery } from "./events.validation.js";
 import type { EventRow } from "@/db/schema.js";
 
 const toDto = (row: EventRow) => ({

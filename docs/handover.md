@@ -58,9 +58,9 @@ Each can ship in its own commit / PR.
 | `CLAUDE.md`                       | Coding conventions for the next agent |
 | `src/app.ts`                      | `buildApp()` - mount new routes here  |
 | `src/db/schema.ts`                | Drizzle schema - add tables here      |
-| `src/lib/overdue.ts`              | Where derived status lives            |
-| `src/middleware/error-handler.ts` | `HttpError` class + envelope shape    |
-| `src/middleware/validate.ts`      | zod middleware for body/query/params  |
+| `src/utils/overdue.ts`              | Where derived status lives            |
+| `src/middlewares/error-handler.ts` | `HttpError` class + envelope shape    |
+| `src/middlewares/validate.ts`      | zod middleware for body/query/params  |
 | `drizzle/`                        | Generated migrations - commit them    |
 | `tests/setup.ts`                  | In-memory DB wiring for vitest        |
 

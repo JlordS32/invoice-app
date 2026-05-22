@@ -1,17 +1,20 @@
-import { generateInvoiceId } from "@/lib/id.js";
-import { addressToPrefixedColumns } from "@/lib/address.js";
-import { errors } from "@/lib/errors.js";
+import { generateInvoiceId } from "@/utils/id.js";
+import { addressToPrefixedColumns } from "@/utils/address.js";
+import { errors } from "@/utils/errors.js";
 import { clientsService } from "@/features/clients/index.js";
-import { recordInvoiceEvent } from "@/features/events/emitter.js";
-import { runBatch } from "@/lib/batch.js";
-import { invoicesRepository, type InvoiceWithRelations } from "./repository.js";
-import { buildItemRows, sumItems } from "./items.js";
-import { toInvoiceDto } from "./mapper.js";
+import { recordInvoiceEvent } from "@/features/events/events.emitter.js";
+import { runBatch } from "@/utils/batch.js";
+import {
+	invoicesRepository,
+	type InvoiceWithRelations,
+} from "./invoices.repository.js";
+import { buildItemRows, sumItems } from "./invoices.items.js";
+import { toInvoiceDto } from "./invoices.mapper.js";
 import type {
 	InvoiceCreateInput,
 	InvoiceListQuery,
 	InvoiceUpdateInput,
-} from "./schemas.js";
+} from "./invoices.validation.js";
 
 const loadOrThrow = (id: string): InvoiceWithRelations => {
 	const rec = invoicesRepository.byId(id);

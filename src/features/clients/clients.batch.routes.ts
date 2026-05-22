@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { validate } from "@/middleware/validate.js";
-import { enforceBatchSize } from "@/middleware/batch-guard.js";
-import { batchIdsSchema } from "@/features/invoices/schemas.js";
-import { clientsService } from "./service.js";
+import { validate } from "@/middlewares/validate.js";
+import { enforceBatchSize } from "@/middlewares/batch-guard.js";
+import { batchIdsSchema } from "@/features/invoices/invoices.validation.js";
+import { clientsService } from "./clients.service.js";
 
 // Routes use literal colon (e.g. /clients:batchArchive). path-to-regexp
 // interprets `:` as a param prefix, so we escape it with `\\:`.

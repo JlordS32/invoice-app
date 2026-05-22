@@ -6,9 +6,9 @@
 // explicit and the dependency stays acyclic (events/service imports invoices
 // + clients services for FK checks; invoices/service imports only this file).
 
-import { generateEventId } from "@/lib/id.js";
-import { eventsRepository } from "./repository.js";
-import type { EventType } from "./schemas.js";
+import { generateEventId } from "@/utils/id.js";
+import { eventsRepository } from "./events.repository.js";
+import type { EventType } from "./events.validation.js";
 
 interface InvoiceSummary {
 	id: string;

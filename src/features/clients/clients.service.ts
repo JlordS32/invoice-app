@@ -1,18 +1,18 @@
-import { generateClientId } from "@/lib/id.js";
-import { errors } from "@/lib/errors.js";
+import { generateClientId } from "@/utils/id.js";
+import { errors } from "@/utils/errors.js";
 import {
 	addressFromColumns,
 	addressToColumns,
 	type Address,
-} from "@/lib/address.js";
-import { runBatch } from "@/lib/batch.js";
-import { classifyDbError } from "@/lib/db-errors.js";
-import { clientsRepository } from "./repository.js";
+} from "@/utils/address.js";
+import { runBatch } from "@/utils/batch.js";
+import { classifyDbError } from "@/utils/db-errors.js";
+import { clientsRepository } from "./clients.repository.js";
 import type {
 	ClientCreateInput,
 	ClientListQuery,
 	ClientUpdateInput,
-} from "./schemas.js";
+} from "./clients.validation.js";
 import type { ClientRow } from "@/db/schema.js";
 
 export interface ClientDto {

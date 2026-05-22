@@ -1,4 +1,4 @@
-import { HttpError } from "@/middleware/error-handler.js";
+import { HttpError } from "@/middlewares/error-handler.js";
 
 // Centralised error catalogue. Service code calls these instead of
 // constructing HttpError inline so user-facing copy stays consistent and

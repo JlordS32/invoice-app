@@ -1,5 +1,5 @@
 import valid from "card-validator";
-import type { ValidateCardInput } from "./schemas.js";
+import type { ValidateCardInput } from "./payments.validation.js";
 
 interface FieldCheck {
 	isValid: boolean;

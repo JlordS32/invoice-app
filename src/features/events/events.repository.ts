@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client.js";
 import { events, type EventInsert, type EventRow } from "@/db/schema.js";
-import type { EventListQuery } from "./schemas.js";
+import type { EventListQuery } from "./events.validation.js";
 
 export const eventsRepository = {
 	list(q: EventListQuery): { rows: EventRow[]; total: number } {

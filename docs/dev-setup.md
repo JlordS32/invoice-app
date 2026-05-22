@@ -14,7 +14,7 @@ npm install
 cp .env.example .env        # optional - defaults are fine for dev
 npm run db:migrate          # creates ./data/invoice-app.db, applies migrations
 npm run db:seed             # populates 11 invoices + 9 clients from the design mocks
-npm run dev                 # tsx watch on src/index.ts
+npm run dev                 # tsx watch on src/server.ts
 ```
 
 You should see `[server] listening on http://localhost:8787 (development)`.

@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { validate } from "@/middleware/validate.js";
-import { enforceBatchSize } from "@/middleware/batch-guard.js";
-import { batchIdsSchema } from "./schemas.js";
-import { invoicesService } from "./service.js";
+import { validate } from "@/middlewares/validate.js";
+import { enforceBatchSize } from "@/middlewares/batch-guard.js";
+import { batchIdsSchema } from "./invoices.validation.js";
+import { invoicesService } from "./invoices.service.js";
 
 export const invoicesBatchRouter = Router();
 

@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { validate } from "@/middleware/validate.js";
+import { validate } from "@/middlewares/validate.js";
 import {
 	clientCreateSchema,
 	clientListQuerySchema,
 	clientUpdateSchema,
-} from "./schemas.js";
-import { clientsService } from "./service.js";
+} from "./clients.validation.js";
+import { clientsService } from "./clients.service.js";
 
 export const clientsRouter = Router();
 

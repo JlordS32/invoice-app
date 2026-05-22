@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { validate } from "@/middleware/validate.js";
-import { validateCardSchema } from "./schemas.js";
-import { paymentsService } from "./service.js";
+import { validate } from "@/middlewares/validate.js";
+import { validateCardSchema } from "./payments.validation.js";
+import { paymentsService } from "./payments.service.js";
 
 export const paymentsRouter = Router();
 

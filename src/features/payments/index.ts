@@ -1,2 +1,2 @@
-export { paymentsRouter } from "./routes.js";
-export { paymentsService } from "./service.js";
+export { paymentsRouter } from "./payments.routes.js";
+export { paymentsService } from "./payments.service.js";

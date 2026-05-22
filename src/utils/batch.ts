@@ -1,4 +1,4 @@
-import { HttpError } from "@/middleware/error-handler.js";
+import { HttpError } from "@/middlewares/error-handler.js";
 import { classifyDbError } from "./db-errors.js";
 
 export type BatchFailureReason =

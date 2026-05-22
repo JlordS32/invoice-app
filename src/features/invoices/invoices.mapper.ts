@@ -1,7 +1,7 @@
-import { addressFromColumns, addressFromPrefixed } from "@/lib/address.js";
-import { deriveStatus } from "@/lib/overdue.js";
-import type { InvoiceWithRelations } from "./repository.js";
-import type { InvoiceStatus } from "./schemas.js";
+import { addressFromColumns, addressFromPrefixed } from "@/utils/address.js";
+import { deriveStatus } from "@/utils/overdue.js";
+import type { InvoiceWithRelations } from "./invoices.repository.js";
+import type { InvoiceStatus } from "./invoices.validation.js";
 
 export const toInvoiceDto = (rec: InvoiceWithRelations) => ({
 	id: rec.invoice.id,

@@ -1,7 +1,10 @@
 import { Router } from "express";
-import { validate } from "@/middleware/validate.js";
-import { eventCreateSchema, eventListQuerySchema } from "./schemas.js";
-import { eventsService } from "./service.js";
+import { validate } from "@/middlewares/validate.js";
+import {
+	eventCreateSchema,
+	eventListQuerySchema,
+} from "./events.validation.js";
+import { eventsService } from "./events.service.js";
 
 export const eventsRouter = Router();
 

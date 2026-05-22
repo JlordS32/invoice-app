@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { validate } from "@/middleware/validate.js";
+import { validate } from "@/middlewares/validate.js";
 import {
 	invoiceCreateSchema,
 	invoiceListQuerySchema,
 	invoiceUpdateSchema,
-} from "./schemas.js";
-import { invoicesService } from "./service.js";
+} from "./invoices.validation.js";
+import { invoicesService } from "./invoices.service.js";
 
 export const invoicesRouter = Router();
 

@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ZodError, type ZodIssue } from "zod";
-import { labelForPath } from "@/lib/field-labels.js";
+import { labelForPath } from "@/utils/field-labels.js";
 
 export type ErrorSource = "body" | "query" | "params";
 

@@ -8,30 +8,29 @@ Companion to `invoice-app` frontend (React + Vite). Frontend calls `/api/v1/*`.
 ## Module Rules
 
 - **Layer separation.** Routes → services → db. Routes own HTTP shape; services own business logic; db owns persistence. No SQL in routes.
-- **Promote shared logic.** Anything used in 2+ routes/services gets lifted (`lib/` or feature `utils/`). No copy-paste.
+- **Promote shared logic.** Anything used in 2+ routes/services gets lifted (`utils/` or feature `utils/`). No copy-paste.
 - **No GOD files.** Hard cap: 200 LOC per file. At 200, split into smaller modular pieces immediately.
 
 ## Architecture - Feature-Based
 
-Organize by domain feature, not technical type. Cross-cutting infra (middleware, db client, config) sits at top level.
+Organize by domain feature, not technical type. Cross-cutting infra (middlewares, db client, config) sits at top level. Feature files are prefixed with the feature name so no two files across features share the same basename.
 
 ```
 src/
-├── app.ts                   # buildApp() factory
-├── index.ts                 # boot + listen
-├── config/                  # env, constants
-├── db/                      # drizzle client, schema, migrate, seed
-├── middleware/              # cross-cutting (error-handler, validate, logger)
-├── lib/                     # generic helpers (id gen, date)
+├── app.ts                              # buildApp() factory
+├── server.ts                           # boot + listen
+├── config/                             # env, constants
+├── db/                                 # drizzle client, schema, migrate, seed
+├── middlewares/                        # cross-cutting (error-handler, validate, logger)
+├── utils/                              # generic helpers (id gen, date)
 ├── features/
 │   └── invoices/
-│       ├── routes.ts        # express.Router(): HTTP layer
-│       ├── service.ts       # business logic
-│       ├── repository.ts    # drizzle queries
-│       ├── schemas.ts       # zod input/output schemas
-│       ├── types.ts         # inferred TS types
-│       └── index.ts         # public API barrel (router export)
-└── routes/                  # health/util routers only
+│       ├── invoices.routes.ts          # express.Router(): HTTP layer
+│       ├── invoices.service.ts         # business logic
+│       ├── invoices.repository.ts      # drizzle queries
+│       ├── invoices.validation.ts      # zod input/output schemas
+│       └── index.ts                    # public API barrel (router export)
+└── routes/                             # health/util routers only
 ```
 
 Outside a feature, only import from its `index.ts`.
@@ -43,7 +42,7 @@ Outside a feature, only import from its `index.ts`.
 - **No magic values.** Extract to constants files grouped by domain.
 - **Strict TypeScript.** No `any`. Prefer interfaces/types at module boundaries.
 - **zod at the edges.** Validate every external input (req body/query/params, env vars).
-- **HttpError for control flow.** Throw `new HttpError(status, code, msg)` from services; error middleware formats the envelope.
+- **HttpError for control flow.** Throw `new HttpError(status, code, msg)` from services; error middlewares format the envelope.
 
 ## Punctuation
 

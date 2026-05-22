@@ -20,7 +20,7 @@ import {
 	type InvoiceItemRow,
 	type InvoiceRow,
 } from "@/db/schema.js";
-import type { InvoiceListQuery } from "./schemas.js";
+import type { InvoiceListQuery } from "./invoices.validation.js";
 
 export interface InvoiceWithRelations {
 	invoice: InvoiceRow;

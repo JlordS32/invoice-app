@@ -9,7 +9,7 @@ import {
 	invoicesRouter,
 } from "@/features/invoices/index.js";
 import { paymentsRouter } from "@/features/payments/index.js";
-import { errorHandler, notFoundHandler } from "@/middleware/error-handler.js";
+import { errorHandler, notFoundHandler } from "@/middlewares/error-handler.js";
 import { healthRouter } from "@/routes/health.js";
 
 export const buildApp = (): Express => {

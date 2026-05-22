@@ -1,7 +1,7 @@
 import { and, eq, like, or, sql } from "drizzle-orm";
 import { db } from "@/db/client.js";
 import { clients, type ClientInsert, type ClientRow } from "@/db/schema.js";
-import type { ClientListQuery } from "./schemas.js";
+import type { ClientListQuery } from "./clients.validation.js";
 
 export const clientsRepository = {
 	list(q: ClientListQuery): { rows: ClientRow[]; total: number } {
