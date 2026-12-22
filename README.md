@@ -1,75 +1,50 @@
-# React + TypeScript + Vite
+# Invoice App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An invoicing workspace for freelancers and small studios. Create and track invoices, keep a client directory, see what is overdue, and design the invoice your clients receive.
 
-Currently, two official plugins are available:
+![Invoices page](docs/images/invoices.webp)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Overview** - overdue invoices, outstanding totals and quick actions
+- **Invoices** - search, filter, archive and export, with card, list and compact views
+- **Clients** - contact details, lifetime value and invoice history
+- **Insights** - revenue and invoice status breakdown
+- **Template** - change the colour, layout and fonts of the invoice, with a live preview and PDF export
+- Light and dark mode
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+## Stack
 
-Note: This will impact Vite dev & build performances.
+React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query and Zod.
 
-## Expanding the ESLint configuration
+The API is a separate repo: [invoice-app-backend](https://github.com/JlordS32/invoice-app-backend) (Express, SQLite, Drizzle ORM).
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Run it locally
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Start the API first. It runs on http://localhost:8787 and comes with sample data.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+git clone https://github.com/JlordS32/invoice-app-backend
+cd invoice-app-backend
+npm install
+npm run db:migrate
+npm run db:seed
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Then, in a second terminal:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+git clone https://github.com/JlordS32/invoice-app
+cd invoice-app
+npm install
+npm run dev
 ```
+
+Open http://localhost:5173.
+
+## Status
+
+This is a working demo for local use. It has no login yet, so do not host it publicly with real client data. The phone layout is still in progress.
+
+More detail is in [docs](docs/README.md).
