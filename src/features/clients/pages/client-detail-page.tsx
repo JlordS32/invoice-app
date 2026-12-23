@@ -1,155 +1,136 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { DetailActivitySection, useEvents } from "@/features/events";
-import { useInvoices } from "@/features/invoices";
-import {
-  useArchiveClient,
-  useUnarchiveClient,
-} from "../api/use-archive-client";
-import { useClient } from "../api/use-client";
+import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import type { ClientDto } from "@shared/contract";
+import { EmptyState, ErrorState, PageHeader, Skeleton, SkeletonBlocks } from "@/components/data-table";
+import { PageFrame } from "@/components/layout/page-frame";
+import { Button } from "@/components/ui/button";
+import { ActivityFeed, useEvents } from "@/features/events";
+import { InvoiceFormDrawer } from "@/features/invoices";
+import { useSettings } from "@/features/settings";
+import { ApiError, showApiError } from "@/lib/api-error";
+import { usePageTitle } from "@/lib/page-title";
+import { useClient, useUpdateClient } from "../api/clients";
 import { ClientDetailHero } from "../components/client-detail-hero";
 import { ClientDetailKpis } from "../components/client-detail-kpis";
+import { ClientDialogs } from "../components/client-dialogs";
 import { ClientFormDrawer } from "../components/client-form-drawer";
 import { ClientInvoicesCard } from "../components/client-invoices-card";
 import { ClientSidePanel } from "../components/client-side-panel";
-import { useClientStats } from "../hooks/use-client-stats";
-import { getStatsFor } from "../hooks/use-client-stats";
+import { Panel } from "../components/panel";
+
+type Overlay = "edit" | "invoice" | "archive" | "delete" | null;
+
+const NOT_FOUND = 404;
 
 export function ClientDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const { data: client, isLoading, isError } = useClient(id);
-  const { data: invoices = [] } = useInvoices();
-  const { data: events = [] } = useEvents(id ? { clientId: id } : undefined);
-  const statsMap = useClientStats(invoices);
-  const archiveMut = useArchiveClient();
-  const unarchiveMut = useUnarchiveClient();
-  const [editOpen, setEditOpen] = useState(false);
-  const [archiveOpen, setArchiveOpen] = useState(false);
-
-  const clientInvoices = useMemo(
-    () => (id ? invoices.filter((inv) => inv.clientId === id) : []),
-    [invoices, id],
-  );
-
-  if (isLoading) return <DetailShell message="Loading client..." />;
-  if (isError || !client) return <DetailShell message="Client not found." />;
-
-  const stats = getStatsFor(statsMap, client.id, client.name);
-  const openInvoice = (invoiceId: string) => navigate(`/invoices/${invoiceId}`);
-  const isArchived = client.archived === true;
-
-  const confirmArchive = async () => {
-    try {
-      await archiveMut.mutateAsync(client.id);
-      setArchiveOpen(false);
-      navigate("/clients");
-    } catch {
-      setArchiveOpen(false);
-    }
-  };
-
-  const handleUnarchive = async () => {
-    try {
-      await unarchiveMut.mutateAsync(client.id);
-    } catch {
-      // toast/inline surfaces would handle this; safe no-op for now
-    }
-  };
+  const { data: client, error, refetch } = useClient(id);
+  const missing = error instanceof ApiError && error.status === NOT_FOUND;
+  usePageTitle(client?.name ?? (missing ? "Client not found" : "Client"));
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
+    <PageFrame>
       <Link
         to="/clients"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-6 items-center gap-1.5 self-start text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11"
       >
-        <ChevronLeft className="size-3.5" />
-        Back to clients
+        <ChevronLeft className="size-3.5" aria-hidden />
+        All clients
       </Link>
-
-      <ClientDetailHero
-        client={client}
-        onEdit={() => setEditOpen(true)}
-        onArchive={isArchived ? handleUnarchive : () => setArchiveOpen(true)}
-        archived={isArchived}
-        archivePending={isArchived ? unarchiveMut.isPending : archiveMut.isPending}
-      />
-      <ClientDetailKpis stats={stats} />
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <ClientInvoicesCard invoices={clientInvoices} onOpenInvoice={openInvoice} />
-        <ClientSidePanel client={client} />
-      </div>
-
-      <DetailActivitySection
-        events={events}
-        invoices={clientInvoices}
-        onOpen={openInvoice}
-      />
-
-      <ClientFormDrawer
-        mode="edit"
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        client={client}
-      />
-
-      <AlertDialog
-        open={archiveOpen}
-        onOpenChange={(next) => {
-          if (!archiveMut.isPending) setArchiveOpen(next);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Archive this client?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Archiving <span className="font-medium text-foreground">{client.name}</span>{" "}
-              hides them from your directory. Existing invoices remain.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={archiveMut.isPending}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                confirmArchive();
-              }}
-              disabled={archiveMut.isPending}
-            >
-              {archiveMut.isPending ? "Archiving..." : "Archive client"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      {client ? (
+        <ClientDetail key={client.id} client={client} />
+      ) : missing ? (
+        <MissingClient />
+      ) : error ? (
+        <ErrorState error={error} onRetry={refetch} />
+      ) : (
+        <SkeletonBlocks
+          label="Loading client"
+          count={3}
+          className="flex flex-col gap-4"
+          blockClassName="h-24"
+        />
+      )}
+    </PageFrame>
   );
 }
 
-function DetailShell({ message }: { message: string }) {
+function MissingClient() {
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
-      <Link
-        to="/clients"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ChevronLeft className="size-3.5" />
-        Back to clients
-      </Link>
-      <div className="grid place-items-center rounded-2xl border border-border bg-card p-12 text-sm text-muted-foreground">
-        {message}
+    <>
+      <PageHeader eyebrow="Client" title="Client not found" />
+      <EmptyState
+        title="This client is not here"
+        body="They may have been deleted, or the link is wrong."
+        action={
+          <Button asChild>
+            <Link to="/clients">See all clients</Link>
+          </Button>
+        }
+      />
+    </>
+  );
+}
+
+function ClientDetail({ client }: { client: ClientDto }) {
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const { data: settings } = useSettings();
+  const update = useUpdateClient();
+  const close = () => setOverlay(null);
+
+  const unarchive = () =>
+    update.mutate(
+      { id: client.id, body: { archived: false } },
+      { onSuccess: () => toast.success(`${client.name} is active again`), onError: showApiError },
+    );
+
+  return (
+    <>
+      <ClientDetailHero
+        client={client}
+        onNewInvoice={() => setOverlay("invoice")}
+        onEdit={() => setOverlay("edit")}
+        onArchive={client.archived ? unarchive : () => setOverlay("archive")}
+        onDelete={() => setOverlay("delete")}
+      />
+      {settings ? (
+        <ClientDetailKpis stats={client.stats} currency={settings.business.currency} />
+      ) : (
+        <Skeleton className="h-28" />
+      )}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <ClientInvoicesCard clientId={client.id} />
+          <ClientActivity clientId={client.id} />
+        </div>
+        <ClientSidePanel client={client} />
       </div>
-    </div>
+      <ClientFormDrawer open={overlay === "edit"} onClose={close} client={client} />
+      <InvoiceFormDrawer open={overlay === "invoice"} onClose={close} clientId={client.id} />
+      <ClientDialogs
+        client={client}
+        open={overlay === "archive" || overlay === "delete" ? overlay : null}
+        onClose={close}
+      />
+    </>
+  );
+}
+
+function ClientActivity({ clientId }: { clientId: string }) {
+  const { data, error, isPending, refetch } = useEvents({ clientId });
+  return (
+    <Panel title="Activity">
+      <div className="px-5 py-4">
+        {data ? (
+          <ActivityFeed events={data} />
+        ) : isPending ? (
+          <Skeleton className="h-20" />
+        ) : (
+          <ErrorState error={error} onRetry={refetch} />
+        )}
+      </div>
+    </Panel>
   );
 }

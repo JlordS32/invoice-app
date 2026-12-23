@@ -11,16 +11,17 @@ import {
 interface DropdownChipProps {
   icon: LucideIcon;
   label: ReactNode;
+  ariaLabel?: string;
   align?: "start" | "center" | "end";
   children: ReactNode;
 }
 
-export function DropdownChip({ icon: Icon, label, align = "end", children }: DropdownChipProps) {
+export function DropdownChip({ icon: Icon, label, ariaLabel, align = "end", children }: DropdownChipProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="h-9 gap-2 rounded-full">
-          <Icon className="size-3.5" />
+        <Button variant="outline" size="sm" aria-label={ariaLabel} className="h-9 gap-2 rounded-full">
+          <Icon className="size-3.5" aria-hidden />
           <span>{label}</span>
           <ChevronDown className="size-3.5 opacity-60" />
         </Button>

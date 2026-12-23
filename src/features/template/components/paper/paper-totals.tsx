@@ -1,65 +1,75 @@
+import type { InvoiceDetail } from "@shared/contract";
 import { fmtMoney } from "@/lib/format";
-import { TAX_RATE } from "../../constants/template";
-import type { TemplateConfig } from "../../types/template";
+import { PAPER_INK } from "../../utils/contrast";
+import { PaperNumber } from "./paper-text";
 
-interface PaperTotalsProps {
-  subtotal: number;
-  cfg: TemplateConfig;
-}
-
-export function PaperTotals({ subtotal, cfg }: PaperTotalsProps) {
-  const tax = cfg.showTaxBreakdown ? subtotal * TAX_RATE : 0;
-  const grand = subtotal + tax;
-
+export function PaperTotals({ invoice }: { invoice: InvoiceDetail }) {
+  const { currency } = invoice;
+  const hasSteps = invoice.discountAmount > 0 || invoice.taxRate > 0;
+  const isVoid = invoice.status === "void";
+  const hasPayments = invoice.amountPaid > 0;
   return (
-    <section className="mx-11 mt-3.5 flex justify-end">
-      <div className="flex w-[260px] flex-col gap-1.5">
-        {cfg.showTaxBreakdown && (
-          <>
-            <TotalRow label="Subtotal" value={subtotal} />
-            <TotalRow label="GST (10%)" value={tax} />
-          </>
+    <section className="flex break-inside-avoid justify-end px-11 pt-4 [break-before:avoid]">
+      <div className="flex w-[330px] flex-col gap-1.5">
+        {hasSteps && <Row label="Subtotal" value={fmtMoney(invoice.subtotal, currency)} />}
+        {invoice.discountAmount > 0 && (
+          <Row
+            label={`Discount (${invoice.discountPercent}%)`}
+            value={fmtMoney(-invoice.discountAmount, currency)}
+          />
         )}
-        <div
-          className="mt-1 flex items-baseline justify-between pt-2.5 text-[12px]"
-          style={{ borderTop: "1px solid #18181B" }}
-        >
-          <span
-            className="text-[13px] font-semibold"
-            style={{ color: "#18181B", fontFamily: "var(--paper-h-font)" }}
-          >
-            Total due
-          </span>
-          <span
-            className="text-[18px] font-bold"
-            style={{
-              fontFamily: "var(--paper-num-font)",
-              fontVariantNumeric: "tabular-nums",
-              color: "var(--paper-accent)",
-            }}
-          >
-            {fmtMoney(grand)}
-          </span>
-        </div>
+        {invoice.taxRate > 0 && (
+          <Row
+            label={`${invoice.taxLabel} (${invoice.taxRate}%)`}
+            value={fmtMoney(invoice.taxAmount, currency)}
+          />
+        )}
+        <Row
+          label="Total"
+          value={`${fmtMoney(invoice.total, currency)} ${currency}`}
+          strong
+          big={!hasPayments}
+        />
+        {hasPayments && (
+          <Row label="Amount paid" value={fmtMoney(-invoice.amountPaid, currency)} />
+        )}
+        {hasPayments && !isVoid && (
+          <Row
+            label="Balance due"
+            value={`${fmtMoney(invoice.amountDue, currency)} ${currency}`}
+            strong
+            big
+          />
+        )}
       </div>
     </section>
   );
 }
 
-function TotalRow({ label, value }: { label: string; value: number }) {
+interface RowProps {
+  label: string;
+  value: string;
+  strong?: boolean;
+  big?: boolean;
+}
+
+function Row({ label, value, strong = false, big = false }: RowProps) {
   return (
     <div
-      className="flex items-baseline justify-between text-[12px]"
-      style={{ color: "#52525B" }}
+      className="flex items-baseline justify-between gap-4 text-[12px]"
+      style={{
+        color: strong ? PAPER_INK.strong : PAPER_INK.body,
+        borderTop: strong ? `1px solid ${PAPER_INK.strong}` : undefined,
+        paddingTop: strong ? "8px" : undefined,
+        fontWeight: strong ? 600 : 400,
+      }}
     >
-      <span>{label}</span>
+      <span className="[overflow-wrap:anywhere]">{label}</span>
       <span
-        style={{
-          fontFamily: "var(--paper-num-font)",
-          fontVariantNumeric: "tabular-nums",
-        }}
+        className={big ? "shrink-0 text-[17px] font-bold" : "shrink-0"}
+        style={{ color: big ? "var(--paper-accent-text)" : undefined }}
       >
-        {fmtMoney(value)}
+        <PaperNumber>{value}</PaperNumber>
       </span>
     </div>
   );

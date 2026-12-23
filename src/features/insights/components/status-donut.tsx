@@ -1,121 +1,71 @@
+import type { ReportSummary } from "@shared/contract";
+import { SectionCard } from "@/components/cards/section-card";
+import { STATUS_META } from "@/features/invoices";
 import { fmtMoney } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import {
-  STATUS_DOT_CLASS,
-  STATUS_LABEL,
-  STATUS_SVG_STROKE,
-} from "../constants/status-colors";
-import type { StatusSlice } from "../hooks/use-insights-metrics";
-import { ChartCard, ChartHead } from "./chart-card";
+import { STATUS_COLOR } from "../constants/report-meta";
 
-interface StatusDonutProps {
-  invoiceCount: number;
-  breakdown: StatusSlice[];
-  totalAmount: number;
-}
+type Slices = ReportSummary["statuses"];
 
+const SIZE = 180;
+const CENTER = SIZE / 2;
 const RADIUS = 70;
+const STROKE = 20;
+const GAP = 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const STROKE_WIDTH = 20;
 
-export function StatusDonut({ invoiceCount, breakdown, totalAmount }: StatusDonutProps) {
+export function StatusDonut({ report }: { report: ReportSummary }) {
+  const slices = report.statuses.filter((slice) => slice.count > 0);
+  const count = slices.reduce((sum, slice) => sum + slice.count, 0);
   return (
-    <ChartCard>
-      <ChartHead
-        eyebrow="STATUS BREAKDOWN"
-        title={
-          <span>
-            {invoiceCount}
-            <span className="ml-2 text-sm text-muted-foreground">invoices</span>
-          </span>
-        }
-      />
-      <Donut breakdown={breakdown} totalAmount={totalAmount} />
-      <DonutLegend breakdown={breakdown} />
-    </ChartCard>
+    <SectionCard eyebrow="All invoices" title="By status">
+      <Donut slices={slices} count={count} />
+      <ul className="mt-4 flex flex-col border-t border-border pt-3">
+        {slices.map((slice) => (
+          <li
+            key={slice.status}
+            className="grid grid-cols-[10px_minmax(0,1fr)_auto_minmax(88px,auto)] items-center gap-2.5 py-1.5 text-[13px]"
+          >
+            <span
+              aria-hidden
+              className="size-2.5 rounded-full"
+              style={{ background: STATUS_COLOR[slice.status] }}
+            />
+            <span className="font-medium">{STATUS_META[slice.status].label}</span>
+            <span className="text-muted-foreground tabular-nums">{slice.count}</span>
+            <span className="text-right tabular-nums">{fmtMoney(slice.amount, report.currency)}</span>
+          </li>
+        ))}
+      </ul>
+    </SectionCard>
   );
 }
 
-function Donut({
-  breakdown,
-  totalAmount,
-}: {
-  breakdown: StatusSlice[];
-  totalAmount: number;
-}) {
-  let offset = 0;
+function Donut({ slices, count }: { slices: Slices; count: number }) {
+  const lengths = slices.map((slice) => (slice.count / Math.max(1, count)) * CIRCUMFERENCE);
+  const gap = slices.length > 1 ? GAP : 0;
   return (
-    <div className="flex justify-center py-2 pb-4">
-      <svg viewBox="0 0 180 180" width="180" height="180">
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} aria-hidden className="mx-auto">
+      <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke="var(--surface-hover)" strokeWidth={STROKE} />
+      {slices.map((slice, i) => (
         <circle
-          cx="90"
-          cy="90"
+          key={slice.status}
+          cx={CENTER}
+          cy={CENTER}
           r={RADIUS}
           fill="none"
-          stroke="var(--border)"
-          strokeWidth={STROKE_WIDTH}
+          stroke={STATUS_COLOR[slice.status]}
+          strokeWidth={STROKE}
+          strokeDasharray={`${Math.max(1, lengths[i] - gap)} ${CIRCUMFERENCE}`}
+          strokeDashoffset={-lengths.slice(0, i).reduce((sum, n) => sum + n, 0)}
+          transform={`rotate(-90 ${CENTER} ${CENTER})`}
         />
-        {breakdown.map((slice) => {
-          const dash = (slice.amount / totalAmount) * CIRCUMFERENCE;
-          const dashOffset = -offset;
-          offset += dash;
-          if (dash === 0) return null;
-          return (
-            <circle
-              key={slice.status}
-              cx="90"
-              cy="90"
-              r={RADIUS}
-              fill="none"
-              stroke={STATUS_SVG_STROKE[slice.status]}
-              strokeWidth={STROKE_WIDTH}
-              strokeDasharray={`${dash} ${CIRCUMFERENCE - dash}`}
-              strokeDashoffset={dashOffset}
-              transform="rotate(-90 90 90)"
-            />
-          );
-        })}
-        <text
-          x="90"
-          y="88"
-          textAnchor="middle"
-          className="font-sans tabular-nums"
-          style={{ fontSize: 14, fontWeight: 500, fill: "var(--foreground)" }}
-        >
-          {fmtMoney(totalAmount)}
-        </text>
-        <text
-          x="90"
-          y="106"
-          textAnchor="middle"
-          className="font-mono uppercase"
-          style={{ fontSize: 9, letterSpacing: "0.08em", fill: "var(--muted-foreground)" }}
-        >
-          total billed
-        </text>
-      </svg>
-    </div>
-  );
-}
-
-function DonutLegend({ breakdown }: { breakdown: StatusSlice[] }) {
-  return (
-    <ul className="flex flex-col gap-1 border-t border-border pt-3.5">
-      {breakdown.map((slice) => (
-        <li
-          key={slice.status}
-          className="grid grid-cols-[14px_1fr_40px_1fr] items-center gap-2.5 py-1.5 text-sm"
-        >
-          <span className={cn("size-2 rounded-full", STATUS_DOT_CLASS[slice.status])} />
-          <span className="font-medium">{STATUS_LABEL[slice.status]}</span>
-          <span className="text-right text-xs tabular-nums text-muted-foreground">
-            {slice.count}
-          </span>
-          <span className="text-right text-sm font-medium tabular-nums text-muted-foreground">
-            {fmtMoney(slice.amount)}
-          </span>
-        </li>
       ))}
-    </ul>
+      <text x={CENTER} y={CENTER + 4} textAnchor="middle" fontSize="28" fontWeight="500" fill="var(--ink)">
+        {count}
+      </text>
+      <text x={CENTER} y={CENTER + 22} textAnchor="middle" fontSize="12" fill="var(--ink-3)">
+        {count === 1 ? "invoice" : "invoices"}
+      </text>
+    </svg>
   );
 }

@@ -1,75 +1,64 @@
-import { useMemo, useState } from "react";
-import type { Invoice, InvoiceStatus } from "../types/invoice";
+import { useSearchParams } from "react-router-dom";
+import type { InvoiceStatus } from "@shared/contract";
+import type { ArchiveBucket } from "@/components/data-table";
+import { ALL_STATUSES } from "../constants/status";
+import { DATE_RANGES, SORTS } from "../constants/filters";
+import type { DateRange, InvoiceFilter, SortId } from "../utils/filter-invoices";
 
-export type SortId = "newest" | "oldest" | "amount-desc" | "amount-asc" | "due";
-export type DateRange = "All time" | "Last 30 days" | "This quarter" | "This year";
+type Changes = Record<string, string | string[] | null>;
 
-interface UseInvoiceFiltersOpts {
-  invoices: Invoice[];
-}
+const known = <T extends string>(options: readonly { id: T }[], value: string | null): T =>
+  options.find((option) => option.id === value)?.id ?? options[0].id;
 
-const matchesQuery = (inv: Invoice, q: string) => {
-  if (!q) return true;
-  const needle = q.toLowerCase();
-  return (
-    inv.id.toLowerCase().includes(needle) ||
-    inv.clientName.toLowerCase().includes(needle) ||
-    inv.description.toLowerCase().includes(needle)
-  );
-};
+export const useInvoiceFilters = () => {
+  const [params, setParams] = useSearchParams();
 
-const matchesDateRange = (inv: Invoice, range: DateRange) => {
-  if (range === "All time") return true;
-  const d = new Date(inv.createdAt).getTime();
-  const now = Date.now();
-  const day = 86400000;
-  if (range === "Last 30 days") return now - d <= 30 * day;
-  if (range === "This year") return new Date(inv.createdAt).getFullYear() === new Date().getFullYear();
-  if (range === "This quarter") {
-    const created = new Date(inv.createdAt);
-    const nowD = new Date();
-    return (
-      created.getFullYear() === nowD.getFullYear() &&
-      Math.floor(created.getMonth() / 3) === Math.floor(nowD.getMonth() / 3)
+  const change = (changes: Changes, keepPage = false) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (!keepPage) next.delete("page");
+        for (const [key, value] of Object.entries(changes)) {
+          next.delete(key);
+          if (Array.isArray(value)) value.forEach((entry) => next.append(key, entry));
+          else if (value) next.set(key, value);
+        }
+        return next;
+      },
+      { replace: true },
     );
-  }
-  return true;
-};
 
-const sortFns: Record<SortId, (a: Invoice, b: Invoice) => number> = {
-  newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
-  oldest: (a, b) => a.createdAt.localeCompare(b.createdAt),
-  "amount-desc": (a, b) => b.total - a.total,
-  "amount-asc": (a, b) => a.total - b.total,
-  due: (a, b) => a.paymentDue.localeCompare(b.paymentDue),
-};
-
-export const useInvoiceFilters = ({ invoices }: UseInvoiceFiltersOpts) => {
-  const [query, setQuery] = useState("");
-  const [statuses, setStatuses] = useState<InvoiceStatus[]>([]);
-  const [sort, setSort] = useState<SortId>("newest");
-  const [dateRange, setDateRange] = useState<DateRange>("All time");
-
-  const toggleStatus = (s: InvoiceStatus) =>
-    setStatuses((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
-
-  const filtered = useMemo(() => {
-    return invoices
-      .filter((inv) => matchesQuery(inv, query))
-      .filter((inv) => (statuses.length === 0 ? true : statuses.includes(inv.status)))
-      .filter((inv) => matchesDateRange(inv, dateRange))
-      .sort(sortFns[sort]);
-  }, [invoices, query, statuses, sort, dateRange]);
+  const statuses = ALL_STATUSES.filter((status) => params.getAll("status").includes(status));
+  const filter: InvoiceFilter = {
+    query: params.get("q") ?? "",
+    statuses,
+    sort: known(SORTS, params.get("sort")),
+    range: known(DATE_RANGES, params.get("range")),
+  };
+  const bucket: ArchiveBucket = params.get("view") === "archived" ? "archived" : "active";
 
   return {
-    query,
-    setQuery,
-    statuses,
-    toggleStatus,
-    sort,
-    setSort,
-    dateRange,
-    setDateRange,
-    filtered,
+    filter,
+    bucket,
+    page: Math.max(1, Math.trunc(Number(params.get("page"))) || 1),
+    isCreating: params.has("new"),
+    newClientId: params.get("clientId") ?? undefined,
+    isFiltering: Boolean(filter.query.trim()) || statuses.length > 0 || filter.range !== "all",
+    setQuery: (q: string) => change({ q }),
+    toggleStatus: (status: InvoiceStatus) =>
+      change({
+        status: statuses.includes(status)
+          ? statuses.filter((other) => other !== status)
+          : [...statuses, status],
+      }),
+    setSort: (sort: SortId) => change({ sort: sort === SORTS[0].id ? null : sort }),
+    setRange: (range: DateRange) => change({ range: range === "all" ? null : range }),
+    setBucket: (next: ArchiveBucket) => change({ view: next === "archived" ? next : null }),
+    setPage: (page: number) => change({ page: page > 1 ? String(page) : null }, true),
+    clear: () => change({ q: null, status: null, range: null }),
+    startCreating: () => change({ new: "1" }, true),
+    stopCreating: () => change({ new: null, clientId: null }, true),
   };
 };
+
+export type InvoiceFilters = ReturnType<typeof useInvoiceFilters>;

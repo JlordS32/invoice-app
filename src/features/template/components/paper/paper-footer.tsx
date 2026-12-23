@@ -1,115 +1,100 @@
+import type { BankingSettings, InvoiceDetail, TemplateSettings } from "@shared/contract";
 import { DENSITY_SPEC } from "../../utils/canvas-style";
-import type { TemplateConfig } from "../../types/template";
-
-export interface PaperBank {
-  bank: string;
-  bsb: string;
-  account: string;
-  payId: string;
-}
+import { PAPER_INK } from "../../utils/contrast";
+import { PaperLabel, PaperNumber } from "./paper-text";
 
 interface PaperFooterProps {
-  cfg: TemplateConfig;
-  bank: PaperBank;
+  cfg: TemplateSettings;
+  invoice: InvoiceDetail;
+  banking: BankingSettings;
   signatory: string;
 }
 
-const MONO_FONT = '"JetBrains Mono Variable", ui-monospace, monospace';
+const BANK_ROWS: { key: keyof BankingSettings; label: string }[] = [
+  { key: "accountName", label: "Account name" },
+  { key: "bankName", label: "Bank" },
+  { key: "bsb", label: "BSB" },
+  { key: "accountNumber", label: "Account number" },
+  { key: "payId", label: "PayID" },
+  { key: "swift", label: "SWIFT" },
+];
 
-export function PaperFooter({ cfg, bank, signatory }: PaperFooterProps) {
-  const density = DENSITY_SPEC[cfg.density];
-
+export function PaperFooter({ cfg, invoice, banking, signatory }: PaperFooterProps) {
+  const gap = DENSITY_SPEC[cfg.density].sectionGap;
+  const isPayable = invoice.status !== "void" && invoice.status !== "paid";
   return (
-    <footer
-      className="mx-11 mt-auto flex flex-col"
-      style={{
-        marginBottom: density.footMarginBottom,
-        paddingTop: density.footPadTop,
-        gap: density.footGap,
-      }}
-    >
-      {cfg.showBank && <BankBlock bank={bank} />}
-      {cfg.showNotes && cfg.paymentReminder && (
-        <p className="m-0 text-[11px] leading-[1.6]" style={{ color: "#71717A" }}>
-          {cfg.paymentReminder}
-        </p>
+    <footer className="flow-root px-11 pb-6" style={{ paddingTop: gap }}>
+      {cfg.showBank && isPayable && (
+        <BankBlock banking={banking} reference={invoice.number} />
       )}
-      <FooterBottom cfg={cfg} signatory={signatory} />
+      {cfg.showNotes && invoice.notes && (
+        <div className="mb-4">
+          <PaperLabel>Notes</PaperLabel>
+          <p
+            className="text-[11.5px] leading-[1.6] [overflow-wrap:anywhere] whitespace-pre-line"
+            style={{ color: PAPER_INK.body }}
+          >
+            {invoice.notes}
+          </p>
+        </div>
+      )}
+      <ClosingLine cfg={cfg} signatory={signatory} />
     </footer>
   );
 }
 
-function BankBlock({ bank }: { bank: PaperBank }) {
+function BankBlock({
+  banking,
+  reference,
+}: {
+  banking: BankingSettings;
+  reference: string | null;
+}) {
+  const rows = BANK_ROWS.map(({ key, label }) => ({ label, value: banking[key]?.trim() })).filter(
+    (row) => row.value,
+  );
+  if (rows.length === 0) return null;
+  if (reference) rows.push({ label: "Reference", value: reference });
   return (
     <div
-      className="rounded-md p-4"
-      style={{ background: "rgba(15,17,27,0.05)" }}
+      className="mb-4 break-inside-avoid rounded-md px-4 pt-3.5 pb-4"
+      style={{ border: `1px solid ${PAPER_INK.rule}` }}
     >
-      <div
-        className="mb-2.5 text-[9px] tracking-[0.16em] uppercase"
-        style={{ fontFamily: MONO_FONT, color: "#8E8E97" }}
-      >
-        Payment details
-      </div>
-      <div
-        className="grid gap-3"
-        style={{ gridTemplateColumns: "1.4fr 1fr 1fr 1.5fr" }}
-      >
-        <BankCell label="Bank" value={bank.bank} />
-        <BankCell label="BSB" value={bank.bsb} mono />
-        <BankCell label="Account" value={bank.account} mono />
-        <BankCell label="PayID" value={bank.payId} />
-      </div>
+      <PaperLabel className="mb-2.5">Payment details</PaperLabel>
+      <dl className="grid grid-cols-3 gap-x-5 gap-y-2.5">
+        {rows.map((row) => (
+          <div key={row.label} className="min-w-0">
+            <dt className="text-[10px]" style={{ color: PAPER_INK.label }}>
+              {row.label}
+            </dt>
+            <dd className="text-[12px] font-medium">
+              <PaperNumber>{row.value}</PaperNumber>
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
 
-function BankCell({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span
-        className="text-[8.5px] tracking-[0.14em] uppercase"
-        style={{ fontFamily: MONO_FONT, color: "#8E8E97" }}
-      >
-        {label}
-      </span>
-      <span
-        className="text-[11.5px] font-medium"
-        style={{
-          color: "#18181B",
-          fontFamily: mono ? "var(--paper-num-font)" : "inherit",
-          fontVariantNumeric: mono ? "tabular-nums" : undefined,
-        }}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function FooterBottom({ cfg, signatory }: { cfg: TemplateConfig; signatory: string }) {
+function ClosingLine({ cfg, signatory }: { cfg: TemplateSettings; signatory: string }) {
   if (!cfg.footerNote && !cfg.showSignature) return null;
   return (
     <div
-      className="flex items-end justify-between gap-6 pt-3.5"
-      style={{ borderTop: "1px solid #E5E5EA" }}
+      className="flex break-inside-avoid items-end justify-between gap-6 pt-3.5 [break-before:avoid]"
+      style={{ borderTop: `1px solid ${PAPER_INK.rule}` }}
     >
-      {cfg.footerNote && (
-        <div
-          className="flex-1 text-[12.5px] italic"
-          style={{ fontFamily: "var(--paper-h-font)", color: "#3F3F46" }}
-        >
-          {cfg.footerNote}
-        </div>
-      )}
+      <p
+        className="min-w-0 flex-1 text-[12.5px] italic [overflow-wrap:anywhere] whitespace-pre-line"
+        style={{ fontFamily: "var(--paper-h-font)", color: PAPER_INK.body }}
+      >
+        {cfg.footerNote}
+      </p>
       {cfg.showSignature && (
         <div className="w-[220px] shrink-0">
-          <div style={{ borderBottom: "1px solid #18181B", height: "36px", marginBottom: "6px" }} />
-          <div
-            className="text-[8.5px] tracking-[0.14em] uppercase"
-            style={{ fontFamily: MONO_FONT, color: "#8E8E97" }}
-          >
-            Authorised signatory · {signatory}
+          <div className="mb-1.5 h-10" style={{ borderBottom: `1px solid ${PAPER_INK.strong}` }} />
+          <div className="text-[10px] [overflow-wrap:anywhere]" style={{ color: PAPER_INK.label }}>
+            Signed{signatory ? ` by ${signatory}` : ""}
           </div>
         </div>
       )}

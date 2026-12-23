@@ -1,37 +1,32 @@
 import { ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { SECTION_TABS, type SectionId } from "../constants/settings";
+import { SETTINGS_TABS, TAB_PARAM, type SettingsTabId } from "../constants/tabs";
 
-interface SettingsNavProps {
-  active: SectionId;
-  onChange: (id: SectionId) => void;
-}
-
-export function SettingsNav({ active, onChange }: SettingsNavProps) {
+export function SettingsNav({ active }: { active: SettingsTabId }) {
   return (
-    <nav className="flex flex-col gap-1 self-start">
-      {SECTION_TABS.map((tab) => {
+    <nav
+      aria-label="Settings sections"
+      className="flex flex-wrap gap-1 self-start lg:sticky lg:top-6 lg:flex-col"
+    >
+      {SETTINGS_TABS.map((tab) => {
         const isActive = active === tab.id;
         return (
-          <button
+          <Link
             key={tab.id}
-            type="button"
-            onClick={() => onChange(tab.id)}
+            to={{ search: `?${TAB_PARAM}=${tab.id}` }}
+            aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors",
-              isActive
-                ? "bg-primary text-primary-foreground"
-                : "text-foreground hover:bg-muted/60",
+              "flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors pointer-coarse:min-h-11",
+              isActive ? "bg-primary text-white" : "text-foreground hover:bg-surface-hover",
             )}
           >
-            <span>{tab.label}</span>
+            {tab.label}
             <ChevronRight
-              className={cn(
-                "size-3.5",
-                isActive ? "opacity-90" : "opacity-50",
-              )}
+              aria-hidden
+              className={cn("hidden size-3.5 lg:block", !isActive && "text-muted-foreground")}
             />
-          </button>
+          </Link>
         );
       })}
     </nav>

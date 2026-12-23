@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
+import { useId, useState } from "react";
 import { Check } from "lucide-react";
+import { toast } from "sonner";
+import type { ClientDto } from "@shared/contract";
+import { focusFirstError } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -8,185 +11,109 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { Client } from "../types/client";
+import { fieldErrorsOf, showApiError } from "@/lib/api-error";
+import { useCreateClient, useUpdateClient } from "../api/clients";
 import {
-  useCreateClient,
-  type ClientPostBody,
-} from "../api/use-create-client";
-import { useUpdateClient } from "../api/use-update-client";
-import {
-  validateClientForm,
+  EMPTY_CLIENT_FORM,
+  toClientErrors,
+  toClientForm,
+  toClientInput,
+  validateClient,
+  type ClientForm,
   type ClientFormErrors,
-  type ClientFormState,
-} from "../types/client-form";
-import { ClientFormAddress } from "./client-form-address";
-import { ClientFormContact } from "./client-form-contact";
-
-export type ClientFormMode = "create" | "edit";
+} from "../utils/client-form";
+import { ClientFormFields } from "./client-form-fields";
 
 interface ClientFormDrawerProps {
-  mode: ClientFormMode;
   open: boolean;
   onClose: () => void;
-  client?: Client;
+  client?: ClientDto;
+  onSaved?: (client: ClientDto) => void;
 }
 
-const EMPTY_DRAFT: ClientFormState = {
-  name: "",
-  email: "",
-  phone: "",
-  street: "",
-  city: "",
-  postCode: "",
-  country: "",
-};
+export function ClientFormDrawer({ open, onClose, client, onSaved }: ClientFormDrawerProps) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+      <SheetContent
+        side="left"
+        className="flex w-full max-w-none flex-col gap-0 bg-card p-0 sm:w-[min(640px,calc(100vw-var(--sidebar-w)))] sm:data-[side=left]:left-[var(--sidebar-w)]"
+      >
+        <SheetHeader className="border-b border-border px-5 py-5 pr-14 sm:px-8 sm:py-6">
+          <SheetTitle className="text-[24px] font-medium tracking-tight wrap-anywhere">
+            {client ? `Edit ${client.name}` : "Add a client"}
+          </SheetTitle>
+          <SheetDescription>
+            {client
+              ? "Invoices you already sent keep the old details."
+              : "Only the name is needed. Add the rest when you have it."}
+          </SheetDescription>
+        </SheetHeader>
+        <ClientFormBody client={client} onClose={onClose} onSaved={onSaved} />
+      </SheetContent>
+    </Sheet>
+  );
+}
 
-const clientToDraft = (client: Client): ClientFormState => ({
-  name: client.name,
-  email: client.email,
-  phone: client.phone,
-  street: client.address.street,
-  city: client.address.city,
-  postCode: client.address.postCode,
-  country: client.address.country,
-});
-
-const draftToBody = (draft: ClientFormState): ClientPostBody => {
-  const trimmedEmail = draft.email.trim();
-  return {
-    name: draft.name.trim(),
-    email: trimmedEmail,
-    phone: draft.phone.trim(),
-    address: {
-      street: draft.street.trim(),
-      city: draft.city.trim(),
-      postCode: draft.postCode.trim(),
-      country: draft.country.trim(),
-    },
-  };
-};
-
-export function ClientFormDrawer({
-  mode,
-  open,
-  onClose,
-  client,
-}: ClientFormDrawerProps) {
-  const createMut = useCreateClient();
-  const updateMut = useUpdateClient();
-  const [draft, setDraft] = useState<ClientFormState>(EMPTY_DRAFT);
+function ClientFormBody({ client, onClose, onSaved }: Omit<ClientFormDrawerProps, "open">) {
+  const formId = useId();
+  const create = useCreateClient();
+  const update = useUpdateClient();
+  const [form, setForm] = useState<ClientForm>(() =>
+    client ? toClientForm(client) : EMPTY_CLIENT_FORM,
+  );
   const [errors, setErrors] = useState<ClientFormErrors>({});
+  const saving = create.isPending || update.isPending;
 
-  useEffect(() => {
-    if (!open) return;
-    setDraft(mode === "edit" && client ? clientToDraft(client) : EMPTY_DRAFT);
-    setErrors({});
-  }, [open, mode, client]);
-
-  const update = <K extends keyof ClientFormState>(
-    key: K,
-    value: ClientFormState[K],
-  ) => {
-    setDraft((d) => ({ ...d, [key]: value }));
-    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
+  const change = (field: keyof ClientForm, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
-  const isSaving = createMut.isPending || updateMut.isPending;
+  const reject = (found: ClientFormErrors) => {
+    setErrors(found);
+    focusFirstError();
+  };
 
   const submit = async () => {
-    const found = validateClientForm(draft);
-    if (Object.keys(found).length > 0) {
-      setErrors(found);
-      return;
+    const found = validateClient(form);
+    if (Object.keys(found).length > 0) return reject(found);
+    const body = toClientInput(form);
+    try {
+      const saved = client
+        ? await update.mutateAsync({ id: client.id, body })
+        : await create.mutateAsync(body);
+      toast.success(client ? "Client saved" : `${saved.name} added`);
+      onSaved?.(saved);
+      onClose();
+    } catch (error) {
+      reject(toClientErrors(fieldErrorsOf(error)));
+      showApiError(error);
     }
-    setErrors({});
-    const body = draftToBody(draft);
-    if (mode === "edit" && client) {
-      await updateMut.mutateAsync({ id: client.id, body });
-    } else {
-      await createMut.mutateAsync(body);
-    }
-    onClose();
   };
 
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-    >
-      <SheetContent
-        side="left"
-        className="flex w-[min(640px,calc(100vw-var(--sidebar-w)))] max-w-none flex-col gap-0 bg-card p-0 data-[side=left]:left-[var(--sidebar-w)]"
+    <>
+      <form
+        id={formId}
+        noValidate
+        className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8"
+        onSubmit={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          void submit();
+        }}
       >
-        <SheetHeader className="border-b border-border px-8 py-6">
-          <span className="font-mono text-[11px] tracking-wider text-muted-foreground">
-            {mode === "edit" ? "EDITING CLIENT" : "NEW CLIENT"}
-          </span>
-          <SheetTitle className="text-[26px] font-medium tracking-tight">
-            {mode === "edit" ? draft.name || "Client" : "Add a client"}
-          </SheetTitle>
-          <SheetDescription className="sr-only">
-            {mode === "edit" ? "Edit client details" : "Create a new client"}
-          </SheetDescription>
-        </SheetHeader>
-
-        <div className="flex-1 overflow-y-auto px-8 py-6">
-          <div className="flex flex-col gap-8">
-            <ClientFormContact
-              name={draft.name}
-              email={draft.email}
-              phone={draft.phone}
-              errors={errors}
-              onNameChange={(v) => update("name", v)}
-              onEmailChange={(v) => update("email", v)}
-              onPhoneChange={(v) => update("phone", v)}
-            />
-            <ClientFormAddress
-              street={draft.street}
-              city={draft.city}
-              postCode={draft.postCode}
-              country={draft.country}
-              onStreetChange={(v) => update("street", v)}
-              onCityChange={(v) => update("city", v)}
-              onPostCodeChange={(v) => update("postCode", v)}
-              onCountryChange={(v) => update("country", v)}
-            />
-          </div>
-        </div>
-
-        <footer className="flex items-center justify-between gap-3 border-t border-border bg-muted/40 px-8 py-5">
-          <div className="flex flex-col">
-            <span className="font-mono text-[10px] tracking-wider text-muted-foreground">
-              {mode === "edit" ? "EDITING" : "NEW CLIENT"}
-            </span>
-            <span className="text-[15px] font-medium">
-              {draft.name.trim() || "Unnamed"}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onClose}
-              className="rounded-full"
-              disabled={isSaving}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={submit}
-              className="gap-1.5 rounded-full"
-              disabled={isSaving}
-            >
-              <Check className="size-4" />
-              {mode === "edit" ? "Save changes" : "Add client"}
-            </Button>
-          </div>
-        </footer>
-      </SheetContent>
-    </Sheet>
+        <ClientFormFields form={form} errors={errors} onChange={change} />
+      </form>
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-sunken px-5 py-4 sm:px-8">
+        <Button variant="ghost" onClick={onClose} disabled={saving}>
+          Cancel
+        </Button>
+        <Button type="submit" form={formId} disabled={saving}>
+          <Check aria-hidden />
+          {saving ? "Saving..." : client ? "Save changes" : "Add client"}
+        </Button>
+      </footer>
+    </>
   );
 }

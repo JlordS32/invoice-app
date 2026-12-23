@@ -1,40 +1,35 @@
+import type { MoneyCount, ReportSummary } from "@shared/contract";
 import { KpiRow, type KpiItem } from "@/components/data-table";
+import { percentChange } from "@/features/reports";
 import { fmtMoney } from "@/lib/format";
-import type { OverviewMetrics } from "../hooks/use-overview-metrics";
 
-interface OverviewKpisProps {
-  metrics: OverviewMetrics;
-}
+const countOf = ({ count }: MoneyCount) => `${count} ${count === 1 ? "invoice" : "invoices"}`;
 
-const buildItems = (m: OverviewMetrics): KpiItem[] => [
-  {
-    label: "COLLECTED · MTD",
-    value: fmtMoney(m.collectedThisMonth),
-    delta: m.monthDelta,
-    sub: `vs. ${fmtMoney(m.collectedLastMonth)} last`,
-  },
-  {
-    label: "OUTSTANDING",
-    value: fmtMoney(m.outstanding),
-    sub: `${m.outstandingCount} live invoice${m.outstandingCount === 1 ? "" : "s"}`,
-  },
-  {
-    label: "OVERDUE",
-    value: fmtMoney(m.overdueAmt),
-    sub:
-      m.overdueList.length === 0
-        ? "All caught up"
-        : `${m.overdueList.length} need attention`,
-    tone: m.overdueList.length > 0 ? "danger" : "ok",
-  },
-  {
-    label: "DRAFTS",
-    value: String(m.drafts.length).padStart(2, "0"),
-    sub: m.drafts.length === 0 ? "Nothing in progress" : "Ready to send",
-    monoValue: true,
-  },
-];
-
-export function OverviewKpis({ metrics }: OverviewKpisProps) {
-  return <KpiRow items={buildItems(metrics)} />;
+export function OverviewKpis({ report }: { report: ReportSummary }) {
+  const { outstanding, overdue, drafts, collected, currency } = report;
+  const change = percentChange(collected.thisMonth, collected.lastMonth);
+  const items: KpiItem[] = [
+    {
+      label: "Owed to you",
+      value: fmtMoney(outstanding.amount, currency),
+      sub: countOf(outstanding),
+    },
+    {
+      label: "Overdue",
+      value: fmtMoney(overdue.amount, currency),
+      sub: overdue.count > 0 ? countOf(overdue) : "Nothing is late",
+      tone: overdue.count > 0 ? "danger" : "ok",
+    },
+    {
+      label: "Collected this month",
+      value: fmtMoney(collected.thisMonth, currency),
+      delta: change,
+      sub:
+        change === null
+          ? "Nothing collected last month"
+          : `from ${fmtMoney(collected.lastMonth, currency)} last month`,
+    },
+    { label: "Drafts", value: fmtMoney(drafts.amount, currency), sub: `${countOf(drafts)} not sent` },
+  ];
+  return <KpiRow items={items} />;
 }

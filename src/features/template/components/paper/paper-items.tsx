@@ -1,71 +1,77 @@
-import { fmtMoney } from "@/lib/format";
-import type { Invoice } from "@/features/invoices";
+import type { InvoiceDetail, TemplateSettings } from "@shared/contract";
+import { fmtMoney, fmtQuantity } from "@/lib/format";
 import { DENSITY_SPEC } from "../../utils/canvas-style";
-import type { TemplateConfig } from "../../types/template";
+import { PAPER_INK } from "../../utils/contrast";
+import { PaperNumber } from "./paper-text";
 
 interface PaperItemsProps {
-  invoice: Invoice;
-  cfg: TemplateConfig;
+  invoice: InvoiceDetail;
+  cfg: TemplateSettings;
 }
 
-const ITEMS_GRID = "minmax(0,1fr) 48px 90px 110px";
+const HEADINGS = ["Description", "Qty", "Rate", "Amount"] as const;
+const COLUMN_WIDTHS = ["auto", "76px", "118px", "128px"] as const;
 
 export function PaperItems({ invoice, cfg }: PaperItemsProps) {
   const density = DENSITY_SPEC[cfg.density];
-
+  const cellPad = `${density.itemsRowPadY} 0 ${density.itemsRowPadY} 12px`;
   return (
-    <section className="mx-11" style={{ marginTop: density.itemsMarginTop }}>
-      <div
-        className="grid items-center gap-3.5 pb-2 text-[9px] font-medium tracking-[0.16em] uppercase"
-        style={{
-          gridTemplateColumns: ITEMS_GRID,
-          borderBottom: "1.5px solid #18181B",
-          color: "#18181B",
-          fontFamily: '"JetBrains Mono Variable", ui-monospace, monospace',
-        }}
-      >
-        <div>Description</div>
-        <div className="text-right">Qty</div>
-        <div className="text-right">Rate</div>
-        <div className="text-right">Amount</div>
-      </div>
-      {invoice.items.map((item, idx) => (
-        <div
-          key={idx}
-          className="grid items-center gap-3.5 text-[12px]"
-          style={{
-            gridTemplateColumns: ITEMS_GRID,
-            padding: `${density.itemsRowPadY} 0`,
-            borderBottom: "1px solid #F4F4F6",
-          }}
-        >
-          <div className="font-medium" style={{ color: "#18181B" }}>
-            {item.name}
-          </div>
-          <div
-            className="text-right"
-            style={{ fontFamily: "var(--paper-num-font)", fontVariantNumeric: "tabular-nums" }}
-          >
-            {item.quantity}
-          </div>
-          <div
-            className="text-right"
-            style={{ fontFamily: "var(--paper-num-font)", fontVariantNumeric: "tabular-nums" }}
-          >
-            {fmtMoney(item.price)}
-          </div>
-          <div
-            className="text-right font-semibold"
-            style={{
-              fontFamily: "var(--paper-num-font)",
-              fontVariantNumeric: "tabular-nums",
-              color: "#18181B",
-            }}
-          >
-            {fmtMoney(item.total)}
-          </div>
-        </div>
-      ))}
+    <section className="px-11" style={{ paddingTop: density.sectionGap }}>
+      {invoice.description && (
+        <p className="mb-3 text-[13px] font-medium [overflow-wrap:anywhere]">
+          {invoice.description}
+        </p>
+      )}
+      <table className="w-full table-fixed border-collapse">
+        <colgroup>
+          {COLUMN_WIDTHS.map((width, index) => (
+            <col key={index} style={{ width }} />
+          ))}
+        </colgroup>
+        <thead className="table-header-group">
+          <tr>
+            {HEADINGS.map((heading, index) => (
+              <th
+                key={heading}
+                scope="col"
+                className="pb-2 text-[10px] font-semibold tracking-[0.12em] uppercase"
+                style={{
+                  textAlign: index === 0 ? "left" : "right",
+                  borderBottom: `1.5px solid ${PAPER_INK.strong}`,
+                  fontFamily: "var(--paper-label-font)",
+                }}
+              >
+                {heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {invoice.items.map((item) => (
+            <tr
+              key={item.id}
+              className="break-inside-avoid align-top"
+              style={{ borderBottom: `1px solid ${PAPER_INK.rule}` }}
+            >
+              <td
+                className="font-medium [overflow-wrap:anywhere] whitespace-pre-line"
+                style={{ padding: `${density.itemsRowPadY} 0` }}
+              >
+                {item.name}
+              </td>
+              <td className="text-right" style={{ padding: cellPad }}>
+                <PaperNumber>{fmtQuantity(item.quantity)}</PaperNumber>
+              </td>
+              <td className="text-right" style={{ padding: cellPad }}>
+                <PaperNumber>{fmtMoney(item.price, invoice.currency)}</PaperNumber>
+              </td>
+              <td className="text-right font-semibold" style={{ padding: cellPad }}>
+                <PaperNumber>{fmtMoney(item.total, invoice.currency)}</PaperNumber>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

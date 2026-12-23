@@ -1,88 +1,96 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import type { ClientDto } from "@shared/contract";
 import {
   ActiveArchivedTabs,
-  type ArchiveBucket,
-  BulkBar,
+  ErrorState,
   Pagination,
+  SkeletonBlocks,
+  type ArchiveBucket,
 } from "@/components/data-table";
+import { PageFrame } from "@/components/layout/page-frame";
+import { useSettings } from "@/features/settings";
 import { useBulkSelection } from "@/lib/use-bulk-selection";
 import { useLocalStorage } from "@/lib/use-local-storage";
-import { useInvoices } from "@/features/invoices";
-import { useClients } from "../api/use-clients";
-import { ClientCompactList } from "../components/client-compact-row";
+import { useClients } from "../api/clients";
 import { ClientFormDrawer } from "../components/client-form-drawer";
 import { ClientGrid } from "../components/client-grid";
-import { ClientListView } from "../components/client-list-row";
+import { ClientTable } from "../components/client-table";
+import { ClientsBulkBar } from "../components/clients-bulk-bar";
 import { ClientsEmpty } from "../components/clients-empty";
 import { ClientsFilters } from "../components/clients-filters";
 import { ClientsPageHeader } from "../components/clients-page-header";
-import { useClientsBulkActions } from "../hooks/use-clients-bulk-actions";
-import { useClientStats } from "../hooks/use-client-stats";
-import { ALL_REGIONS, useClientsFilters } from "../hooks/use-clients-filters";
+import { useClientsFilters } from "../hooks/use-clients-filters";
 
-const BUCKET_KEY = "ledger:clients:bucket";
+const BUCKET_KEY = "invoice-app:clients:bucket";
+const idOf = (client: ClientDto) => client.id;
 
 export function ClientsPage() {
-  const navigate = useNavigate();
-  const [bucket, setBucket] = useLocalStorage<ArchiveBucket>(BUCKET_KEY, "active");
-
-  const activeQuery = useClients({ archived: "false" });
-  const archivedQuery = useClients({ archived: "true" });
-  const current = bucket === "archived" ? archivedQuery : activeQuery;
-  const clients = current.data ?? [];
-
-  const { data: invoices = [] } = useInvoices();
-  const statsMap = useClientStats(invoices);
-  const filters = useClientsFilters({ clients, statsMap });
-  const [drawerMode, setDrawerMode] = useState<"create" | null>(null);
-
-  const openClient = (id: string) => navigate(`/clients/${id}`);
-  const openInvoice = (id: string) => navigate(`/invoices/${id}`);
-
-  const hasActiveFilters =
-    filters.query.trim() !== "" || filters.region !== ALL_REGIONS;
-
-  const {
-    selected,
-    toggleSelect,
-    toggleAll,
-    clearSelection,
-    allSelected,
-    someSelected,
-  } = useBulkSelection(filters.filtered, (c) => c.id);
-
-  const { handleBulkArchive, handleBulkUnarchive, handleBulkDelete } =
-    useClientsBulkActions({ clearSelection });
-
-  const ids = () => Array.from(selected);
-  const archiveAction =
-    bucket === "archived"
-      ? {
-          label: "Unarchive",
-          icon: ArchiveRestore,
-          variant: "default" as const,
-          onClick: () => handleBulkUnarchive(ids()),
-        }
-      : {
-          label: "Archive",
-          icon: Archive,
-          variant: "default" as const,
-          onClick: () => handleBulkArchive(ids()),
-        };
+  const [params, setParams] = useSearchParams();
+  const clients = useClients();
+  const settings = useSettings();
+  const currency = settings.data?.business.currency;
+  const adding = params.has("new");
+  const setAdding = (open: boolean) => setParams(open ? { new: "1" } : {}, { replace: true });
+  const failed = clients.isError ? clients : settings.isError ? settings : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
+    <PageFrame>
       <ClientsPageHeader
-        clients={filters.withStats}
-        onAddClient={() => setDrawerMode("create")}
+        clients={clients.data}
+        currency={currency}
+        onAdd={() => setAdding(true)}
       />
+      {clients.data && currency ? (
+        <ClientsBrowser clients={clients.data} currency={currency} onAdd={() => setAdding(true)} />
+      ) : failed ? (
+        <ErrorState error={failed.error} onRetry={failed.refetch} />
+      ) : (
+        <SkeletonBlocks
+          label="Loading clients"
+          count={6}
+          className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+          blockClassName="h-32"
+        />
+      )}
+      <ClientFormDrawer open={adding} onClose={() => setAdding(false)} />
+    </PageFrame>
+  );
+}
+
+interface ClientsBrowserProps {
+  clients: ClientDto[];
+  currency: Parameters<typeof ClientGrid>[0]["currency"];
+  onAdd: () => void;
+}
+
+function ClientsBrowser({ clients, currency, onAdd }: ClientsBrowserProps) {
+  const [bucket, setBucket] = useLocalStorage<ArchiveBucket>(BUCKET_KEY, "active");
+  const archived = clients.filter((c) => c.archived);
+  const active = clients.filter((c) => !c.archived);
+  const shown = bucket === "archived" ? archived : active;
+  const filters = useClientsFilters(shown);
+  const selection = useBulkSelection(filters.filtered, idOf);
+
+  if (clients.length === 0) return <ClientsEmpty reason="none" onAdd={onAdd} onClear={filters.clear} />;
+  const emptyReason = filters.active ? "no-match" : bucket === "archived" ? "no-archived" : "none";
+  const viewProps = {
+    clients: filters.paged,
+    currency,
+    selected: selection.selected,
+    onToggleSelect: selection.toggleSelect,
+  };
+
+  return (
+    <>
       <ActiveArchivedTabs
         value={bucket}
-        onChange={setBucket}
-        activeCount={activeQuery.total}
-        archivedCount={archivedQuery.total}
+        onChange={(next) => {
+          selection.clearSelection();
+          filters.clear();
+          setBucket(next);
+        }}
+        activeCount={active.length}
+        archivedCount={archived.length}
       />
       <ClientsFilters
         query={filters.query}
@@ -95,77 +103,28 @@ export function ClientsPage() {
         layout={filters.layout}
         onLayoutChange={filters.setLayout}
       />
-
-      {current.isLoading ? (
-        <LoadingState />
-      ) : filters.filtered.length === 0 ? (
-        <ClientsEmpty filtered={hasActiveFilters} />
+      {filters.filtered.length === 0 ? (
+        <ClientsEmpty reason={emptyReason} onAdd={onAdd} onClear={filters.clear} />
+      ) : filters.layout === "cards" ? (
+        <ClientGrid {...viewProps} />
       ) : (
-        <>
-          {filters.layout === "list" ? (
-            <ClientListView
-              clients={filters.paged}
-              onOpen={openClient}
-              selected={selected}
-              onToggleSelect={toggleSelect}
-              onToggleAll={toggleAll}
-              allSelected={allSelected}
-              someSelected={someSelected}
-            />
-          ) : filters.layout === "compact" ? (
-            <ClientCompactList
-              clients={filters.paged}
-              onOpen={openClient}
-              selected={selected}
-              onToggleSelect={toggleSelect}
-            />
-          ) : (
-            <ClientGrid
-              clients={filters.paged}
-              selected={selected}
-              onOpen={openClient}
-              onOpenInvoice={openInvoice}
-              onToggleSelect={toggleSelect}
-            />
-          )}
-          <Pagination
-            total={filters.filtered.length}
-            page={filters.page}
-            pageSize={filters.pageSize}
-            onPage={filters.setPage}
-            onPageSize={filters.setPageSize}
-            label="clients"
-          />
-        </>
+        <ClientTable
+          {...viewProps}
+          dense={filters.layout === "compact"}
+          onToggleAll={selection.toggleAll}
+          allSelected={selection.allSelected}
+          someSelected={selection.someSelected}
+        />
       )}
-
-      <ClientFormDrawer
-        mode="create"
-        open={drawerMode === "create"}
-        onClose={() => setDrawerMode(null)}
+      <Pagination
+        total={filters.filtered.length}
+        page={filters.page}
+        pageSize={filters.pageSize}
+        onPage={filters.setPage}
+        onPageSize={filters.setPageSize}
+        label="clients"
       />
-      <BulkBar
-        count={selected.size}
-        itemLabel="client"
-        onClear={clearSelection}
-        actions={[
-          archiveAction,
-          {
-            label: "Delete",
-            icon: Trash2,
-            variant: "destructive",
-            onClick: () => handleBulkDelete(ids()),
-          },
-        ]}
-      />
-    </div>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-12 text-center text-sm text-muted-foreground">
-      Loading clients...
-    </div>
+      <ClientsBulkBar selected={selection.selected} bucket={bucket} onClear={selection.clearSelection} />
+    </>
   );
 }

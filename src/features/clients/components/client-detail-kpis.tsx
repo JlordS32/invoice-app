@@ -1,69 +1,33 @@
-import { fmtMoney } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import type { ClientStats } from "../types/client";
+import type { ClientStats, Currency } from "@shared/contract";
+import { KpiRow } from "@/components/data-table";
+import { fmtDate, fmtMoney } from "@/lib/format";
 
-const PERCENT_BASE = 100;
-
-interface ClientDetailKpisProps {
-  stats: ClientStats;
-}
-
-export function ClientDetailKpis({ stats }: ClientDetailKpisProps) {
-  const avgInvoice = stats.invoiceCount > 0 ? stats.lifetimeValue / stats.invoiceCount : 0;
-  const collectionRate =
-    stats.lifetimeValue > 0
-      ? Math.round((stats.collected / stats.lifetimeValue) * PERCENT_BASE)
-      : 0;
-
+export function ClientDetailKpis({ stats, currency }: { stats: ClientStats; currency: Currency }) {
+  const owes = stats.outstanding > 0;
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <KpiCard
-        label="LIFETIME"
-        value={fmtMoney(stats.lifetimeValue)}
-        hint={`${stats.invoiceCount} invoice${stats.invoiceCount === 1 ? "" : "s"}`}
-      />
-      <KpiCard
-        label="OUTSTANDING"
-        value={fmtMoney(stats.outstanding)}
-        hint={stats.outstanding > 0 ? "Awaiting payment" : "All settled"}
-        danger={stats.outstanding > 0}
-      />
-      <KpiCard
-        label="AVG. INVOICE"
-        value={stats.invoiceCount > 0 ? fmtMoney(avgInvoice) : "-"}
-        hint={`${stats.paidCount} paid`}
-      />
-      <KpiCard
-        label="COLLECTION RATE"
-        value={stats.lifetimeValue > 0 ? `${collectionRate}%` : "-"}
-        hint={`${fmtMoney(stats.collected)} collected`}
-      />
-    </div>
-  );
-}
-
-interface KpiCardProps {
-  label: string;
-  value: string;
-  hint: string;
-  danger?: boolean;
-}
-
-function KpiCard({ label, value, hint, danger }: KpiCardProps) {
-  return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5">
-      <span className="font-mono text-[10px] tracking-wider text-muted-foreground">
-        {label}
-      </span>
-      <span
-        className={cn(
-          "text-[26px] font-medium leading-none tracking-tight tabular-nums",
-          danger && "text-status-overdue",
-        )}
-      >
-        {value}
-      </span>
-      <span className="text-xs text-muted-foreground">{hint}</span>
-    </div>
+    <KpiRow
+      items={[
+        {
+          label: "Invoiced",
+          value: fmtMoney(stats.invoiced, currency),
+          sub: "All time",
+        },
+        {
+          label: "Collected",
+          value: fmtMoney(stats.collected, currency),
+          sub: "All time",
+        },
+        {
+          label: "Owes you",
+          value: fmtMoney(stats.outstanding, currency),
+          sub: owes ? "Waiting for payment" : "Nothing to pay",
+        },
+        {
+          label: "Invoices",
+          value: String(stats.invoiceCount),
+          sub: stats.lastInvoiceAt ? `Latest ${fmtDate(stats.lastInvoiceAt)}` : "None yet",
+        },
+      ]}
+    />
   );
 }

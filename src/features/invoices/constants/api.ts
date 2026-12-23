@@ -1,1 +1,0 @@
-export const INVOICES_FETCH_LIMIT = 200;

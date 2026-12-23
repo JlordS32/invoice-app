@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-interface OverviewCardProps {
+interface SectionCardProps {
   eyebrow?: string;
   title: ReactNode;
   action?: ReactNode;
@@ -16,18 +16,18 @@ const toneClass = {
   ok: "border-status-paid/25 bg-status-paid-bg/40",
 } as const;
 
-export function OverviewCard({
+export function SectionCard({
   eyebrow,
   title,
   action,
   tone = "default",
   children,
   className,
-}: OverviewCardProps) {
+}: SectionCardProps) {
   return (
     <section
       className={cn(
-        "rounded-[14px] border px-[22px] py-5",
+        "rounded-[14px] border min-w-0 px-4 sm:px-[22px] py-5",
         toneClass[tone],
         className,
       )}
@@ -39,9 +39,9 @@ export function OverviewCard({
               {eyebrow}
             </div>
           )}
-          <h3 className="mt-1 text-[18px] font-medium leading-tight tracking-[-0.015em]">
+          <h2 className="mt-1 text-[18px] font-medium leading-tight tracking-[-0.015em]">
             {title}
-          </h3>
+          </h2>
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </header>

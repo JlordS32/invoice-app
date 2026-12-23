@@ -1,174 +1,93 @@
-import { ImageUp, Upload } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { initials } from "@/lib/format";
-import { CURRENCY_OPTIONS } from "../constants/settings";
-import { useSettingsDraftContext } from "../hooks/use-settings-draft";
-import type { Currency, GstStatus } from "../types/settings";
+import { FieldGrid, SelectField, TextField } from "@/components/form";
+import { useReportSummary } from "@/features/reports";
+import { CURRENCY_OPTIONS, TIMEZONE_OPTIONS } from "../constants/options";
+import type { SettingsFormApi } from "../types/form";
+import { LogoField } from "./logo-field";
 import { SettingsCard } from "./settings-card";
-import { FieldGrid, SettingsField } from "./settings-field";
 
-export function BusinessSection() {
-  const { draft, update } = useSettingsDraftContext();
-  const business = draft.business;
-  const profile = draft.profile;
+const useCurrencyLocked = () => {
+  const { data } = useReportSummary();
+  return data?.statuses.some((s) => s.status !== "draft" && s.count > 0) ?? false;
+};
+
+export function BusinessSection({ draft, errors, update }: SettingsFormApi) {
+  const { business } = draft;
+  const currencyLocked = useCurrencyLocked();
+
+  const text = (field: "ownerName" | "displayName" | "legalName" | "taxId" | "email" | "phone" | "website") => ({
+    value: business[field],
+    error: errors[`business.${field}`],
+    onChange: (value: string) => update("business", { [field]: value }),
+  });
+  const address = (field: keyof typeof business.address) => ({
+    value: business.address[field],
+    error: errors[`business.address.${field}`],
+    onChange: (value: string) =>
+      update("business", { address: { ...business.address, [field]: value } }),
+  });
 
   return (
-    <div className="flex flex-col gap-4">
-      <SettingsCard
-        title="Your profile"
-        hint="No login needed - this drives the avatar and name shown in the sidebar."
-      >
+    <>
+      <SettingsCard title="Your business" hint="This appears on every invoice you send.">
+        <LogoField
+          logo={business.logo}
+          businessName={business.displayName}
+          serverError={errors["business.logo"]}
+          onChange={(logo) => update("business", { logo })}
+        />
         <FieldGrid>
-          <SettingsField label="Your name">
-            <Input
-              value={profile.name}
-              onChange={(e) => update("profile", { name: e.target.value })}
-              placeholder="e.g. Olivia Park"
-            />
-          </SettingsField>
-          <SettingsField label="Your email">
-            <Input
-              type="email"
-              value={profile.email}
-              onChange={(e) => update("profile", { email: e.target.value })}
-              placeholder="you@studio.com"
-            />
-          </SettingsField>
+          <TextField label="Business name" required {...text("displayName")} />
+          <TextField
+            label="Legal name"
+            hint="Only if it differs from your business name."
+            {...text("legalName")}
+          />
+          <TextField
+            label="Your name"
+            hint="Used to greet you and to sign invoices."
+            {...text("ownerName")}
+          />
+          <TextField label="Tax ID" hint="Such as an ABN or VAT number." mono {...text("taxId")} />
         </FieldGrid>
       </SettingsCard>
 
-      <SettingsCard
-        title="Identity"
-        hint="This information appears on every invoice you send."
-      >
-        <LogoRow name={profile.name} />
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <SettingsField label="Display name">
-            <Input
-              value={business.displayName}
-              onChange={(e) => update("business", { displayName: e.target.value })}
-            />
-          </SettingsField>
-          <SettingsField label="Legal entity">
-            <Input
-              value={business.legalEntity}
-              onChange={(e) => update("business", { legalEntity: e.target.value })}
-            />
-          </SettingsField>
-        </div>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <SettingsField label="ABN" hint="11 digits">
-            <Input
-              className="font-mono"
-              value={business.taxId}
-              onChange={(e) => update("business", { taxId: e.target.value })}
-            />
-          </SettingsField>
-          <SettingsField label="Default currency">
-            <Select
-              value={business.currency}
-              onValueChange={(v) => update("business", { currency: v as Currency })}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CURRENCY_OPTIONS.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </SettingsField>
-          <SettingsField label="GST registered">
-            <Select
-              value={business.gstRegistered}
-              onValueChange={(v) => update("business", { gstRegistered: v as GstStatus })}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="yes">Yes - collect 10% GST</SelectItem>
-                <SelectItem value="no">No</SelectItem>
-              </SelectContent>
-            </Select>
-          </SettingsField>
-        </div>
-      </SettingsCard>
-
-      <SettingsCard title="Contact & address" hint="Used as the 'From' block on PDFs.">
+      <SettingsCard title="Contact and address" hint="Shown as the sender on your invoices.">
         <FieldGrid>
-          <SettingsField label="Email">
-            <Input
-              type="email"
-              value={business.email}
-              onChange={(e) => update("business", { email: e.target.value })}
-            />
-          </SettingsField>
-          <SettingsField label="Phone">
-            <Input
-              value={business.phone}
-              onChange={(e) => update("business", { phone: e.target.value })}
-            />
-          </SettingsField>
-          <SettingsField label="Website">
-            <Input
-              value={business.website}
-              onChange={(e) => update("business", { website: e.target.value })}
-            />
-          </SettingsField>
-          <SettingsField label="Address" wide>
-            <Input
-              value={business.address}
-              onChange={(e) => update("business", { address: e.target.value })}
-            />
-          </SettingsField>
+          <TextField label="Email" input={{ type: "email" }} {...text("email")} />
+          <TextField label="Phone" input={{ type: "tel" }} {...text("phone")} />
+          <TextField label="Website" wide {...text("website")} />
+          <TextField label="Street address" wide {...address("street")} />
+          <TextField label="City" {...address("city")} />
+          <TextField label="State and post code" {...address("postCode")} />
+          <TextField label="Country" {...address("country")} />
         </FieldGrid>
       </SettingsCard>
-    </div>
-  );
-}
 
-function LogoRow({ name }: { name: string }) {
-  return (
-    <div className="grid grid-cols-1 items-stretch gap-3 rounded-xl border border-hairline p-4 md:grid-cols-[auto_1fr_minmax(180px,260px)]">
-      <Avatar className="size-14 shrink-0 rounded-xl">
-        <AvatarFallback className="rounded-xl bg-primary text-base font-semibold text-primary-foreground">
-          {initials(name || "OP")}
-        </AvatarFallback>
-      </Avatar>
-      <div className="min-w-0 self-center">
-        <div className="text-sm font-medium">Studio logo</div>
-        <p className="text-xs text-muted-foreground">
-          PNG or SVG · max 2 MB · square recommended.
-        </p>
-        <div className="mt-2 flex gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5">
-            <Upload className="size-3.5" />
-            Upload
-          </Button>
-          <Button variant="ghost" size="sm">
-            Remove
-          </Button>
-        </div>
-      </div>
-      <div className="grid place-items-center rounded-lg border border-dashed border-border-strong bg-card px-4 py-3 text-center font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
-        <span className="inline-flex items-center gap-2">
-          <ImageUp className="size-4" />
-          Or drop an image here
-        </span>
-      </div>
-    </div>
+      <SettingsCard title="Region" hint="Decides how money and dates work across the app.">
+        <FieldGrid>
+          <SelectField
+            label="Currency"
+            value={business.currency}
+            options={CURRENCY_OPTIONS}
+            disabled={currencyLocked}
+            error={errors["business.currency"]}
+            hint={
+              currencyLocked
+                ? "Locked, because you have already issued invoices in this currency."
+                : "Choose carefully. It is locked once you issue your first invoice."
+            }
+            onChange={(currency) => update("business", { currency })}
+          />
+          <SelectField
+            label="Time zone"
+            value={business.timezone}
+            options={TIMEZONE_OPTIONS}
+            error={errors["business.timezone"]}
+            hint="Decides when an invoice becomes overdue."
+            onChange={(timezone) => update("business", { timezone })}
+          />
+        </FieldGrid>
+      </SettingsCard>
+    </>
   );
 }

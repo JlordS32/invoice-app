@@ -1,32 +1,48 @@
 import { cn } from "@/lib/utils";
 
 interface SwatchGridProps {
+  label: string;
   value: string;
-  options: string[];
+  options: { value: string; name: string }[];
   onChange: (value: string) => void;
 }
 
-export function SwatchGrid({ value, options, onChange }: SwatchGridProps) {
+const sameColour = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+export function SwatchGrid({ label, value, options, onChange }: SwatchGridProps) {
+  const custom = !options.some((option) => sameColour(option.value, value));
   return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((color) => {
-        const isActive = value === color;
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
+      {options.map((option) => {
+        const isActive = sameColour(option.value, value);
         return (
           <button
-            key={color}
+            key={option.value}
             type="button"
-            aria-label={color}
+            aria-label={option.name}
+            title={option.name}
             aria-pressed={isActive}
-            onClick={() => onChange(color)}
-            style={{ background: color }}
+            onClick={() => onChange(option.value)}
+            style={{ background: option.value }}
             className={cn(
-              "relative size-6 cursor-pointer rounded-[7px] border-2 border-transparent transition-transform hover:scale-110",
+              "relative size-6 cursor-pointer rounded-[7px] border border-border-strong transition-transform hover:scale-110 pointer-coarse:size-11",
               isActive &&
                 "after:absolute after:-inset-1 after:rounded-[9px] after:border-[1.5px] after:border-foreground",
             )}
           />
         );
       })}
+      <input
+        type="color"
+        aria-label="Your own colour"
+        title="Your own colour"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(
+          "h-6 w-9 cursor-pointer rounded-[7px] border border-border-strong bg-card p-0.5 pointer-coarse:size-11",
+          custom && "outline-[1.5px] outline-offset-2 outline-foreground",
+        )}
+      />
     </div>
   );
 }

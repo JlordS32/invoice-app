@@ -1,4 +1,6 @@
-import { Textarea } from "@/components/ui/textarea";
+import { Link } from "react-router-dom";
+import type { TemplateSettings } from "@shared/contract";
+import { SwitchField, TextAreaField } from "@/components/form";
 import {
   ACCENT_OPTIONS,
   DENSITY_OPTIONS,
@@ -8,36 +10,53 @@ import {
   PAPER_SIZE_OPTIONS,
   SURFACE_OPTIONS,
 } from "../constants/template";
-import type { TemplateConfig } from "../types/template";
+import type { SegmentOption, UpdateTemplate } from "../types/template";
 import { HeaderStyleCards } from "./header-style-cards";
 import { SegmentControl } from "./segment-control";
 import { SwatchGrid } from "./swatch-grid";
 import { ControlRow, TemplateControlSection } from "./template-control-section";
-import { ToggleRow } from "./toggle-row";
 
 interface TemplateControlsProps {
-  cfg: TemplateConfig;
-  update: <K extends keyof TemplateConfig>(key: K, value: TemplateConfig[K]) => void;
+  cfg: TemplateSettings;
+  update: UpdateTemplate;
 }
 
+const SWITCHES = [
+  { key: "showLogo", label: "Logo" },
+  { key: "showDates", label: "Dates" },
+  { key: "showBank", label: "Payment details" },
+  { key: "showNotes", label: "Notes" },
+  { key: "showSignature", label: "Signature line" },
+] as const;
+
 export function TemplateControls({ cfg, update }: TemplateControlsProps) {
+  const segment = <K extends keyof TemplateSettings>(
+    key: K,
+    label: string,
+    options: SegmentOption<TemplateSettings[K] & string>[],
+  ) => (
+    <ControlRow label={label}>
+      <SegmentControl
+        label={label}
+        value={cfg[key] as TemplateSettings[K] & string}
+        options={options}
+        onChange={(value) => update(key, value)}
+      />
+    </ControlRow>
+  );
+
   return (
-    <aside className="flex flex-col gap-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-40px)] lg:overflow-y-auto lg:pr-1.5">
-      <TemplateControlSection title="THEME" hint="Colour and overall style.">
+    <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-32px)] lg:overflow-y-auto lg:pr-1.5">
+      <TemplateControlSection title="Theme" hint="Colour and overall style.">
         <ControlRow label="Accent">
           <SwatchGrid
+            label="Accent colour"
             value={cfg.accent}
             options={ACCENT_OPTIONS}
             onChange={(v) => update("accent", v)}
           />
         </ControlRow>
-        <ControlRow label="Paper">
-          <SegmentControl
-            value={cfg.surface}
-            options={SURFACE_OPTIONS}
-            onChange={(v) => update("surface", v)}
-          />
-        </ControlRow>
+        {segment("surface", "Paper", SURFACE_OPTIONS)}
         <ControlRow label="Header" stack>
           <HeaderStyleCards
             value={cfg.headerStyle}
@@ -47,91 +66,53 @@ export function TemplateControls({ cfg, update }: TemplateControlsProps) {
         </ControlRow>
       </TemplateControlSection>
 
-      <TemplateControlSection title="LAYOUT" hint="Where things sit on the page.">
-        <ControlRow label="Paper size">
-          <SegmentControl
-            value={cfg.paperSize}
-            options={PAPER_SIZE_OPTIONS}
-            onChange={(v) => update("paperSize", v)}
-          />
-        </ControlRow>
-        <ControlRow label="Logo">
-          <SegmentControl
-            value={cfg.logoPosition}
-            options={LOGO_POSITION_OPTIONS}
-            onChange={(v) => update("logoPosition", v)}
-          />
-        </ControlRow>
-        <ControlRow label="Density">
-          <SegmentControl
-            value={cfg.density}
-            options={DENSITY_OPTIONS}
-            onChange={(v) => update("density", v)}
-          />
-        </ControlRow>
+      <TemplateControlSection title="Layout" hint="Where things sit on the page.">
+        {segment("paperSize", "Paper size", PAPER_SIZE_OPTIONS)}
+        {segment("logoPosition", "Logo", LOGO_POSITION_OPTIONS)}
+        {segment("density", "Spacing", DENSITY_OPTIONS)}
+        <p className="text-xs text-muted-foreground">
+          Add or change your logo in{" "}
+          <Link
+            to="/settings?tab=business"
+            className="font-medium text-primary underline underline-offset-4"
+          >
+            Settings
+          </Link>
+          .
+        </p>
       </TemplateControlSection>
 
-      <TemplateControlSection title="TYPOGRAPHY">
-        <ControlRow label="Headings">
-          <SegmentControl
-            value={cfg.headingFont}
-            options={FONT_OPTIONS}
-            onChange={(v) => update("headingFont", v)}
-          />
-        </ControlRow>
-        <ControlRow label="Body">
-          <SegmentControl
-            value={cfg.bodyFont}
-            options={FONT_OPTIONS}
-            onChange={(v) => update("bodyFont", v)}
-          />
-        </ControlRow>
-        <ControlRow label="Amounts">
-          <SegmentControl
-            value={cfg.numberStyle}
-            options={NUMBER_STYLE_OPTIONS}
-            onChange={(v) => update("numberStyle", v)}
-          />
-        </ControlRow>
+      <TemplateControlSection title="Lettering">
+        {segment("headingFont", "Headings", FONT_OPTIONS)}
+        {segment("bodyFont", "Text", FONT_OPTIONS)}
+        {segment("numberStyle", "Amounts", NUMBER_STYLE_OPTIONS)}
       </TemplateControlSection>
 
-      <TemplateControlSection title="SECTIONS" hint="Hide what you don't need.">
-        <ToggleRow label="Studio logo" value={cfg.showLogo} onChange={(v) => update("showLogo", v)} />
-        <ToggleRow label="Date block" value={cfg.showDates} onChange={(v) => update("showDates", v)} />
-        <ToggleRow label="Bank details" value={cfg.showBank} onChange={(v) => update("showBank", v)} />
-        <ToggleRow
-          label="Tax breakdown"
-          value={cfg.showTaxBreakdown}
-          onChange={(v) => update("showTaxBreakdown", v)}
-        />
-        <ToggleRow
-          label="Payment reminder"
-          value={cfg.showNotes}
-          onChange={(v) => update("showNotes", v)}
-        />
-        <ToggleRow
-          label="Signature line"
-          value={cfg.showSignature}
-          onChange={(v) => update("showSignature", v)}
-        />
+      <TemplateControlSection
+        title="Sections"
+        hint="Show or hide parts of the page. The amounts never change."
+      >
+        <div>
+          {SWITCHES.map(({ key, label }) => (
+            <SwitchField
+              key={key}
+              label={label}
+              checked={cfg[key]}
+              onChange={(value) => update(key, value)}
+            />
+          ))}
+        </div>
       </TemplateControlSection>
 
-      <TemplateControlSection title="COPY">
-        <ControlRow label="Footer note" stack>
-          <Textarea
-            rows={2}
-            value={cfg.footerNote}
-            onChange={(e) => update("footerNote", e.target.value)}
-          />
-        </ControlRow>
-        <ControlRow label="Payment reminder" stack>
-          <Textarea
-            rows={3}
-            value={cfg.paymentReminder}
-            onChange={(e) => update("paymentReminder", e.target.value)}
-          />
-        </ControlRow>
+      <TemplateControlSection title="Footer">
+        <TextAreaField
+          label="Footer note"
+          hint="Printed at the bottom of every invoice."
+          textarea={{ rows: 2, maxLength: 500 }}
+          value={cfg.footerNote}
+          onChange={(value) => update("footerNote", value)}
+        />
       </TemplateControlSection>
-    </aside>
+    </div>
   );
 }

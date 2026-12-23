@@ -1,0 +1,45 @@
+import type { LineItemInput } from "@shared/contract";
+
+const CENTS = 100;
+const QUANTITY_SCALE = 1_000;
+const PERCENT_SCALE = 1_000;
+const PERCENT_WHOLE = 100;
+
+export interface InvoiceTotals {
+  subtotal: number;
+  discountAmount: number;
+  taxAmount: number;
+  total: number;
+}
+
+interface TotalsInput {
+  items: Pick<LineItemInput, "quantity" | "price">[];
+  discountPercent: number;
+  taxRate: number;
+}
+
+const divideHalfUp = (top: bigint, bottom: bigint): number =>
+  Number((top * 2n + bottom) / (bottom * 2n));
+
+const scale = (value: number, factor: number): bigint => BigInt(Math.round(value * factor));
+
+const lineCents = (quantity: number, price: number): number =>
+  divideHalfUp(scale(quantity, QUANTITY_SCALE) * scale(price, CENTS), BigInt(QUANTITY_SCALE));
+
+const percentOfCents = (cents: number, percent: number): number =>
+  divideHalfUp(BigInt(cents) * scale(percent, PERCENT_SCALE), BigInt(PERCENT_WHOLE * PERCENT_SCALE));
+
+export const lineTotal = (quantity: number, price: number): number =>
+  lineCents(quantity, price) / CENTS;
+
+export const calcTotals = ({ items, discountPercent, taxRate }: TotalsInput): InvoiceTotals => {
+  const subtotal = items.reduce((sum, item) => sum + lineCents(item.quantity, item.price), 0);
+  const discount = percentOfCents(subtotal, discountPercent);
+  const tax = percentOfCents(subtotal - discount, taxRate);
+  return {
+    subtotal: subtotal / CENTS,
+    discountAmount: discount / CENTS,
+    taxAmount: tax / CENTS,
+    total: (subtotal - discount + tax) / CENTS,
+  };
+};

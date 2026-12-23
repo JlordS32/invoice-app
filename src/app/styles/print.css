@@ -1,0 +1,44 @@
+.print-only {
+    display: none;
+}
+
+@media print {
+    @page {
+        margin: 0;
+    }
+
+    *,
+    *::before,
+    *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    [data-slot="sheet-overlay"],
+    [data-slot="sheet-content"],
+    [data-slot="dialog-overlay"],
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-overlay"],
+    [data-slot="alert-dialog-content"],
+    [data-sonner-toaster],
+    .no-print,
+    .screen-only {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+
+    #root,
+    #root > *,
+    #main {
+        background: transparent !important;
+    }
+}

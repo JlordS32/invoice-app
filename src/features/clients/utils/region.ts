@@ -1,12 +1,4 @@
-import type { Client } from "../types/client";
+import type { Address } from "@shared/contract";
 
-export const formatRegion = (city: string, country: string) => {
-  const parts = [city, country].filter(Boolean);
-  return parts.length === 0 ? "-" : parts.join(", ");
-};
-
-export const uniqueRegions = (clients: Client[]) => {
-  const set = new Set<string>();
-  clients.forEach((c) => c.address.country && set.add(c.address.country));
-  return Array.from(set).sort();
-};
+export const formatRegion = ({ city, country }: Address): string =>
+  [city, country].filter(Boolean).join(", ");

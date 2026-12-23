@@ -1,93 +1,82 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { ClientDto } from "@shared/contract";
 import { useLocalStorage } from "@/lib/use-local-storage";
-import type { Client, ClientStats, ClientWithStats } from "../types/client";
-import { getStatsFor } from "./use-client-stats";
 
 export type ClientLayout = "cards" | "list" | "compact";
+export type ClientSortId = "invoiced" | "outstanding" | "recent" | "name";
 
-const LAYOUT_STORAGE_KEY = "ledger:clients:layout";
-export type ClientSortId = "lifetime" | "outstanding" | "recent" | "name";
-export const ALL_REGIONS = "All regions";
+const LAYOUT_KEY = "invoice-app:clients:layout";
+const ALL_REGIONS = "All countries";
+const PAGE_SIZE_DEFAULT = 12;
 
-interface UseClientsFiltersOpts {
-  clients: Client[];
-  statsMap: Map<string, ClientStats>;
-}
-
-const PAGE_SIZE_DEFAULT = 6;
-
-const matchesQuery = (c: ClientWithStats, q: string) => {
-  if (!q) return true;
-  const needle = q.toLowerCase();
-  return (
-    c.name.toLowerCase().includes(needle) ||
-    c.email.toLowerCase().includes(needle)
-  );
+const matches = (client: ClientDto, query: string) => {
+  const haystack = [client.name, client.email, client.phone].filter(Boolean).join(" ").toLowerCase();
+  return haystack.includes(query.trim().toLowerCase());
 };
 
-const sortFns: Record<ClientSortId, (a: ClientWithStats, b: ClientWithStats) => number> = {
-  lifetime: (a, b) => b.stats.lifetimeValue - a.stats.lifetimeValue,
+const SORTERS: Record<ClientSortId, (a: ClientDto, b: ClientDto) => number> = {
+  invoiced: (a, b) => b.stats.invoiced - a.stats.invoiced,
   outstanding: (a, b) => b.stats.outstanding - a.stats.outstanding,
-  recent: (a, b) => (b.stats.lastInvoiceAt || "").localeCompare(a.stats.lastInvoiceAt || ""),
+  recent: (a, b) => (b.stats.lastInvoiceAt ?? "").localeCompare(a.stats.lastInvoiceAt ?? ""),
   name: (a, b) => a.name.localeCompare(b.name),
 };
 
-export const useClientsFilters = ({ clients, statsMap }: UseClientsFiltersOpts) => {
+export const useClientsFilters = (clients: ClientDto[]) => {
   const [query, setQuery] = useState("");
-  const [region, setRegion] = useState<string>(ALL_REGIONS);
-  const [sort, setSort] = useState<ClientSortId>("lifetime");
-  const [layout, setLayout] = useLocalStorage<ClientLayout>(LAYOUT_STORAGE_KEY, "cards");
+  const [region, setRegion] = useState(ALL_REGIONS);
+  const [sort, setSort] = useState<ClientSortId>("name");
+  const [layout, setLayout] = useLocalStorage<ClientLayout>(LAYOUT_KEY, "cards");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE_DEFAULT);
 
-  const withStats = useMemo<ClientWithStats[]>(
-    () => clients.map((c) => ({ ...c, stats: getStatsFor(statsMap, c.id, c.name) })),
-    [clients, statsMap],
+  const regions = useMemo(
+    () => [
+      ALL_REGIONS,
+      ...[...new Set(clients.flatMap((c) => c.address.country ?? []))].toSorted(),
+    ],
+    [clients],
   );
 
-  const regions = useMemo(() => {
-    const set = new Set<string>();
-    withStats.forEach((c) => c.address.country && set.add(c.address.country));
-    return [ALL_REGIONS, ...Array.from(set).sort()];
-  }, [withStats]);
+  const filtered = useMemo(
+    () =>
+      clients
+        .filter((c) => matches(c, query))
+        .filter((c) => region === ALL_REGIONS || c.address.country === region)
+        .toSorted(SORTERS[sort]),
+    [clients, query, region, sort],
+  );
 
-  const filtered = useMemo(() => {
-    return withStats
-      .filter((c) => matchesQuery(c, query))
-      .filter((c) => region === ALL_REGIONS || c.address.country === region)
-      .sort(sortFns[sort]);
-  }, [withStats, query, region, sort]);
+  const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, lastPage);
 
-  useEffect(() => {
-    setPage(1);
-  }, [query, region, sort]);
-
-  const paged = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return filtered.slice(start, start + pageSize);
-  }, [filtered, page, pageSize]);
-
-  const updatePageSize = (size: number) => {
-    setPageSize(size);
-    setPage(1);
-  };
+  const fromFirstPage =
+    <T>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setPage(1);
+    };
 
   return {
     query,
-    setQuery,
+    setQuery: fromFirstPage(setQuery),
     region,
-    setRegion,
+    setRegion: fromFirstPage(setRegion),
     sort,
-    setSort,
+    setSort: fromFirstPage(setSort),
     layout,
     setLayout,
-    page,
+    page: safePage,
     setPage,
     pageSize,
-    setPageSize: updatePageSize,
+    setPageSize: fromFirstPage(setPageSize),
     regions,
     filtered,
-    paged,
-    withStats,
+    paged: filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    active: query.trim() !== "" || region !== ALL_REGIONS,
+    clear: () => {
+      setQuery("");
+      setRegion(ALL_REGIONS);
+      setPage(1);
+    },
   };
 };

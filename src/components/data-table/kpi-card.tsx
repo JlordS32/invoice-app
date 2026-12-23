@@ -17,7 +17,7 @@ interface KpiRowProps {
 
 export function KpiRow({ items }: KpiRowProps) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {items.map((item) => (
         <KpiCard key={item.label} item={item} />
       ))}
@@ -30,8 +30,8 @@ export function KpiCard({ item }: { item: KpiItem }) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-1.5 rounded-[14px] border bg-card px-5 py-[18px]",
-        isDanger ? "border-status-overdue/25 bg-status-overdue-bg/30" : "border-border",
+        "flex flex-col gap-1.5 rounded-[14px] border bg-card px-4 py-4 sm:px-5 sm:py-[18px]",
+        isDanger ? "border-status-overdue/40" : "border-border",
       )}
     >
       <div className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
@@ -39,8 +39,8 @@ export function KpiCard({ item }: { item: KpiItem }) {
       </div>
       <div
         className={cn(
-          "mt-1.5 text-[26px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums",
-          item.monoValue && "font-mono text-[30px]",
+          "mt-1.5 text-xl sm:text-[26px] font-medium leading-[1.1] tracking-[-0.02em] wrap-anywhere tabular-nums",
+          item.monoValue && "font-mono sm:text-[30px]",
           isDanger && "text-status-overdue-fg",
         )}
       >
@@ -66,11 +66,13 @@ function KpiDelta({ value }: { value: number }) {
   return (
     <span
       className={cn(
-        "font-mono text-[11px] font-medium tracking-[0.04em]",
+        "font-mono text-[11px] font-medium tracking-[0.04em] whitespace-nowrap",
         up ? "text-status-paid-fg" : "text-status-overdue-fg",
       )}
     >
-      {up ? "▲" : "▼"} {Math.abs(value)}%
+      <span aria-hidden>{up ? "▲" : "▼"} </span>
+      <span className="sr-only">{up ? "Up " : "Down "}</span>
+      {Math.abs(value)}%
     </span>
   );
 }

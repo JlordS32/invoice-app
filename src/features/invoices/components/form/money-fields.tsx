@@ -1,0 +1,69 @@
+import type { Currency } from "@shared/contract";
+import { FieldGrid, TextAreaField, TextField } from "@/components/form";
+import type { BillingForm, FieldErrors } from "../../types/billing-form";
+import { previewTotals, toBillingBody } from "../../utils/billing-form";
+import { FormSection } from "../shared/section";
+import { TotalsList } from "../shared/totals-list";
+import { ItemsField } from "./items-field";
+
+interface MoneyFieldsProps {
+  form: BillingForm;
+  errors: FieldErrors;
+  currency: Currency;
+  taxLabel: string;
+  onPatch: (changes: Partial<BillingForm>) => void;
+}
+
+export function MoneyFields({ form, errors, currency, taxLabel, onPatch }: MoneyFieldsProps) {
+  const { discountPercent, taxRate } = toBillingBody(form);
+  return (
+    <>
+      <FormSection title="Lines">
+        <ItemsField
+          items={form.items}
+          errors={errors}
+          currency={currency}
+          onChange={(items) => onPatch({ items })}
+        />
+      </FormSection>
+      <FormSection title="Totals">
+        <FieldGrid className="grid-cols-2">
+          <TextField
+            label="Discount %"
+            mono
+            value={form.discountPercent}
+            error={errors.discountPercent}
+            input={{ inputMode: "decimal", autoComplete: "off" }}
+            onChange={(value) => onPatch({ discountPercent: value })}
+          />
+          <TextField
+            label={`${taxLabel} %`}
+            mono
+            value={form.taxRate}
+            error={errors.taxRate}
+            input={{ inputMode: "decimal", autoComplete: "off" }}
+            onChange={(value) => onPatch({ taxRate: value })}
+          />
+        </FieldGrid>
+        <div className="rounded-xl bg-surface-sunken p-4">
+          <TotalsList
+            totals={previewTotals(form)}
+            currency={currency}
+            discountPercent={discountPercent}
+            taxRate={taxRate}
+            taxLabel={taxLabel}
+          />
+        </div>
+      </FormSection>
+      <FormSection title="Notes">
+        <TextAreaField
+          label="Notes on the invoice"
+          value={form.notes}
+          error={errors.notes}
+          textarea={{ rows: 3 }}
+          onChange={(notes) => onPatch({ notes })}
+        />
+      </FormSection>
+    </>
+  );
+}

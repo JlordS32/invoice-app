@@ -1,150 +1,137 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import {
   ActiveArchivedTabs,
-  type ArchiveBucket,
-  BulkBar,
+  ErrorState,
+  PageHeader,
   Pagination,
+  SkeletonBlocks,
 } from "@/components/data-table";
-import { useBulkSelection } from "@/lib/use-bulk-selection";
+import { Button } from "@/components/ui/button";
+import { exportUrl, useSystem } from "@/features/system";
+import { quarterOf } from "@/lib/date";
 import { useLocalStorage } from "@/lib/use-local-storage";
-import { useInvoices } from "../api/use-invoices";
-import { EmptyState } from "../components/empty-state";
-import { InvoiceFilters } from "../components/invoice-filters";
-import { InvoiceFormDrawer } from "../components/invoice-form-drawer";
-import { InvoiceKpis } from "../components/invoice-kpis";
-import { InvoiceLayoutView } from "../components/invoice-layout-view";
-import { InvoicePageHeader } from "../components/page-header";
+import { useInvoices } from "../api/invoices";
+import { InvoiceFormDrawer } from "../components/form/invoice-form-drawer";
+import { BulkActions } from "../components/list/bulk-actions";
+import { EmptyInvoices } from "../components/list/empty-invoices";
+import { InvoiceFilterBar, type InvoiceLayout } from "../components/list/invoice-filter-bar";
+import { InvoiceKpis } from "../components/list/invoice-kpis";
+import { InvoiceList } from "../components/list/invoice-list";
+import { SelectionLine } from "../components/list/selection-line";
+import { PageFrame } from "../components/shared/card";
 import { useInvoiceFilters } from "../hooks/use-invoice-filters";
-import { useInvoicesBulkActions } from "../hooks/use-invoices-bulk-actions";
-import { useLayout } from "../hooks/use-layout";
-import { usePagination } from "../hooks/use-pagination";
+import { useIsNarrow } from "../hooks/use-is-narrow";
+import { useSelection } from "../hooks/use-selection";
+import { countOf } from "../utils/count-of";
+import { filterInvoices } from "../utils/filter-invoices";
 
-const BUCKET_KEY = "ledger:invoices:bucket";
+const LAYOUT_KEY = "invoice-app:invoices:layout";
+const DEFAULT_PAGE_SIZE = 12;
 
 export function InvoicesPage() {
-  const navigate = useNavigate();
-  const [bucket, setBucket] = useLocalStorage<ArchiveBucket>(BUCKET_KEY, "active");
+  const { data: invoices, error, refetch } = useInvoices();
+  const { data: system } = useSystem();
+  const filters = useInvoiceFilters();
+  const isNarrow = useIsNarrow();
+  const [layout, setLayout] = useLocalStorage<InvoiceLayout>(LAYOUT_KEY, "list");
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
-  const activeQuery = useInvoices({ archived: "false" });
-  const archivedQuery = useInvoices({ archived: "true" });
-  const current = bucket === "archived" ? archivedQuery : activeQuery;
-  const invoices = current.data ?? [];
-  const allInvoices = [...(activeQuery.data ?? []), ...(archivedQuery.data ?? [])];
-
-  const filters = useInvoiceFilters({ invoices });
-  const { layout, setLayout } = useLayout("list");
-  const filterSig = `${bucket}|${filters.query}|${filters.statuses.join(",")}|${filters.sort}|${filters.dateRange}`;
-  const { page, setPage, pageSize, setPageSize, paginate } = usePagination(filterSig);
-  const [creating, setCreating] = useState(false);
-
-  const pageItems = paginate(filters.filtered);
-  const openDetail = (id: string) => navigate(`/invoices/${id}`);
-
-  const {
-    selected,
-    toggleSelect,
-    toggleAll,
-    clearSelection,
-    allSelected,
-    someSelected,
-  } = useBulkSelection(filters.filtered, (inv) => inv.id);
-
-  const { handleBulkArchive, handleBulkUnarchive, handleBulkDelete } =
-    useInvoicesBulkActions({ clearSelection });
-
-  const ids = () => Array.from(selected);
-  const archiveAction =
-    bucket === "archived"
-      ? {
-          label: "Unarchive",
-          icon: ArchiveRestore,
-          variant: "default" as const,
-          onClick: () => handleBulkUnarchive(ids()),
-        }
-      : {
-          label: "Archive",
-          icon: Archive,
-          variant: "default" as const,
-          onClick: () => handleBulkArchive(ids()),
-        };
+  const all = invoices ?? [];
+  const isArchive = filters.bucket === "archived";
+  const inBucket = all.filter((invoice) => invoice.archived === isArchive);
+  const found = filterInvoices(inBucket, filters.filter, system?.today);
+  const page = Math.min(filters.page, Math.max(1, Math.ceil(found.length / pageSize)));
+  const shown = found.slice((page - 1) * pageSize, page * pageSize);
+  const selection = useSelection(
+    found.map((invoice) => invoice.id),
+    shown.map((invoice) => invoice.id),
+  );
+  const archivedCount = all.filter((invoice) => invoice.archived).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(28px,3.6vw,56px)] pb-14 pt-[clamp(24px,3.4vw,48px)]">
-      <InvoicePageHeader invoices={allInvoices} onNewInvoice={() => setCreating(true)} />
-      <InvoiceKpis invoices={allInvoices} />
-      <ActiveArchivedTabs
-        value={bucket}
-        onChange={setBucket}
-        activeCount={activeQuery.total}
-        archivedCount={archivedQuery.total}
+    <PageFrame>
+      <PageHeader
+        eyebrow={system ? `Q${quarterOf(system.today)} ${system.today.slice(0, 4)}` : "Billing"}
+        title="Invoices"
+        subtitle={invoices ? `${countOf(invoices.length, "invoice")} in total.` : undefined}
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <a href={exportUrl("invoices")} download>
+                <Download aria-hidden />
+                Export CSV
+              </a>
+            </Button>
+            <Button onClick={filters.startCreating}>
+              <Plus aria-hidden />
+              New invoice
+            </Button>
+          </>
+        }
       />
-      <InvoiceFilters
-        query={filters.query}
-        onQueryChange={filters.setQuery}
-        statuses={filters.statuses}
-        onToggleStatus={filters.toggleStatus}
-        sort={filters.sort}
-        onSortChange={filters.setSort}
-        dateRange={filters.dateRange}
-        onDateRangeChange={filters.setDateRange}
-        layout={layout}
+      <InvoiceKpis />
+      {invoices && (
+        <ActiveArchivedTabs
+          value={filters.bucket}
+          onChange={filters.setBucket}
+          activeCount={all.length - archivedCount}
+          archivedCount={archivedCount}
+        />
+      )}
+      <InvoiceFilterBar
+        filters={filters}
+        layout={isNarrow ? null : layout}
         onLayoutChange={setLayout}
       />
-      {current.isLoading ? (
-        <LoadingState />
-      ) : filters.filtered.length === 0 ? (
-        <EmptyState onCreate={() => setCreating(true)} />
+      {!invoices && error ? (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : !invoices ? (
+        <SkeletonBlocks
+          label="Loading invoices"
+          count={4}
+          className="flex flex-col gap-3"
+          blockClassName="h-8"
+        />
+      ) : found.length === 0 ? (
+        <EmptyInvoices
+          reason={filters.isFiltering ? "no-match" : isArchive ? "none-archived" : "none"}
+          onCreate={filters.startCreating}
+          onClear={filters.clear}
+        />
       ) : (
         <>
-          <InvoiceLayoutView
-            items={pageItems}
-            layout={layout}
-            onOpen={openDetail}
-            selected={selected}
-            onToggleSelect={toggleSelect}
-            onToggleAll={toggleAll}
-            allSelected={allSelected}
-            someSelected={someSelected}
+          <SelectionLine
+            selection={selection}
+            pageCount={shown.length}
+            totalCount={found.length}
+          />
+          <InvoiceList
+            layout={isNarrow ? "cards" : layout}
+            invoices={shown}
+            selection={selection}
+            today={system?.today}
           />
           <Pagination
-            total={filters.filtered.length}
+            total={found.length}
             page={page}
             pageSize={pageSize}
-            onPage={setPage}
+            onPage={filters.setPage}
             onPageSize={setPageSize}
             label="invoices"
           />
         </>
       )}
+      <BulkActions
+        selected={found.filter((invoice) => selection.selected.has(invoice.id))}
+        isArchive={isArchive}
+        onClear={selection.clear}
+      />
       <InvoiceFormDrawer
-        mode="create"
-        open={creating}
-        onClose={() => setCreating(false)}
+        open={filters.isCreating}
+        clientId={filters.newClientId}
+        onClose={filters.stopCreating}
       />
-      <BulkBar
-        count={selected.size}
-        itemLabel="invoice"
-        onClear={clearSelection}
-        actions={[
-          archiveAction,
-          {
-            label: "Delete",
-            icon: Trash2,
-            variant: "destructive",
-            onClick: () => handleBulkDelete(ids()),
-          },
-        ]}
-      />
-    </div>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-12 text-center text-sm text-muted-foreground">
-      Loading invoices...
-    </div>
+    </PageFrame>
   );
 }

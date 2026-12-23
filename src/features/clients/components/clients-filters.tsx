@@ -1,8 +1,5 @@
-import { ArrowDownWideNarrow, Check, Grid3x3, List, MapPin, Rows3 } from "lucide-react";
-import {
-  DropdownMenuCheckboxItem,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+import { ArrowDownWideNarrow, Grid3x3, List, MapPin, Rows3 } from "lucide-react";
+import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import {
   DropdownChip,
   LayoutSwitcher,
@@ -12,10 +9,10 @@ import {
 import type { ClientLayout, ClientSortId } from "../hooks/use-clients-filters";
 
 const SORTS: { id: ClientSortId; label: string }[] = [
-  { id: "lifetime", label: "Lifetime value" },
-  { id: "outstanding", label: "Outstanding" },
-  { id: "recent", label: "Recent activity" },
-  { id: "name", label: "Name A - Z" },
+  { id: "invoiced", label: "Most invoiced" },
+  { id: "outstanding", label: "Owes the most" },
+  { id: "recent", label: "Latest invoice" },
+  { id: "name", label: "Name A to Z" },
 ];
 
 const LAYOUT_OPTIONS: LayoutOption<ClientLayout>[] = [
@@ -48,7 +45,7 @@ export function ClientsFilters(props: ClientsFiltersProps) {
     layout,
     onLayoutChange,
   } = props;
-  const activeSort = SORTS.find((s) => s.id === sort)!;
+  const activeSort = SORTS.find((s) => s.id === sort) ?? SORTS[0];
 
   return (
     <div className="flex flex-wrap items-center gap-2.5">
@@ -58,15 +55,18 @@ export function ClientsFilters(props: ClientsFiltersProps) {
         placeholder="Search by name or email..."
       />
       <div className="ml-auto flex flex-wrap items-center gap-2">
-        <DropdownChip icon={MapPin} label={region}>
+        {regions.length > 2 && <DropdownChip icon={MapPin} label={region} ariaLabel={`Country: ${region}`}>
           {regions.map((r) => (
-            <DropdownMenuItem key={r} onClick={() => onRegionChange(r)}>
-              {r === region ? <Check className="size-3.5" /> : <span className="size-3.5" />}
+            <DropdownMenuCheckboxItem
+              key={r}
+              checked={r === region}
+              onCheckedChange={() => onRegionChange(r)}
+            >
               {r}
-            </DropdownMenuItem>
+            </DropdownMenuCheckboxItem>
           ))}
-        </DropdownChip>
-        <DropdownChip icon={ArrowDownWideNarrow} label={activeSort.label}>
+        </DropdownChip>}
+        <DropdownChip icon={ArrowDownWideNarrow} label={activeSort.label} ariaLabel={`Sort by: ${activeSort.label}`}>
           {SORTS.map((s) => (
             <DropdownMenuCheckboxItem
               key={s.id}

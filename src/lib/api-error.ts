@@ -2,6 +2,7 @@ import type { ApiErrorBody, ApiIssue } from "@shared/contract";
 import { toast } from "sonner";
 
 const GENERIC_MESSAGE = "Something went wrong.";
+const BAD_GATEWAY = 502;
 
 export class ApiError extends Error {
   code: string;
@@ -32,35 +33,34 @@ export class ApiError extends Error {
   }
 }
 
+const isServerDown = (status: number) => status >= BAD_GATEWAY;
+
+const unreadableError = (res: Response): ApiErrorBody => ({
+  error: {
+    code: "unknown",
+    message: res.statusText || "Request failed",
+    userMessage: isServerDown(res.status)
+      ? "Invoice App can't reach its server."
+      : GENERIC_MESSAGE,
+    hint: "Check that it is still running, then try again.",
+    details: null,
+  },
+});
+
 export const parseApiError = async (res: Response): Promise<ApiError> => {
-  let body: ApiErrorBody;
-  try {
-    body = (await res.json()) as ApiErrorBody;
-  } catch {
-    body = {
-      error: {
-        code: "unknown",
-        message: res.statusText || "Request failed",
-        details: null,
-      },
-    };
-  }
-  if (!body.error) {
-    body = {
-      error: {
-        code: "unknown",
-        message: res.statusText || "Request failed",
-        details: null,
-      },
-    };
-  }
-  return new ApiError(body, res.status);
+  const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
+  return new ApiError(body?.error ? body : unreadableError(res), res.status);
 };
 
+export const describeError = (err: unknown): { message: string; hint?: string } =>
+  err instanceof ApiError
+    ? { message: err.userMessage, hint: err.hint }
+    : { message: GENERIC_MESSAGE };
+
+export const fieldErrorsOf = (err: unknown): Record<string, string> =>
+  err instanceof ApiError ? err.fieldErrors() : {};
+
 export const showApiError = (err: unknown): void => {
-  if (err instanceof ApiError) {
-    toast.error(err.userMessage, { description: err.hint });
-    return;
-  }
-  toast.error(GENERIC_MESSAGE);
+  const { message, hint } = describeError(err);
+  toast.error(message, { description: hint });
 };

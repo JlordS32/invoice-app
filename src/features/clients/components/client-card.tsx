@@ -1,185 +1,107 @@
-import { ArrowUpRight, MapPin } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import type { ReactNode } from "react";
+import { MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
+import type { ClientDto, Currency, InvoiceSummary } from "@shared/contract";
+import { RowCheck } from "@/components/data-table";
 import { StatusPill } from "@/components/status-pill";
-import { useInvoices } from "@/features/invoices";
-import { fmtMoney, initials } from "@/lib/format";
+import { fmtMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { ClientWithStats } from "../types/client";
 import { formatRegion } from "../utils/region";
-
-const MAX_RECENT_INVOICES = 3;
+import { ClientAvatar } from "./client-avatar";
 
 interface ClientCardProps {
-  client: ClientWithStats;
+  client: ClientDto;
+  currency: Currency;
+  recent: InvoiceSummary[];
   selected: boolean;
-  onOpen: () => void;
   onToggleSelect: () => void;
-  onOpenInvoice: (id: string) => void;
 }
 
-export function ClientCard({
-  client,
-  selected,
-  onOpen,
-  onToggleSelect,
-  onOpenInvoice,
-}: ClientCardProps) {
-  const recent = useRecentInvoices(client.id);
-  const region = formatRegion(client.address.city, client.address.country);
-
+export function ClientCard({ client, currency, recent, selected, onToggleSelect }: ClientCardProps) {
+  const { stats } = client;
+  const region = formatRegion(client.address);
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      onClick={onToggleSelect}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onToggleSelect();
-        }
-      }}
+    <article
       className={cn(
-        "relative flex w-full cursor-pointer flex-col gap-3.5 rounded-[14px] border border-border bg-card p-5 text-left outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40",
-        selected
-          ? "border-primary shadow-md shadow-[0_0_0_1px_var(--color-primary)]"
-          : "hover:border-foreground/20 hover:shadow-md",
+        "relative flex min-w-0 flex-col gap-3.5 rounded-[14px] border bg-card p-5 transition-all focus-within:border-ring hover:shadow-card-md",
+        selected ? "border-primary shadow-[0_0_0_1px_var(--primary)]" : "border-border",
       )}
     >
-      <OpenButton onOpen={onOpen} />
-      <header className="flex items-center gap-3 pr-9">
-        <Avatar className="size-9 shrink-0">
-          <AvatarFallback className="bg-[#3F4267] text-[12px] font-medium text-white">
-            {initials(client.name || "-")}
-          </AvatarFallback>
-        </Avatar>
+      <header className="flex items-center gap-3">
+        <ClientAvatar name={client.name} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-medium text-foreground">{client.name}</div>
-          <div className="truncate text-[12px] text-muted-foreground">
-            {client.email || "no email"}
-          </div>
+          <h2 className="truncate text-[14px] font-medium">
+            <Link
+              to={`/clients/${client.id}`}
+              className="outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+            >
+              {client.name}
+            </Link>
+          </h2>
+          <p className="truncate text-[12px] text-muted-foreground">
+            {client.email ?? "No email"}
+          </p>
+        </div>
+        <div className="relative z-10">
+          <RowCheck
+            checked={selected}
+            onToggle={onToggleSelect}
+            ariaLabel={`Select ${client.name}`}
+          />
         </div>
       </header>
 
-      <div className="grid grid-cols-3 gap-3 border-y border-border py-2.5">
-        <Stat label="LIFETIME" mono>
-          {fmtMoney(client.stats.lifetimeValue)}
-        </Stat>
-        <Stat
-          label="OUTSTANDING"
-          mono
-          className={cn(client.stats.outstanding > 0 && "text-status-overdue-fg")}
-        >
-          {fmtMoney(client.stats.outstanding)}
-        </Stat>
-        <Stat label="INVOICES" mono>
-          {String(client.stats.invoiceCount).padStart(2, "0")}
-        </Stat>
-      </div>
+      <dl className="flex flex-col gap-1.5 border-y border-border py-3">
+        <Figure label="Invoiced">{fmtMoney(stats.invoiced, currency)}</Figure>
+        <Figure label="Owes you" danger={stats.outstanding > 0}>
+          {fmtMoney(stats.outstanding, currency)}
+        </Figure>
+        <Figure label="Invoices">{stats.invoiceCount}</Figure>
+      </dl>
 
-      <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-        <MapPin className="size-3.5" />
-        <span className="truncate">{region}</span>
-      </div>
-
-      <ClientRecentInvoices invoices={recent} onOpenInvoice={onOpenInvoice} />
-    </div>
+      {region && (
+        <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <MapPin className="size-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{region}</span>
+        </p>
+      )}
+      <RecentInvoices invoices={recent} />
+    </article>
   );
 }
 
-function OpenButton({ onOpen }: { onOpen: () => void }) {
+function Figure({ label, danger, children }: { label: string; danger?: boolean; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      aria-label="Open client"
-      title="Open client"
-      onClick={(event) => {
-        event.stopPropagation();
-        onOpen();
-      }}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-      }}
-      className="absolute top-3 right-3 inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-hairline bg-muted text-muted-foreground outline-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
-    >
-      <ArrowUpRight className="size-3.5" />
-    </button>
-  );
-}
-
-function Stat({
-  label,
-  children,
-  mono,
-  className,
-}: {
-  label: string;
-  children: React.ReactNode;
-  mono?: boolean;
-  className?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="font-mono text-[10px] tracking-wider text-muted-foreground">{label}</span>
-      <span
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd
         className={cn(
-          "text-[14px] font-medium tabular-nums",
-          mono && "font-mono",
-          className,
+          "min-w-0 text-right font-mono text-[14px] font-medium tabular-nums wrap-anywhere",
+          danger && "text-status-overdue-fg",
         )}
       >
         {children}
-      </span>
+      </dd>
     </div>
   );
 }
 
-interface RecentListProps {
-  invoices: ReturnType<typeof useRecentInvoices>;
-  onOpenInvoice: (id: string) => void;
-}
-
-function ClientRecentInvoices({ invoices, onOpenInvoice }: RecentListProps) {
-  if (invoices.length === 0) {
-    return (
-      <div className="flex flex-col gap-1.5">
-        <span className="font-mono text-[10px] tracking-wider text-muted-foreground">RECENT</span>
-        <span className="text-[13px] text-muted-foreground">No invoices yet</span>
-      </div>
-    );
-  }
+function RecentInvoices({ invoices }: { invoices: InvoiceSummary[] }) {
+  if (invoices.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="font-mono text-[10px] tracking-wider text-muted-foreground">RECENT</span>
-      <ul className="flex flex-col gap-0.5">
-        {invoices.map((inv) => (
-          <li key={inv.id}>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenInvoice(inv.id);
-              }}
-              className="grid w-full cursor-pointer grid-cols-[70px_1fr_auto_auto] items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <span className="font-mono text-xs">#{inv.id}</span>
-              <span className="truncate">{inv.description}</span>
-              <StatusPill status={inv.status} />
-              <span className="font-mono font-medium tabular-nums text-foreground">
-                {fmtMoney(inv.total)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul aria-label="Latest invoices" className="relative z-10 -mx-2 mt-auto flex flex-col">
+      {invoices.map((invoice) => (
+        <li key={invoice.id}>
+          <Link
+            to={`/invoices/${invoice.id}`}
+            className="flex min-h-8 items-center gap-2.5 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-surface-hover hover:text-foreground pointer-coarse:min-h-11"
+          >
+            <span className="shrink-0 font-mono text-xs">{invoice.number ?? "Draft"}</span>
+            <span className="min-w-0 flex-1 truncate">{invoice.description}</span>
+            {invoice.number && <StatusPill status={invoice.status} />}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
-}
-
-function useRecentInvoices(clientId: string) {
-  const { data: invoices = [] } = useInvoices();
-  return invoices
-    .filter((inv) => inv.clientId === clientId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, MAX_RECENT_INVOICES);
 }

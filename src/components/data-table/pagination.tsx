@@ -1,11 +1,8 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEFAULT_PAGE_SIZES } from "./page-sizes";
 
-export const DEFAULT_PAGE_SIZES = [6, 12, 24, 48] as const;
 
-// Show every page (no ellipsis) when total <= COMPACT_THRESHOLD.
-// Near each edge, fill the gap with EDGE_FILL contiguous pages so the user
-// never sees something like "1 ... 2 3" or "8 9 ... 10".
 const COMPACT_THRESHOLD = 7;
 const EDGE_FILL = [2, 3, 4] as const;
 
@@ -48,7 +45,7 @@ export function Pagination(props: PaginationProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 px-1 pt-4">
       <PaginationMeta from={from} to={to} total={total} label={label} />
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <PageSizeSelect value={pageSize} options={sizes} onChange={onPageSize} />
         <PageNav pages={pages} safePage={safePage} pageCount={pageCount} onPage={onPage} />
       </div>
@@ -79,7 +76,7 @@ function PageSizeSelect({ value, options, onChange }: { value: number; options: 
         <select
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="h-[30px] cursor-pointer appearance-none rounded-lg border border-border bg-card pl-3 pr-7 font-mono text-[13px] tabular-nums outline-none transition-colors hover:border-foreground/30 focus:border-primary"
+          className="h-[30px] cursor-pointer pointer-coarse:min-h-11 appearance-none rounded-lg border border-border bg-card pl-3 pr-7 font-mono text-[13px] tabular-nums outline-none transition-colors hover:border-foreground/30 focus:border-primary"
         >
           {options.map((s) => (
             <option key={s} value={s}>
@@ -133,7 +130,7 @@ function PageArrow({ disabled, onClick, dir }: { disabled: boolean; onClick: () 
       disabled={disabled}
       onClick={onClick}
       aria-label={dir === "prev" ? "Previous page" : "Next page"}
-      className="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md px-2 text-muted-foreground transition-colors enabled:hover:bg-muted enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex h-7 min-w-7 pointer-coarse:min-h-11 pointer-coarse:min-w-9 cursor-pointer items-center justify-center rounded-md px-2 text-muted-foreground transition-colors enabled:hover:bg-muted enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
     >
       <Icon className="size-3.5" />
     </button>
@@ -147,7 +144,7 @@ function PageNum({ value, active, onClick }: { value: number; active: boolean; o
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md px-2 font-mono text-[13px] font-medium tabular-nums transition-colors",
+        "inline-flex h-7 min-w-7 pointer-coarse:min-h-11 pointer-coarse:min-w-9 cursor-pointer items-center justify-center rounded-md px-2 font-mono text-[13px] font-medium tabular-nums transition-colors",
         active
           ? "bg-primary text-primary-foreground"
           : "text-foreground/80 hover:bg-muted hover:text-foreground",

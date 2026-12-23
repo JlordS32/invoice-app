@@ -1,36 +1,41 @@
 import { Download, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import type { ClientDto, Currency } from "@shared/contract";
 import { PageHeader } from "@/components/data-table";
+import { Button } from "@/components/ui/button";
+import { exportUrl } from "@/features/system";
 import { fmtMoney } from "@/lib/format";
-import type { ClientWithStats } from "../types/client";
 
 interface ClientsPageHeaderProps {
-  clients: ClientWithStats[];
-  onExport?: () => void;
-  onAddClient?: () => void;
+  clients: ClientDto[] | undefined;
+  currency: Currency | undefined;
+  onAdd: () => void;
 }
 
-const buildSubtitle = (clients: ClientWithStats[]) => {
-  const total = clients.length;
-  const billed = clients.reduce((s, c) => s + c.stats.lifetimeValue, 0);
-  const outstanding = clients.reduce((s, c) => s + c.stats.outstanding, 0);
-  return `${total} clients · ${fmtMoney(billed)} billed lifetime · ${fmtMoney(outstanding)} outstanding.`;
+const buildSubtitle = (clients: ClientDto[], currency: Currency) => {
+  const owed = clients.reduce((sum, c) => sum + c.stats.outstanding, 0);
+  const count = `${clients.length} ${clients.length === 1 ? "client" : "clients"}`;
+  return owed > 0 ? `${count}, owing you ${fmtMoney(owed, currency)}.` : `${count}. Nobody owes you anything.`;
 };
 
-export function ClientsPageHeader({ clients, onExport, onAddClient }: ClientsPageHeaderProps) {
+export function ClientsPageHeader({ clients, currency, onAdd }: ClientsPageHeaderProps) {
+  const hasClients = clients !== undefined && clients.length > 0;
   return (
     <PageHeader
-      eyebrow="DIRECTORY"
+      eyebrow="Directory"
       title="Clients"
-      subtitle={buildSubtitle(clients)}
+      subtitle={hasClients && currency ? buildSubtitle(clients, currency) : "The people you invoice."}
       actions={
         <>
-          <Button variant="outline" onClick={onExport} className="gap-2 rounded-full">
-            <Download className="size-4" />
-            Export CSV
-          </Button>
-          <Button onClick={onAddClient} className="gap-2 rounded-full">
-            <Plus className="size-4" />
+          {hasClients && (
+            <Button variant="outline" asChild>
+              <a href={exportUrl("clients")} download>
+                <Download aria-hidden />
+                Export CSV
+              </a>
+            </Button>
+          )}
+          <Button onClick={onAdd}>
+            <Plus aria-hidden />
             Add client
           </Button>
         </>

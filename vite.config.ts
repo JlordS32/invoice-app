@@ -12,8 +12,20 @@ export default defineConfig({
    ],
    resolve: {
       alias: {
-         "@": path.resolve(__dirname, "./src"),
-         "@shared": path.resolve(__dirname, "./shared"),
+         "@": path.resolve(import.meta.dirname, "./src"),
+         "@shared": path.resolve(import.meta.dirname, "./shared"),
+      },
+   },
+   build: {
+      rolldownOptions: {
+         output: {
+            codeSplitting: {
+               groups: [
+                  { name: "react", test: /node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\// },
+                  { name: "vendor", test: /node_modules/ },
+               ],
+            },
+         },
       },
    },
    server: {

@@ -1,41 +1,77 @@
-import type { Invoice } from "@/features/invoices";
+import type { InvoiceDetail, Settings } from "@shared/contract";
 
-export const SAMPLE_INVOICE: Invoice = {
-  id: "RT2080",
+const SAMPLE_TAX_RATE = 10;
+
+export const SAMPLE_INVOICE: InvoiceDetail = {
+  id: "sample",
+  number: "INV-0001",
+  status: "pending",
+  description: "Website refresh",
   createdAt: "2026-05-08",
   paymentDue: "2026-05-22",
-  description: "Logo Re-design",
   paymentTerms: 14,
-  clientId: "alysa-werner",
-  clientName: "Alysa Werner",
-  clientEmail: "alysa@werner.studio",
-  status: "pending",
-  senderAddress: {
-    street: "Level 4, 18 Sussex Street",
-    city: "Sydney",
-    postCode: "NSW 2000",
-    country: "Australia",
+  currency: "AUD",
+  taxLabel: "GST",
+  taxRate: SAMPLE_TAX_RATE,
+  discountPercent: 0,
+  subtotal: 1350,
+  discountAmount: 0,
+  taxAmount: 135,
+  total: 1485,
+  amountPaid: 0,
+  amountDue: 1485,
+  sentAt: null,
+  emailedAt: null,
+  lastReminderAt: null,
+  paidOn: null,
+  archived: false,
+  notes: "Your invoice notes appear here.",
+  client: {
+    id: "sample-client",
+    name: "Sample Client",
+    email: "accounts@example.com",
+    phone: null,
+    taxId: null,
+    address: { street: "1 Example Street", city: "Sydney", postCode: "2000", country: "Australia" },
   },
-  clientAddress: {
-    street: "63 Warwick Road",
-    city: "Adelaide",
-    postCode: "SA 5000",
-    country: "Australia",
+  sender: {
+    name: "Your business",
+    legalName: null,
+    website: null,
+    email: null,
+    phone: null,
+    taxId: null,
+    address: { street: null, city: null, postCode: null, country: null },
   },
-  items: [{ name: "Logo Re-design", quantity: 1, price: 102.04, total: 102.04 }],
-  total: 102.04,
+  items: [
+    { id: 1, name: "Homepage design", quantity: 1, price: 900, total: 900 },
+    { id: 2, name: "Copy edits, hours", quantity: 4.5, price: 100, total: 450 },
+  ],
+  payments: [],
 };
 
-export const SAMPLE_BANK = {
-  bank: "Commonwealth Bank",
-  bsb: "062-001",
-  account: "•••• 4521",
-  payId: "pay@parkstudio.com.au",
-} as const;
-
-export const SAMPLE_STUDIO = {
-  mark: "OP",
-  name: "Park Studio",
-  meta: "parkstudio.com.au",
-  signatory: "Olivia Park",
-} as const;
+export const buildSampleInvoice = ({ business, invoicing }: Settings): InvoiceDetail => {
+  const taxed = invoicing.taxRegistered && invoicing.taxRate > 0;
+  const taxAmount = taxed ? Math.round(SAMPLE_INVOICE.subtotal * invoicing.taxRate) / 100 : 0;
+  const total = SAMPLE_INVOICE.subtotal + taxAmount;
+  return {
+    ...SAMPLE_INVOICE,
+    number: `${invoicing.prefix}${String(invoicing.nextNumber).padStart(invoicing.padding, "0")}`,
+    currency: business.currency,
+    taxLabel: invoicing.taxLabel,
+    taxRate: taxed ? invoicing.taxRate : 0,
+    taxAmount,
+    total,
+    amountDue: total,
+    notes: invoicing.notes || SAMPLE_INVOICE.notes,
+    sender: {
+      name: business.displayName || business.legalName || SAMPLE_INVOICE.sender.name,
+      legalName: business.legalName || null,
+      website: business.website || null,
+      email: business.email || null,
+      phone: business.phone || null,
+      taxId: business.taxId || null,
+      address: business.address,
+    },
+  };
+};
