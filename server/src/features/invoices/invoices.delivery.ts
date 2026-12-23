@@ -17,7 +17,7 @@ import { formatCents, formatDay } from "@/utils/format";
 import { HttpError } from "@/utils/http-error";
 import { toCents } from "@/utils/money";
 import { whileSending } from "./invoices.activity";
-import { applyIssue, claimIssue, firstSent, planIssue, withPlan } from "./invoices.lifecycle";
+import { applyIssue, claimIssue, firstSent, planIssue, trackSending, withPlan } from "./invoices.lifecycle";
 import { assertVersion, describeInvoice, invoiceDetail, loadInvoice, subjectOf } from "./invoices.load";
 import { invoicesRepository, type InvoiceRecord } from "./invoices.repository";
 import type { EmailFields } from "./invoices.validation";
@@ -110,14 +110,17 @@ export const sendInvoice = async (id: string, message: EmailFields): Promise<Ema
 		assertVersion(record, message.version);
 		if (record.invoice.status === "void") throw errors.invoiceNotSendable({ id });
 		const plan = record.invoice.status === "draft" ? claimIssue(record) : null;
+		const endTracking = trackSending(record);
 		const delivery = await deliver(record, plan ? withPlan(record, plan) : record, message).catch(
 			(err: unknown) => {
+				endTracking();
 				if (mayHaveArrived(err)) plan?.keepUnused();
 				else plan?.giveBack();
 				throw err;
 			},
 		);
 		return finish(id, delivery, () => {
+			endTracking();
 			if (plan) applyIssue(id, plan);
 			markEmailed(id, delivery.accepted);
 		});
@@ -131,7 +134,14 @@ export const remindClient = async (id: string, message: EmailFields): Promise<Em
 		const record = loadInvoice(id);
 		assertVersion(record, message.version);
 		if (record.invoice.status !== "pending") throw errors.invoiceNotRemindable({ id });
-		const delivery = await deliver(record, record, message);
-		return finish(id, delivery, () => markReminded(id, delivery.accepted));
+		const endTracking = trackSending(record);
+		const delivery = await deliver(record, record, message).catch((err: unknown) => {
+			endTracking();
+			throw err;
+		});
+		return finish(id, delivery, () => {
+			endTracking();
+			markReminded(id, delivery.accepted);
+		});
 	});
 };

@@ -26,11 +26,17 @@ const claimedNumbers = (): string[] =>
 const unfinishedSends = (): UnfinishedSend[] =>
 	(settingsRepository.read(SENDING_KEY) as UnfinishedSend[] | undefined) ?? [];
 
+const startSending = (number: string, invoiceId: string): void =>
+	settingsRepository.write(SENDING_KEY, [...unfinishedSends(), { number, invoiceId }]);
+
 const endSending = (number: string): void => {
 	const sends = unfinishedSends();
 	const others = sends.filter((send) => send.number !== number);
 	if (others.length < sends.length) settingsRepository.write(SENDING_KEY, others);
 };
+
+const beforeDemo = (): { key: string; value: unknown }[] =>
+	(settingsRepository.read(BEFORE_DEMO_KEY) as { key: string; value: unknown }[] | undefined) ?? [];
 
 const dropClaim = (number: string): void => {
 	endSending(number);
@@ -69,7 +75,7 @@ export const settingsService = {
 			if (
 				currency &&
 				currency !== before.business.currency &&
-				settingsRepository.hasIssuedInvoice()
+				(settingsRepository.hasIssuedInvoice() || unfinishedSends().length > 0)
 			)
 				throw errors.currencyLocked();
 
@@ -108,17 +114,21 @@ export const settingsService = {
 	},
 
 	usedNumbers(): string[] {
-		return this.isDemo() ? [] : [...settingsRepository.invoiceNumbers(), ...claimedNumbers()];
+		if (!this.isDemo()) return [...settingsRepository.invoiceNumbers(), ...claimedNumbers()];
+		const claimed = beforeDemo().find(({ key }) => key === CLAIMED_KEY)?.value;
+		return (claimed as string[] | undefined) ?? [];
 	},
 
 	unfinishedSends,
+
+	startSending,
 
 	endSending,
 
 	claimNumber(value: number, number: string, invoiceId: string): () => void {
 		this.useNumber(value, number);
 		settingsRepository.write(CLAIMED_KEY, [...claimedNumbers(), number]);
-		settingsRepository.write(SENDING_KEY, [...unfinishedSends(), { number, invoiceId }]);
+		startSending(number, invoiceId);
 		const after = JSON.stringify(numbering(this.get()));
 		return () => {
 			dropClaim(number);
@@ -142,10 +152,7 @@ export const settingsService = {
 	},
 
 	endDemo(): void {
-		const before = (settingsRepository.read(BEFORE_DEMO_KEY) ?? []) as {
-			key: string;
-			value: unknown;
-		}[];
+		const before = beforeDemo();
 		settingsRepository.clear();
 		for (const { key, value } of before) settingsRepository.write(key, value);
 	},

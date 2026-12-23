@@ -108,7 +108,7 @@ describe("invoice numbers after a restore", () => {
 		await restore(empty);
 		await post("/demo");
 		await restore(empty);
-		expect(await nextNumber()).toBe(1);
+		expect(await nextNumber()).toBe(2);
 	});
 });
 

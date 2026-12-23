@@ -4,6 +4,7 @@ import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { DEFAULT_DATABASE_URL, env } from "@/config/env";
 import { databasePath, MEMORY_DATABASE } from "@/config/paths";
+import { followLink } from "@/utils/follow-link";
 import { fold, FOLD_FUNCTION } from "@/utils/like";
 
 const PRIVATE_FILE = 0o600;
@@ -15,7 +16,7 @@ export let db: BetterSQLite3Database;
 
 export const databaseFile = (): string | null => {
 	const path = databasePath(env.DATABASE_URL);
-	return path === MEMORY_DATABASE ? null : path;
+	return path === MEMORY_DATABASE ? null : followLink(path);
 };
 
 export const makePrivate = (path: string): void => {

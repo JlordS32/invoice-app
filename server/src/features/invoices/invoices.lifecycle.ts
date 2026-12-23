@@ -86,6 +86,13 @@ export const claimIssue = (record: InvoiceRecord): ClaimedPlan =>
 		};
 	});
 
+export const trackSending = ({ invoice }: InvoiceRecord): (() => void) => {
+	const { id, number } = invoice;
+	if (!number) return () => undefined;
+	inTransaction(() => settingsService.startSending(number, id));
+	return () => settingsService.endSending(number);
+};
+
 export const issueInvoice = (id: string, version: number): InvoiceDetail =>
 	inTransaction(() => {
 		const record = loadInvoice(id);
