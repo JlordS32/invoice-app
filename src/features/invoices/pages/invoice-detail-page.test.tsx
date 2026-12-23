@@ -85,6 +85,7 @@ describe("InvoiceDetailPage", () => {
       date: "2026-05-10",
       method: "bank",
       note: null,
+      version: 1,
     });
   });
 
@@ -103,6 +104,32 @@ describe("InvoiceDetailPage", () => {
         "POST /invoices/i_1/payments",
       ]),
     );
+  });
+
+  it("keeps a typed payment when the invoice changed, then reloads the balance", async () => {
+    const error = { code: "invoice_changed", message: "Changed", details: null };
+    const routes: Routes = { "POST /invoices/i_1/payments": { status: 409, body: { error } } };
+    const { user } = await open(invoice(), routes);
+    await user.click(screen.getByRole("button", { name: "Record payment" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Note"), "Cash");
+    await user.click(within(dialog).getByRole("button", { name: "Record payment" }));
+    expect(await within(dialog).findByText(/The payment is not recorded/)).toBeTruthy();
+    expect(within(dialog).getByLabelText("Note")).toHaveProperty("value", "Cash");
+    expect(within(dialog).getByRole("button", { name: "Reload it" })).toBeTruthy();
+  });
+
+  it("says an issued invoice was not sent yet and offers to finish", async () => {
+    const { calls, user } = await open(invoice({ sentAt: null }), {
+      "POST /invoices/i_1/mark-sent": { body: invoice() },
+    });
+    expect(screen.getByText(/Not sent yet/)).toBeTruthy();
+    expect(buttons()).toContain("Finish sending");
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitem", { name: "Mark as sent" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Mark as sent" }));
+    await waitFor(() => expect(routesOf(calls)).toEqual(["POST /invoices/i_1/mark-sent"]));
   });
 
   it("explains how to correct an invoice that has a payment", async () => {

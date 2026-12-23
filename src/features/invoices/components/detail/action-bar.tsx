@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ACTION_META, DESTRUCTIVE_ACTIONS, MENU_ORDER } from "../../constants/actions";
 import type { InvoiceActions } from "../../hooks/use-invoice-actions";
-import { headerActions, type InvoiceAction } from "../../utils/lifecycle";
+import { headerActions, sendLabel, type InvoiceAction } from "../../utils/lifecycle";
 
 interface ActionBarProps {
   invoice: InvoiceSummary;
@@ -20,7 +20,7 @@ interface ActionBarProps {
 export function ActionBar({ invoice, needsResend, actions }: ActionBarProps) {
   const { main, side, rest } = headerActions(invoice, needsResend);
   const labelOf = (action: InvoiceAction) =>
-    action === "send" && invoice.status !== "draft" ? "Send again" : ACTION_META[action].label;
+    action === "send" ? sendLabel(invoice) : ACTION_META[action].label;
   const buttonProps = (action: InvoiceAction) => ({
     action,
     label: labelOf(action),
@@ -33,7 +33,7 @@ export function ActionBar({ invoice, needsResend, actions }: ActionBarProps) {
       {side && <ActionButton {...buttonProps(side)} />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" disabled={actions.isBusy}>
+          <Button variant="outline" busy={actions.isBusy}>
             <MoreHorizontal aria-hidden />
             More
           </Button>

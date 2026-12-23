@@ -7,6 +7,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { focusErrorNow } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import type { SaveDiff } from "./save-diff";
 import { SaveDiffList } from "./save-diff-list";
@@ -34,7 +35,12 @@ export function SaveConfirmDialog({
 }: SaveConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-[560px]">
+      <AlertDialogContent
+        className="max-w-[560px]"
+        onCloseAutoFocus={(event) => {
+          if (focusErrorNow()) event.preventDefault();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -42,7 +48,7 @@ export function SaveConfirmDialog({
         <SaveDiffList diffs={diffs} />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
-          <Button onClick={onConfirm} disabled={saving}>
+          <Button onClick={onConfirm} busy={saving}>
             {saving ? "Saving..." : confirmLabel}
           </Button>
         </AlertDialogFooter>

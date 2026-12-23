@@ -1,6 +1,8 @@
 import type { InvoiceDetail, Settings } from "@shared/contract";
 import { ConfirmDialog } from "@/components/data-table";
 import { Drawer, DrawerBody } from "@/components/drawer";
+import { useBillingSubmit } from "../../hooks/use-billing-submit";
+import { useNewClient } from "../../hooks/use-new-client";
 import { useSaveInvoice, type SaveMode } from "../../hooks/use-save-invoice";
 import { useUnsavedGuard } from "../../hooks/use-unsaved-guard";
 import { useValidatedForm } from "../../hooks/use-validated-form";
@@ -33,22 +35,27 @@ interface InvoiceFormSheetProps {
 export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
   const { settings, today, canEmail, invoice, clientId, onClose, onEmail, onReload } = props;
   const isDraft = !invoice || invoice.status === "draft";
-  const { form, patch, errors, check, showServerErrors, isDirty } = useValidatedForm(
+  const billing = useValidatedForm(
     () => (invoice ? invoiceToForm(invoice) : blankInvoiceForm(settings, today, clientId ?? null)),
     validateInvoice,
   );
+  const { form, patch } = billing;
+  const newClient = useNewClient();
+  const { errors, errorCount, readyForm } = useBillingSubmit(billing, newClient);
   const { save, isSaving, error } = useSaveInvoice(invoice);
-  const guard = useUnsavedGuard(isDirty, onClose);
+  const guard = useUnsavedGuard(billing.isDirty || newClient.isOpen, onClose);
+  const hasTax = settings.invoicing.taxRegistered || (invoice?.taxRate ?? 0) > 0;
   const currency = invoice?.currency ?? settings.business.currency;
 
   const submit = async (mode: SaveMode) => {
-    if (!check()) return;
+    const ready = await readyForm();
+    if (!ready) return;
     try {
-      const saved = await save(toInvoiceInput(form), mode);
+      const saved = await save(toInvoiceInput(ready), mode);
       if (mode === "email") onEmail(saved.id);
       else onClose();
     } catch (problem) {
-      showServerErrors(problem);
+      billing.showServerErrors(problem);
     }
   };
 
@@ -59,7 +66,9 @@ export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
       description={
         isDraft
           ? "It gets its number when you send it."
-          : "Your client keeps the old version until you send this one again."
+          : invoice.sentAt === null
+            ? "Your client does not have this invoice yet."
+            : "Your client keeps the old version until you send this one again."
       }
       onClose={guard.requestClose}
     >
@@ -73,6 +82,7 @@ export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
           {isDraft ? (
             <ClientField
               clientId={form.clientId}
+              newClient={newClient}
               error={errors.clientId}
               onChange={(id) => patch({ clientId: id })}
             />
@@ -81,7 +91,7 @@ export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
               name={invoice.client.name}
               lines={[
                 invoice.client.email,
-                "The client can't change after an invoice is sent. Void it and make a new one instead.",
+                "The client can't change once an invoice has its number. Void it and make a new one instead.",
               ]}
             />
           )}
@@ -92,6 +102,7 @@ export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
           errors={errors}
           currency={currency}
           taxLabel={invoice?.taxLabel ?? settings.invoicing.taxLabel}
+          hasTax={hasTax}
           onPatch={patch}
         />
       </DrawerBody>
@@ -99,10 +110,11 @@ export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
         total={previewTotals(form).total}
         currency={currency}
         isDraft={isDraft}
-        isSaving={isSaving}
+        isResend={invoice !== undefined && invoice.sentAt !== null}
+        isSaving={isSaving || newClient.isSaving}
         canEmail={canEmail}
         error={error}
-        errorCount={Object.keys(errors).length}
+        errorCount={errorCount}
         onSave={(mode) => void submit(mode)}
         onReload={onReload}
       />

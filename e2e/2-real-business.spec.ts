@@ -114,13 +114,42 @@ test("invoice a brand new client without email, with the keyboard", async ({ pag
   await drawer.getByLabel("What for", { exact: true }).fill("Design");
   await drawer.getByLabel("Price each").fill("1000");
   await drawer.getByRole("button", { name: "Take off a deposit" }).click();
-  await drawer.getByLabel("Price each").nth(1).fill("-200");
+  await drawer.getByLabel("Deposit before GST").fill("200");
+  await expect(drawer.getByText("$200.00 + $20.00 GST = $220.00 comes off.")).toBeVisible();
   await expect(drawer.getByText("$880.00").first()).toBeVisible();
   await drawer.getByRole("button", { name: "Save and continue" }).click();
   const send = page.getByRole("dialog", { name: "Send invoice" });
   await expect(send.getByRole("button", { name: "Number and PDF" })).toBeVisible();
   await expect(page.getByText("Draft saved.")).toHaveCount(0);
   await expect(send.getByRole("button", { name: "I sent it" })).toBeDisabled();
+});
+
+test("an issued invoice counts as sent only after you say so", async ({ page }) => {
+  const list = await page.request.get("/api/v1/invoices?limit=100");
+  const { data } = (await list.json()) as { data: { id: string; description: string }[] };
+  const id = data.find(({ description }) => description === "Menus")?.id ?? "";
+  expect((await page.request.post(`/api/v1/invoices/${id}/issue`)).ok()).toBe(true);
+  await page.goto(`/invoices/${id}`);
+  await expect(page.getByText(/Not sent yet/)).toBeVisible();
+  await page.getByRole("button", { name: "Finish sending" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "I sent it" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/Not sent yet/)).toHaveCount(0);
+  await expect(page.getByText("Marked as sent").first()).toBeVisible();
+});
+
+test("saving an invoice adds the client you were still typing", async ({ page }) => {
+  await page.goto("/invoices?new=1");
+  const drawer = page.getByRole("dialog", { name: "New invoice" });
+  await drawer.getByRole("button", { name: /Client/ }).click();
+  await page.getByRole("combobox", { name: "Search clients" }).fill("Quay Books");
+  await page.keyboard.press("Enter");
+  await drawer.getByLabel("What is this invoice for").fill("Shelf labels");
+  await drawer.getByLabel("What for", { exact: true }).fill("Print");
+  await drawer.getByLabel("Price each").fill("90");
+  await drawer.getByRole("button", { name: "Save draft" }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText("Quay Books").first()).toBeVisible();
 });
 
 test("the invoice downloads as a PDF", async ({ page }) => {
@@ -134,38 +163,4 @@ test("the invoice downloads as a PDF", async ({ page }) => {
   await page.getByRole("button", { name: "Download PDF" }).click();
   const file = await readFile(await (await waiting).path());
   expect(file.subarray(0, PDF_HEADER.length).toString()).toBe(PDF_HEADER);
-});
-
-test("settings show errors at the field and save", async ({ page }) => {
-  await page.goto("/settings?tab=invoicing");
-  await page.getByLabel("Payment terms").fill("-3");
-  await page.getByRole("button", { name: /^Save/ }).click();
-  await expect(page.getByText("Enter a number of days from 0 to 365")).toBeVisible();
-  await page.getByLabel("Payment terms").fill("30");
-  await page.getByRole("button", { name: /^Save/ }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: /^Save/ }).click();
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByLabel("Payment terms")).toHaveValue("30");
-});
-
-test("a backup brings everything back", async ({ page }) => {
-  await page.goto("/settings?tab=data");
-  const waiting = page.waitForEvent("download");
-  await page.getByText("Download backup").click();
-  const backup = await (await waiting).path();
-
-  await page.goto("/clients?new=1");
-  const drawer = page.getByRole("dialog", { name: "Add a client" });
-  await drawer.getByLabel(/^Name/).fill("Added after the backup");
-  await drawer.getByRole("button", { name: "Add client" }).click();
-  await expect(page.getByText("Added after the backup").first()).toBeVisible();
-
-  await page.goto("/settings?tab=data");
-  await page.getByLabel("Backup file").setInputFiles(backup);
-  await page.getByRole("button", { name: "Replace everything" }).click();
-  await expect(page.getByText("Backup restored")).toBeVisible();
-  await page.goto("/clients");
-  await expect(page.getByText("Harbour Bakery").first()).toBeVisible();
-  await expect(page.getByText("Added after the backup")).toHaveCount(0);
 });

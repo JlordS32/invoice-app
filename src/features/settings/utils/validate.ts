@@ -58,5 +58,9 @@ export const validateSettings = (draft: SettingsDraft): FieldErrors => {
   if (draft.email.autoReminders && draft.email.reminderDays.length === 0) {
     errors["email.reminderDays"] ??= "Enter at least one day, or turn reminders off";
   }
+  if (draft.invoicing.taxRegistered && !draft.invoicing.taxLabel.trim()) {
+    errors["invoicing.taxLabel"] ??= "Enter a name, such as VAT";
+  }
+  if (Number.isNaN(draft.invoicing.taxRate)) errors["invoicing.taxRate"] = "Enter your tax rate";
   return errors;
 };

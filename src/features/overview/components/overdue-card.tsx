@@ -18,7 +18,7 @@ const lateNote = (days: number) => `${days} ${days === 1 ? "day" : "days"} late`
 
 export function OverdueCard({ invoices, today }: OverdueCardProps) {
   const [paying, setPaying] = useState<InvoiceSummary | null>(null);
-  const [reminding, setReminding] = useState<string | null>(null);
+  const [emailing, setEmailing] = useState<InvoiceSummary | null>(null);
   const isClear = invoices.length === 0;
 
   return (
@@ -38,7 +38,7 @@ export function OverdueCard({ invoices, today }: OverdueCardProps) {
       }
     >
       {isClear ? (
-        <p className="text-sm text-ink-2">Every invoice you sent is paid or still has time left.</p>
+        <p className="text-sm text-ink-2">No unpaid invoice is past its due date.</p>
       ) : (
         <ul className="@container">
           {invoices.slice(0, LIST_LIMIT).map((invoice) => (
@@ -50,8 +50,8 @@ export function OverdueCard({ invoices, today }: OverdueCardProps) {
               late
               actions={
                 <>
-                  <Button size="sm" variant="ghost" onClick={() => setReminding(invoice.id)}>
-                    Send reminder
+                  <Button size="sm" variant="ghost" onClick={() => setEmailing(invoice)}>
+                    {invoice.sentAt === null ? "Finish sending" : "Send reminder"}
                     <span className="sr-only"> for {invoice.number}</span>
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setPaying(invoice)}>
@@ -65,12 +65,12 @@ export function OverdueCard({ invoices, today }: OverdueCardProps) {
         </ul>
       )}
       {paying && <RecordPaymentDialog invoice={paying} open onClose={() => setPaying(null)} />}
-      {reminding && (
+      {emailing && (
         <InvoiceEmailDrawer
-          invoiceId={reminding}
-          kind="remind"
+          invoiceId={emailing.id}
+          kind={emailing.sentAt === null ? "send" : "remind"}
           open
-          onClose={() => setReminding(null)}
+          onClose={() => setEmailing(null)}
         />
       )}
     </SectionCard>

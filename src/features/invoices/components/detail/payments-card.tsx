@@ -37,7 +37,7 @@ export function PaymentsCard({ invoice, isBusy, onRemove }: PaymentsCardProps) {
             <Button
               variant="ghost"
               size="icon"
-              disabled={isBusy}
+              busy={isBusy}
               aria-label={`Remove payment of ${amountOf(payment)} from ${fmtDate(payment.date)}`}
               onClick={() => setRemoving(payment)}
             >

@@ -10,6 +10,8 @@ import {
   FormSection,
   MoneyFields,
   TermsField,
+  useBillingSubmit,
+  useNewClient,
   useUnsavedGuard,
   useValidatedForm,
 } from "@/features/invoices";
@@ -36,26 +38,28 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
   const [start] = useState(initial);
   const create = useCreateRecurring();
   const update = useUpdateRecurring();
-  const isSaving = create.isPending || update.isPending;
-  const { form, patch, errors, check, showServerErrors, isDirty } = useValidatedForm(
-    () => start,
-    validateRepeat,
-  );
-  const guard = useUnsavedGuard(isDirty, onClose);
+  const newClient = useNewClient();
+  const isSaving = create.isPending || update.isPending || newClient.isSaving;
+  const billing = useValidatedForm(() => start, validateRepeat);
+  const { form, patch } = billing;
+  const { errors, errorCount, readyForm } = useBillingSubmit(billing, newClient);
+  const guard = useUnsavedGuard(billing.isDirty || newClient.isOpen, onClose);
+  const hasTax = settings.invoicing.taxRegistered || (repeat?.taxRate ?? 0) > 0;
   const startsNow = form.active && Boolean(form.nextDate) && form.nextDate <= today;
 
   const submit = async () => {
-    if (!check()) return;
-    const changes = changedRepeatFields(start, form);
+    const ready = await readyForm();
+    if (!ready) return;
+    const changes = changedRepeatFields(start, ready);
     if (repeat && Object.keys(changes).length === 0) return onClose();
     try {
       if (repeat) {
         await update.mutateAsync({ id: repeat.id, body: { ...changes, version: repeat.version } });
-      } else await create.mutateAsync(toRepeatInput(form));
+      } else await create.mutateAsync(toRepeatInput(ready));
       toast.success(repeat ? "Repeat invoice saved." : "Repeat invoice created.");
       onClose();
     } catch (error) {
-      showServerErrors(error);
+      billing.showServerErrors(error);
     }
   };
 
@@ -70,6 +74,7 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
         <FormSection title="Bill to">
           <ClientField
             clientId={form.clientId}
+            newClient={newClient}
             error={errors.clientId}
             onChange={(clientId) => patch({ clientId })}
           />
@@ -85,6 +90,7 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
             />
             <TextField
               label="Next date"
+              required
               value={form.nextDate}
               error={errors.nextDate}
               hint={startsNow ? "The first draft is made as soon as you save." : undefined}
@@ -106,6 +112,7 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
             <TextField
               label="What is this invoice for"
               wide
+              required
               value={form.description}
               error={errors.description}
               input={{ placeholder: "For example: monthly support" }}
@@ -123,15 +130,16 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
           errors={errors}
           currency={settings.business.currency}
           taxLabel={settings.invoicing.taxLabel}
+          hasTax={hasTax}
           onPatch={patch}
         />
       </DrawerBody>
       <DrawerFooter>
         <ProblemNote error={create.error ?? update.error} onReload={onReload} />
         <p role="status" className="min-w-0 flex-1 text-[13px] font-medium text-status-overdue-fg">
-          {Object.keys(errors).length > 0 && "Please check the marked fields."}
+          {errorCount > 0 && "Please check the marked fields."}
         </p>
-        <Button className="max-sm:w-full short:w-auto" disabled={isSaving} onClick={() => void submit()}>
+        <Button className="max-sm:w-full short:w-auto" busy={isSaving} onClick={() => void submit()}>
           {isSaving ? "Saving..." : repeat ? "Save changes" : "Create repeat invoice"}
         </Button>
       </DrawerFooter>

@@ -33,7 +33,7 @@ export function LoginPage() {
             if (login.isError) login.reset();
           }}
         />
-        <Button type="submit" disabled={login.isPending}>
+        <Button type="submit" busy={login.isPending}>
           {login.isPending ? "Signing in..." : "Sign in"}
         </Button>
       </form>

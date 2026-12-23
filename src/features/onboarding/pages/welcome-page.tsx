@@ -60,7 +60,7 @@ function Choices({ onSetUp }: { onSetUp: () => void }) {
           onClick={() => loadDemo.mutate(undefined, { onError: showApiError })}
         />
       </div>
-      <p className="flex flex-wrap items-center text-sm text-muted-foreground">
+      <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm text-muted-foreground">
         Moving from another computer?
         <RestoreBackup variant="link" />
       </p>

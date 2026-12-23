@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Check, Download, Mail } from "lucide-react";
 import { toast } from "sonner";
@@ -20,7 +20,7 @@ interface ManualSendProps {
 const fileStep = (isDraft: boolean, hasPdf: boolean) => {
   const file = hasPdf ? "download the PDF" : "save it as a PDF from the print window";
   return isDraft
-    ? `Give it a number and ${file}. The invoice then counts as issued.`
+    ? `Give it a number and ${file}. It then counts as money owed, but not as sent.`
     : `${file[0].toUpperCase()}${file.slice(1)}.`;
 };
 
@@ -30,15 +30,23 @@ const fileStatus = (isWorking: boolean, hasFile: boolean, hasPdf: boolean) => {
 };
 
 export function ManualSend({ kind, invoice, hasPdf, mail, onDone }: ManualSendProps) {
-  const { getFile, isWorking, hasFile, issueError, pdfError } = useManualSend(invoice, hasPdf);
+  const manual = useManualSend(invoice, hasPdf);
+  const { hasFile, isGettingFile } = manual;
+  const mailRef = useRef<HTMLAnchorElement>(null);
   const isDraft = invoice.status === "draft";
+  useEffect(() => {
+    if (hasFile && !isDraft) mailRef.current?.focus();
+  }, [hasFile, isDraft]);
+
   const finish = () => {
-    toast.success(
-      kind === "remind"
-        ? "Done. The reminder went from your own mail app."
-        : `${invoice.number ?? "Invoice"} is marked as sent.`,
-    );
-    onDone();
+    if (kind === "remind") {
+      toast.success("Done. The reminder went from your own mail app.");
+      return onDone();
+    }
+    manual.markSent((sent) => {
+      toast.success(`${sent.number ?? "Invoice"} is marked as sent.`);
+      onDone();
+    });
   };
   return (
     <section
@@ -49,7 +57,7 @@ export function ManualSend({ kind, invoice, hasPdf, mail, onDone }: ManualSendPr
         <p className="font-medium">Email isn't set up, so you send this one yourself.</p>
         <p className="text-ink-2">
           Three steps, or{" "}
-          <Link to="/settings" className="text-primary underline underline-offset-4">
+          <Link to="/settings?tab=email" className="text-primary underline underline-offset-4">
             set up email in Settings
           </Link>
           .
@@ -57,16 +65,16 @@ export function ManualSend({ kind, invoice, hasPdf, mail, onDone }: ManualSendPr
       </div>
       <ol className="flex flex-col gap-4 text-[13px]">
         <Step index={1} text={fileStep(isDraft, hasPdf)}>
-          <Button variant={hasFile ? "outline" : "default"} disabled={isWorking} onClick={getFile}>
+          <Button variant={hasFile ? "outline" : "default"} busy={isGettingFile} onClick={manual.getFile}>
             <Download aria-hidden />
             {isDraft ? "Number and PDF" : "Download PDF"}
           </Button>
         </Step>
         <p role="status" className="pl-9 text-muted-foreground empty:hidden">
-          {fileStatus(isWorking, hasFile, hasPdf)}
+          {fileStatus(isGettingFile, hasFile, hasPdf)}
         </p>
-        <ProblemNote error={issueError ?? pdfError} />
-        {pdfError && (
+        <ProblemNote error={manual.fileError} />
+        {manual.canPrintInstead && (
           <Button variant="outline" className="self-start" onClick={() => openPrintPage(invoice.id)}>
             Print it instead
           </Button>
@@ -76,17 +84,18 @@ export function ManualSend({ kind, invoice, hasPdf, mail, onDone }: ManualSendPr
             {isDraft ? (
               <MailLabel />
             ) : (
-              <a href={mailtoUrl(mail)}>
+              <a ref={mailRef} href={mailtoUrl(mail)}>
                 <MailLabel />
               </a>
             )}
           </Button>
         </Step>
         <Step index={3} text="Come back here when it's gone.">
-          <Button variant="outline" disabled={isDraft} onClick={finish}>
+          <Button variant="outline" disabled={isDraft} busy={manual.isMarking} onClick={finish}>
             <Check aria-hidden />I sent it
           </Button>
         </Step>
+        <ProblemNote error={manual.markError} />
       </ol>
     </section>
   );

@@ -17,9 +17,9 @@ export const useValidatedForm = <T extends object>(
     setServerErrors({});
   };
 
-  const check = (): boolean => {
+  const check = (changes?: Partial<T>): boolean => {
     setChecked(true);
-    const isValid = Object.keys(validate(form)).length === 0;
+    const isValid = Object.keys(validate({ ...form, ...changes })).length === 0;
     if (!isValid) focusFirstError();
     return isValid;
   };

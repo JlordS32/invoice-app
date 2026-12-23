@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import type { Settings } from "@shared/contract";
 import {
@@ -19,14 +20,18 @@ import {
 } from "@/features/settings";
 import { bankLabels, isAustralianBank } from "@/lib/bank-labels";
 import { fieldErrorsOf, showApiError } from "@/lib/api-error";
+import { missingSenderDetails } from "@/lib/sender-details";
 import {
   startSetupForm,
   toSetupErrors,
   toSetupPatch,
   validateSetup,
+  withCurrency,
   type SetupErrors,
   type SetupForm,
 } from "../utils/setup-form";
+
+const HINT_MS = 15_000;
 
 interface SetupFormViewProps {
   settings: Settings;
@@ -37,6 +42,7 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
   const [form, setForm] = useState(() => startSetupForm(settings));
   const [errors, setErrors] = useState<SetupErrors>({});
   const save = useSaveSettings();
+  const navigate = useNavigate();
   const { country } = settings.business.address;
   const labels = bankLabels(country, form.currency);
 
@@ -60,7 +66,14 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
     if (Object.keys(found).length > 0) return reject(found);
     try {
       await save.mutateAsync(toSetupPatch(form));
-      toast.success("You are ready to send your first invoice");
+      const missing = missingSenderDetails(settings.business);
+      toast.success("You are ready to send your first invoice", {
+        ...(missing && {
+          description: `Your ${missing} not on your invoices yet.`,
+          action: { label: "Add in Settings", onClick: () => navigate("/settings?tab=business") },
+          duration: HINT_MS,
+        }),
+      });
     } catch (error) {
       reject(toSetupErrors(fieldErrorsOf(error)));
       showApiError(error);
@@ -87,7 +100,12 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
         <FieldGrid>
           <TextField label="Business name" required input={{ autoFocus: true }} {...bind("displayName")} />
           <TextField label="Your name" {...bind("ownerName")} />
-          <SelectField label="Currency" options={CURRENCY_OPTIONS} {...bind("currency")} />
+          <SelectField
+            label="Currency"
+            options={CURRENCY_OPTIONS}
+            {...bind("currency")}
+            onChange={(currency) => setForm((prev) => withCurrency(prev, currency))}
+          />
           <SelectField label="Time zone" options={TIMEZONE_OPTIONS} {...bind("timezone")} />
         </FieldGrid>
       </Group>
@@ -103,8 +121,8 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
           <TextField label="Tax ID" hint="Such as an ABN or VAT number." mono {...bind("taxId")} />
           {form.taxRegistered && (
             <div className="grid grid-cols-2 gap-4">
-              <TextField label="Tax name" {...bind("taxLabel")} />
-              <NumberField label="Tax rate" suffix="%" {...bind("taxRate")} />
+              <TextField label="Tax name" required {...bind("taxLabel")} />
+              <NumberField label="Tax rate" required suffix="%" {...bind("taxRate")} />
             </div>
           )}
         </FieldGrid>
@@ -125,7 +143,7 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
       <Group title="Invoice numbers" note="Already sent invoices elsewhere? Carry on from there.">
         <FieldGrid>
           <TextField label="Prefix" mono {...bind("prefix")} />
-          <NumberField label="First number" whole {...bind("nextNumber")} />
+          <NumberField label="First number" required whole {...bind("nextNumber")} />
         </FieldGrid>
         <p className="text-sm text-muted-foreground">
           Your first invoice will be{" "}
@@ -136,11 +154,11 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
       </Group>
 
       <div className="flex flex-wrap justify-between gap-2 pt-2">
-        <Button type="button" variant="ghost" onClick={onBack} disabled={save.isPending}>
+        <Button type="button" variant="ghost" onClick={onBack} busy={save.isPending}>
           <ArrowLeft aria-hidden />
           Back
         </Button>
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" busy={save.isPending}>
           {save.isPending ? "Saving..." : "Finish setup"}
         </Button>
       </div>

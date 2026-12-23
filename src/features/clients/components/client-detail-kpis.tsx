@@ -18,7 +18,7 @@ export function ClientDetailKpis({ stats, currency }: { stats: ClientStats; curr
           sub: "All time",
         },
         {
-          label: "Owes you",
+          label: "Owed to you",
           value: fmtMoney(stats.outstanding, currency),
           sub: owes ? "Waiting for payment" : "Nothing to pay",
         },

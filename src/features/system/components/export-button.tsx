@@ -19,11 +19,12 @@ const scopeOf = ({ isFiltered, bucket, hasArchived }: ExportButtonProps) => {
 };
 
 export function ExportButton(props: ExportButtonProps) {
+  const label = `Export ${scopeOf(props)}CSV${props.note ? `, ${props.note}` : ""}`;
   return (
-    <Button variant="outline" asChild>
-      <a href={exportUrl(props.kind, props.filter)} download>
+    <Button variant="outline" className="max-sm:size-11 max-sm:px-0" asChild>
+      <a href={exportUrl(props.kind, props.filter)} title={label} download>
         <Download aria-hidden />
-        Export {scopeOf(props)}CSV{props.note && `, ${props.note}`}
+        <span className="max-sm:sr-only">{label}</span>
       </a>
     </Button>
   );

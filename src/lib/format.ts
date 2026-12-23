@@ -42,11 +42,14 @@ export const fmtDate = (iso: string): string => {
   return short === "-" ? short : `${short} ${iso.slice(0, 4)}`;
 };
 
+export const isAustralian = (country: string | null, currency: Currency): boolean => {
+  const place = country?.trim();
+  return place ? AUSTRALIA.test(place) : currency === "AUD";
+};
+
 export const fmtTaxId = (taxId: string, country: string | null, currency: Currency): string => {
   if (HAS_TAX_LABEL.test(taxId.trim())) return taxId;
-  const place = country?.trim();
-  const isAustralian = place ? AUSTRALIA.test(place) : currency === "AUD";
-  return `${isAustralian ? "ABN" : "Tax ID"} ${taxId}`;
+  return `${isAustralian(country, currency) ? "ABN" : "Tax ID"} ${taxId}`;
 };
 
 const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;

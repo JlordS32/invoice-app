@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const [isWaiting, setIsWaiting] = useState(false);
   const invoices = useInvoices();
   const clients = useClients();
   const results = useMemo(
@@ -19,6 +20,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
     [query, invoices.data, clients.data],
   );
   const current = results[Math.min(active, results.length - 1)];
+  const isLoading = invoices.isPending || clients.isPending;
   const incomplete = invoices.isError || clients.isError;
 
   const hasOpened = useRef(false);
@@ -33,11 +35,19 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
     if (step && results.length > 0) {
       event.preventDefault();
       setActive((Math.min(active, results.length - 1) + step + results.length) % results.length);
-    } else if (event.key === "Enter" && current) {
+    } else if (event.key === "Enter") {
       event.preventDefault();
-      open(current.to);
+      if (current) open(current.to);
+      else if (isLoading) setIsWaiting(true);
     }
   };
+
+  const openWaiting = useEffectEvent(() => {
+    if (current) open(current.to);
+  });
+  useEffect(() => {
+    if (isWaiting && !isLoading) openWaiting();
+  }, [isWaiting, isLoading]);
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
@@ -66,6 +76,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
             onChange={(e) => {
               setQuery(e.target.value);
               setActive(0);
+              setIsWaiting(false);
             }}
             onKeyDown={onKeyDown}
             className="h-14 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
@@ -77,7 +88,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
           onHover={(id) => setActive(results.findIndex((r) => r.id === id))}
           onOpen={open}
           emptyText={
-            invoices.isPending || clients.isPending ? "Still loading..." : `Nothing matches "${query}".`
+            isLoading ? "Still loading..." : `Nothing matches "${query}".`
           }
           notice={incomplete ? "Some invoices or clients could not be loaded." : undefined}
         />

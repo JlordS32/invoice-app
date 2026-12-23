@@ -32,12 +32,17 @@ const lineCents = (quantity: number, price: number): number =>
 const percentOfCents = (cents: number, percent: number): number =>
   divideHalfUp(BigInt(cents) * scale(percent, PERCENT_SCALE), BigInt(PERCENT_WHOLE * PERCENT_SCALE));
 
+export const percentOf = (amount: number, percent: number): number =>
+  percentOfCents(Math.round(amount * CENTS), percent) / CENTS;
+
 export const lineTotal = (quantity: number, price: number): number =>
   lineCents(quantity, price) / CENTS;
 
 export const calcTotals = ({ items, discountPercent, taxRate }: TotalsInput): InvoiceTotals => {
-  const subtotal = items.reduce((sum, item) => sum + lineCents(item.quantity, item.price), 0);
-  const discount = percentOfCents(subtotal, discountPercent);
+  const lines = items.map((item) => lineCents(item.quantity, item.price));
+  const subtotal = lines.reduce((sum, line) => sum + line, 0);
+  const aboveZero = lines.reduce((sum, line) => sum + Math.max(line, 0), 0);
+  const discount = percentOfCents(aboveZero, discountPercent);
   const tax = percentOfCents(subtotal - discount, taxRate);
   return {
     subtotal: subtotal / CENTS,

@@ -53,7 +53,7 @@ export function ClientCard({ client, currency, recent, selected, onToggleSelect 
 
       <dl className="flex flex-col gap-1.5 border-y border-border py-3">
         <Figure label="Invoiced">{fmtMoney(stats.invoiced, currency)}</Figure>
-        <Figure label="Owes you" danger={stats.outstanding > 0}>
+        <Figure label="Owed to you" danger={stats.outstanding > 0}>
           {fmtMoney(stats.outstanding, currency)}
         </Figure>
         <Figure label="Invoices">{stats.invoiceCount}</Figure>

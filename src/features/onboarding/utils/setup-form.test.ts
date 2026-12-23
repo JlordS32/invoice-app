@@ -1,6 +1,13 @@
 import { expect, it } from "vitest";
 import { settingsFixture } from "@/lib/test-fixtures";
-import { startSetupForm, toSetupErrors, toSetupForm, toSetupPatch, validateSetup } from "./setup-form";
+import {
+  startSetupForm,
+  toSetupErrors,
+  toSetupForm,
+  toSetupPatch,
+  validateSetup,
+  withCurrency,
+} from "./setup-form";
 
 const form = toSetupForm(settingsFixture);
 
@@ -23,6 +30,22 @@ it("puts every answer in its own section", () => {
   expect(patch.business).toMatchObject({ displayName: "Lind", currency: "AUD" });
   expect(patch.banking).toMatchObject({ bsb: "000-000" });
   expect(patch.invoicing).toMatchObject({ nextNumber: 12, prefix: "INV-" });
+});
+
+it("follows the currency with tax and paper until the owner types a tax", () => {
+  const dollars = withCurrency(form, "USD");
+  expect(dollars).toMatchObject({ taxLabel: "Sales tax", taxRate: Number.NaN });
+  expect(toSetupPatch(dollars)).toMatchObject({ template: { paperSize: "letter" } });
+  expect(withCurrency(dollars, "GBP")).toMatchObject({ taxLabel: "VAT", taxRate: 20 });
+  const own = { ...form, taxLabel: "HST", taxRate: 13 };
+  expect(withCurrency(own, "CAD")).toMatchObject({ taxLabel: "HST", taxRate: 13 });
+});
+
+it("asks for a blank tax rate and leaves tax out when not registered", () => {
+  const euros = withCurrency(form, "EUR");
+  expect(validateSetup({ ...euros, taxRegistered: true })).toEqual({ taxRate: "Enter your tax rate" });
+  expect(validateSetup(euros)).toEqual({});
+  expect(toSetupPatch(euros).invoicing).not.toHaveProperty("taxRate");
 });
 
 it("needs a business name and a whole first number", () => {

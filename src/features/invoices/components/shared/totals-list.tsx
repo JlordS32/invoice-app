@@ -26,7 +26,7 @@ export function TotalsList(props: TotalsListProps) {
     { label: "Total", amount: totals.total, show: true, strong: true },
     { label: "Amount paid", amount: -amountPaid, show: amountPaid > 0 },
     {
-      label: "Balance due",
+      label: "Owed to you",
       amount: amountDue ?? 0,
       show: amountPaid > 0 && amountDue !== undefined,
       strong: true,

@@ -1,7 +1,7 @@
 import type { InvoiceDetail, TemplateSettings } from "@shared/contract";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { DENSITY_SPEC } from "../../utils/canvas-style";
+import { spacingOf } from "../../utils/paper-spacing";
 import { PAPER_INK } from "../../utils/contrast";
 
 interface PaperHeaderProps {
@@ -13,7 +13,7 @@ interface PaperHeaderProps {
 const ROW_CLASS: Record<TemplateSettings["logoPosition"], string> = {
   left: "items-end justify-between",
   right: "flex-row-reverse items-end justify-between",
-  center: "flex-col items-center gap-4 text-center",
+  center: "flex-col items-center gap-3 text-center",
 };
 
 const TITLE_CLASS: Record<TemplateSettings["logoPosition"], string> = {
@@ -24,7 +24,7 @@ const TITLE_CLASS: Record<TemplateSettings["logoPosition"], string> = {
 
 export function PaperHeader({ cfg, invoice, logo }: PaperHeaderProps) {
   const isBand = cfg.headerStyle === "band";
-  const density = DENSITY_SPEC[cfg.density];
+  const density = spacingOf(cfg);
   return (
     <header
       className={cn("flex gap-6 break-inside-avoid", ROW_CLASS[cfg.logoPosition])}
@@ -50,14 +50,14 @@ interface BrandProps {
 
 function Brand({ cfg, name, logo, isBand }: BrandProps) {
   return (
-    <div className={cn("flex min-w-0 items-center gap-3", cfg.logoPosition === "center" && "flex-col")}>
+    <div className="flex min-w-0 items-center gap-3">
       {cfg.showLogo &&
         (logo ? (
           <img
             src={logo}
             alt=""
             className={cn(
-              "max-h-16 max-w-[180px] shrink-0 object-contain",
+              "max-h-14 max-w-[180px] shrink-0 object-contain",
               isBand && "rounded-md bg-white p-1.5",
             )}
           />

@@ -69,14 +69,14 @@ export function RepeatCard(props: RepeatCardProps) {
         </Link>
       )}
       <div className="mt-auto flex flex-wrap gap-2 border-t border-hairline pt-4">
-        <Button variant="outline" disabled={isBusy} onClick={onEdit} aria-label={`Edit ${name}`}>
+        <Button variant="outline" busy={isBusy} onClick={onEdit} aria-label={`Edit ${name}`}>
           <Pencil aria-hidden />
           Edit
         </Button>
         {!isFinished(repeat) && (
           <Button
             variant="outline"
-            disabled={isBusy}
+            busy={isBusy}
             onClick={onToggle}
             aria-label={`${repeat.active ? "Pause" : "Resume"} ${name}`}
           >
@@ -86,7 +86,7 @@ export function RepeatCard(props: RepeatCardProps) {
         )}
         <Button
           variant="ghost"
-          disabled={isBusy}
+          busy={isBusy}
           onClick={onDelete}
           aria-label={`Delete ${name}`}
           className="ml-auto text-muted-foreground"

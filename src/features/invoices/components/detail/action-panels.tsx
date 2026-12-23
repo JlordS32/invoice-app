@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { InvoiceDetail } from "@shared/contract";
 import { ConfirmDialog } from "@/components/data-table";
 import type { Confirming, InvoiceActions } from "../../hooks/use-invoice-actions";
+import { availableActions } from "../../utils/lifecycle";
 import { InvoiceEmailDrawer } from "../email/invoice-email-drawer";
 import { InvoiceFormDrawer } from "../form/invoice-form-drawer";
 import { RecordPaymentDialog } from "./record-payment-dialog";
@@ -30,8 +31,11 @@ const confirmText = (kind: NonNullable<Confirming>, invoice: InvoiceDetail): Con
       destructive: true,
     };
   return {
-    title: "Mark this draft as sent?",
-    body: "It gets the next invoice number and starts counting as money owed. Nothing is emailed. It can't go back to a draft.",
+    title: `Mark ${name} as sent?`,
+    body:
+      invoice.status === "draft"
+        ? "Use this when you sent it yourself. It gets the next invoice number and starts counting as money owed. Nothing is emailed. It can't go back to a draft."
+        : `Use this when you sent it to ${invoice.client.name} yourself. Nothing is emailed.`,
     confirmLabel: "Mark as sent",
     destructive: false,
   };
@@ -53,6 +57,7 @@ export function ActionPanels({ invoice, actions }: ActionPanelsProps) {
         kind={panel === "remind" ? "remind" : "send"}
         open={panel === "send" || panel === "remind"}
         onClose={closePanel}
+        onEdit={availableActions(invoice).has("edit") ? () => actions.run("edit") : undefined}
       />
       <RecordPaymentDialog
         invoice={invoice}

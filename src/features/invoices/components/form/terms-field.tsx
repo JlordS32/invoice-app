@@ -15,6 +15,7 @@ export function TermsField({ value, error, onChange }: TermsFieldProps) {
     <div className="flex flex-col gap-2 sm:col-span-2">
       <TextField
         label="Days to pay"
+        required
         mono
         value={value}
         error={error}

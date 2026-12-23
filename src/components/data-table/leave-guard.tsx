@@ -57,13 +57,13 @@ export function LeaveGuard({ when, diffs, onSave, onDiscard }: LeaveGuardProps) 
         </AlertDialogHeader>
         <SaveDiffList diffs={diffs} />
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={stay} disabled={saving}>
+          <Button variant="outline" onClick={stay} busy={saving}>
             Stay on page
           </Button>
-          <Button variant="destructive" onClick={discardAndLeave} disabled={saving}>
+          <Button variant="destructive" onClick={discardAndLeave} busy={saving}>
             Discard changes
           </Button>
-          <Button onClick={saveAndLeave} disabled={saving}>
+          <Button onClick={saveAndLeave} busy={saving}>
             {saving ? "Saving..." : "Save changes"}
           </Button>
         </div>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { availableActions, headerActions, wasEditedAfterSending } from "./lifecycle";
+import {
+  availableActions,
+  headerActions,
+  isWaitingToBeSent,
+  sendLabel,
+  wasEditedAfterSending,
+} from "./lifecycle";
+
+const SENT_AT = 1;
 
 const names = (input: Partial<Parameters<typeof availableActions>[0]>) =>
   [
@@ -8,13 +16,14 @@ const names = (input: Partial<Parameters<typeof availableActions>[0]>) =>
       amountPaid: 0,
       amountDue: 100,
       archived: false,
+      sentAt: SENT_AT,
       ...input,
     }),
   ].sort();
 
 describe("what an invoice allows", () => {
   it("lets a draft be changed, sent and deleted, never voided or paid", () => {
-    expect(names({ status: "draft" })).toEqual([
+    expect(names({ status: "draft", sentAt: null })).toEqual([
       "archive",
       "delete",
       "download",
@@ -49,16 +58,30 @@ describe("what an invoice allows", () => {
     expect(part).not.toContain("void");
   });
 
+  it("asks to finish sending, not to remind, while nothing was sent", () => {
+    expect(names({ sentAt: null })).toContain("mark-sent");
+    expect(names({ sentAt: null })).not.toContain("remind");
+    expect(isWaitingToBeSent({ status: "pending", sentAt: null })).toBe(true);
+    expect(isWaitingToBeSent({ status: "draft", sentAt: null })).toBe(false);
+  });
+
+  it("names the send button after what it does", () => {
+    expect(sendLabel({ status: "draft", sentAt: null })).toBe("Send");
+    expect(sendLabel({ status: "overdue", sentAt: null })).toBe("Finish sending");
+    expect(sendLabel({ status: "pending", sentAt: SENT_AT })).toBe("Send again");
+    expect(sendLabel({ status: "paid", sentAt: SENT_AT })).toBe("Send a copy");
+  });
+
   it("offers nothing to collect on paid and void invoices", () => {
-    for (const status of ["paid", "void"] as const) {
-      expect(names({ status, amountDue: 0 })).toEqual(["archive", "download", "duplicate", "repeat"]);
-    }
+    const still = ["archive", "download", "duplicate", "repeat"];
+    expect(names({ status: "paid", amountDue: 0 })).toEqual([...still, "send"]);
+    expect(names({ status: "void", amountDue: 0 })).toEqual(still);
     expect(names({ status: "paid", archived: true })).toContain("unarchive");
   });
 });
 
 describe("the buttons in the header", () => {
-  const input = { status: "pending", amountPaid: 0, amountDue: 100, archived: false } as const;
+  const input = { status: "pending", amountPaid: 0, amountDue: 100, archived: false, sentAt: SENT_AT } as const;
   const shown = (patch: Partial<Parameters<typeof availableActions>[0]>, needsResend = false) => {
     const { main, side, rest } = headerActions({ ...input, ...patch }, needsResend);
     expect([...rest]).not.toContain(main);
@@ -67,12 +90,13 @@ describe("the buttons in the header", () => {
   };
 
   it("shows one main action and the most useful second one", () => {
-    expect(shown({ status: "draft" })).toEqual(["send", "edit"]);
+    expect(shown({ status: "draft", sentAt: null })).toEqual(["send", "edit"]);
     expect(shown({})).toEqual(["record-payment", "edit"]);
     expect(shown({}, true)).toEqual(["record-payment", "send"]);
     expect(shown({ status: "overdue" })).toEqual(["record-payment", "remind"]);
     expect(shown({ status: "partial", amountPaid: 40 })).toEqual(["record-payment", "remind"]);
-    expect(shown({ status: "paid", amountDue: 0 })).toEqual(["download", "duplicate"]);
+    expect(shown({ status: "paid", amountDue: 0 })).toEqual(["download", "send"]);
+    expect(shown({ sentAt: null })).toEqual(["send", "record-payment"]);
   });
 });
 
@@ -81,9 +105,16 @@ describe("an older version at the client", () => {
   const emailed = { type: "invoice_emailed" } as const;
 
   it("is only claimed when the last change came after the last send", () => {
-    expect(wasEditedAfterSending({ status: "pending" }, [edited, emailed])).toBe(true);
-    expect(wasEditedAfterSending({ status: "pending" }, [emailed, edited])).toBe(false);
-    expect(wasEditedAfterSending({ status: "draft" }, [edited])).toBe(false);
-    expect(wasEditedAfterSending({ status: "paid" }, [edited, emailed])).toBe(false);
+    const pending = { status: "pending", sentAt: SENT_AT } as const;
+    expect(wasEditedAfterSending(pending, [edited, emailed])).toBe(true);
+    expect(wasEditedAfterSending(pending, [emailed, edited])).toBe(false);
+    expect(wasEditedAfterSending({ status: "draft", sentAt: null }, [edited])).toBe(false);
+    expect(wasEditedAfterSending({ status: "pending", sentAt: null }, [edited])).toBe(false);
+  });
+
+  it("stays on a paid invoice until it is sent again or marked as sent", () => {
+    const paid = { status: "paid", sentAt: SENT_AT } as const;
+    expect(wasEditedAfterSending(paid, [edited, emailed])).toBe(true);
+    expect(wasEditedAfterSending(paid, [{ type: "invoice_marked_sent" }, edited])).toBe(false);
   });
 });

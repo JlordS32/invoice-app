@@ -60,7 +60,6 @@ describe("InvoiceFormDrawer", () => {
           paymentTerms: 14,
           taxRate: 10,
           items: [{ name: "Hours", quantity: 2.5, price: 33.33 }],
-          issue: false,
         }),
       }),
     ]);
@@ -72,7 +71,7 @@ describe("InvoiceFormDrawer", () => {
     expect(screen.getByText(/Email isn't set up/)).toBeTruthy();
   });
 
-  it("asks the server to issue when marking as sent", async () => {
+  it("tells the server it was sent when marking as sent", async () => {
     const { calls, onClose, user } = await open(
       { "POST /invoices": { status: 201, body: invoice() } },
       { clientId: client.id },
@@ -81,7 +80,7 @@ describe("InvoiceFormDrawer", () => {
     await user.click(screen.getByRole("button", { name: "More ways to save" }));
     await user.click(screen.getByRole("menuitem", { name: "Save and mark as sent" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(postsTo(calls, "POST /invoices")[0]).toMatchObject({ body: { issue: true } });
+    expect(postsTo(calls, "POST /invoices")[0]).toMatchObject({ body: { markSent: true } });
   });
 
   it("puts a server problem on its field and keeps the form open", async () => {
@@ -150,9 +149,11 @@ describe("InvoiceFormDrawer", () => {
     const { calls, user } = await open({}, { clientId: client.id });
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Take off a deposit" }));
-    const price = screen.getAllByLabelText("Price each")[1];
-    await user.clear(price);
-    await user.type(price, "-500");
+    const deposit = screen.getByLabelText("Deposit before GST");
+    expect(deposit).toHaveProperty("value", "");
+    expect(screen.queryByText(/less than zero/)).toBeNull();
+    await user.type(deposit, "500");
+    expect(screen.getByText("$500.00 + $50.00 GST = $550.00 comes off.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Save draft" }));
     expect(postsTo(calls, "POST /invoices")).toHaveLength(0);
     expect(screen.getByText(/less than zero/)).toBeTruthy();

@@ -16,6 +16,7 @@ interface InvoiceFormFooterProps {
   total: number;
   currency: Currency;
   isDraft: boolean;
+  isResend: boolean;
   isSaving: boolean;
   canEmail: boolean;
   error: unknown;
@@ -28,8 +29,9 @@ const BUTTON = "short:px-3 max-sm:short:px-2.5 max-sm:short:text-[13px]";
 const MAIN_ON_TINY = "max-[359px]:not-short:order-first max-[359px]:not-short:min-w-full";
 
 export function InvoiceFormFooter(props: InvoiceFormFooterProps) {
-  const { total, currency, isDraft, isSaving, canEmail, error, errorCount, onSave, onReload } = props;
-  const sendLabel = isDraft ? "Save and send" : "Save and send again";
+  const { total, currency, isDraft, isResend, isSaving, canEmail } = props;
+  const { error, errorCount, onSave, onReload } = props;
+  const sendLabel = isResend ? "Save and send again" : "Save and send";
   return (
     <DrawerFooter>
       <ProblemNote error={error} onReload={onReload} />
@@ -38,7 +40,7 @@ export function InvoiceFormFooter(props: InvoiceFormFooterProps) {
           `Please check ${errorCount === 1 ? "1 field" : `${errorCount} fields`} above.`}
       </p>
       {!canEmail && (
-        <p className="w-full text-[13px] text-muted-foreground short:hidden">
+        <p className="w-full text-[13px] text-muted-foreground max-sm:hidden short:hidden">
           Email isn't set up, so you send the PDF yourself.
         </p>
       )}
@@ -50,12 +52,12 @@ export function InvoiceFormFooter(props: InvoiceFormFooterProps) {
         </span>
       </div>
       <div className="flex gap-2 max-sm:short:gap-1 max-sm:w-full max-sm:*:flex-1 max-[359px]:flex-wrap short:w-auto short:flex-nowrap short:*:flex-none">
-        {isDraft && <MoreWays disabled={isSaving} onIssue={() => onSave("issue")} />}
+        {isDraft && <MoreWays isSaving={isSaving} onMarkSent={() => onSave("sent")} />}
         {isDraft && (
           <Button
             variant="outline"
             className={BUTTON}
-            disabled={isSaving}
+            busy={isSaving}
             onClick={() => onSave("draft")}
           >
             Save draft
@@ -64,13 +66,13 @@ export function InvoiceFormFooter(props: InvoiceFormFooterProps) {
         <Button
           variant={isDraft ? "default" : "outline"}
           className={cn(BUTTON, MAIN_ON_TINY)}
-          disabled={isSaving}
+          busy={isSaving}
           onClick={() => onSave("email")}
         >
           {isDraft && isSaving ? "Saving..." : canEmail ? sendLabel : "Save and continue"}
         </Button>
         {!isDraft && (
-          <Button className={BUTTON} disabled={isSaving} onClick={() => onSave("draft")}>
+          <Button className={BUTTON} busy={isSaving} onClick={() => onSave("draft")}>
             {isSaving ? "Saving..." : "Save changes"}
           </Button>
         )}
@@ -79,14 +81,14 @@ export function InvoiceFormFooter(props: InvoiceFormFooterProps) {
   );
 }
 
-function MoreWays({ disabled, onIssue }: { disabled: boolean; onIssue: () => void }) {
+function MoreWays({ isSaving, onMarkSent }: { isSaving: boolean; onMarkSent: () => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon-lg"
-          disabled={disabled}
+          busy={isSaving}
           aria-label="More ways to save"
           className="rounded-full max-sm:flex-none"
         >
@@ -94,7 +96,7 @@ function MoreWays({ disabled, onIssue }: { disabled: boolean; onIssue: () => voi
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="z-[90] w-56">
-        <DropdownMenuItem onSelect={onIssue}>
+        <DropdownMenuItem onSelect={onMarkSent}>
           <Check aria-hidden />
           Save and mark as sent
         </DropdownMenuItem>

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { TextField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { useSystem, useTestEmail } from "@/features/system";
+import { EMAIL_GUIDE_URL } from "../constants/email";
 import { SettingsCard } from "./settings-card";
 
 export function EmailStatusCard({ suggestedTo }: { suggestedTo: string }) {
@@ -48,7 +49,7 @@ function EmailReady({ from, suggestedTo }: { from: string | null; suggestedTo: s
           value={to}
           onChange={setEdited}
         />
-        <Button type="submit" variant="outline" disabled={testEmail.isPending || !to}>
+        <Button type="submit" variant="outline" disabled={!to} busy={testEmail.isPending}>
           {testEmail.isPending ? "Sending..." : "Send test email"}
         </Button>
       </form>
@@ -69,8 +70,16 @@ function EmailMissing() {
         <ol className="flex list-decimal flex-col gap-1.5 pl-4 text-sm">
           <li>Find the outgoing mail (SMTP) details from your email provider.</li>
           <li>
-            Add them to the <code className="text-xs">.env</code> file in the Invoice App folder.
-            The guide is in <code className="text-xs">docs/configuration.md</code>.
+            Add them to the <code className="text-xs">.env</code> file in the Invoice App folder. The{" "}
+            <a
+              href={EMAIL_GUIDE_URL}
+              target="_blank"
+              rel="noopener"
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              email setup guide
+            </a>{" "}
+            shows how.
           </li>
           <li>Restart Invoice App, then come back here to send a test.</li>
         </ol>

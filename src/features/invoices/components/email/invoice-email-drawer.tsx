@@ -2,7 +2,7 @@ import { ErrorState, SkeletonBlocks } from "@/components/data-table";
 import { Drawer, DrawerBody } from "@/components/drawer";
 import { useSettings } from "@/features/settings";
 import { useSystem } from "@/features/system";
-import { useInvoice } from "../../api/invoices";
+import { useOpenedInvoice } from "../../hooks/use-opened-invoice";
 import type { EmailKind } from "../../utils/email-text";
 import { EmailComposer } from "./email-composer";
 
@@ -11,6 +11,7 @@ interface InvoiceEmailDrawerProps {
   kind: EmailKind;
   open: boolean;
   onClose: () => void;
+  onEdit?: () => void;
 }
 
 const TITLES: Record<EmailKind, string> = { send: "Send", remind: "Remind about" };
@@ -19,24 +20,30 @@ export function InvoiceEmailDrawer({ open, ...props }: InvoiceEmailDrawerProps) 
   return open ? <OpenEmailDrawer {...props} /> : null;
 }
 
-function OpenEmailDrawer({ invoiceId, kind, onClose }: Omit<InvoiceEmailDrawerProps, "open">) {
-  const invoice = useInvoice(invoiceId);
+function OpenEmailDrawer(props: Omit<InvoiceEmailDrawerProps, "open">) {
+  const { invoiceId, kind, onClose, onEdit } = props;
+  const { detail, opened, round, reload } = useOpenedInvoice(invoiceId);
   const settings = useSettings();
   const system = useSystem();
-  const failed = [invoice, settings, system].filter((query) => query.isError && !query.data);
+  const failed = [detail, settings, system].filter((query) => query.isError && !query.data);
+  const invoice = detail.data ?? opened;
   return (
     <Drawer
-      title={`${TITLES[kind]} ${invoice.data?.number ?? "invoice"}`}
-      description={invoice.data ? `To ${invoice.data.client.name}` : "Getting the invoice."}
+      title={`${TITLES[kind]} ${invoice?.number ?? "invoice"}`}
+      description={invoice ? `To ${invoice.client.name}` : "Getting the invoice."}
       onClose={onClose}
     >
-      {invoice.data && settings.data && system.data ? (
+      {invoice && opened && settings.data && system.data ? (
         <EmailComposer
+          key={round}
           kind={kind}
-          invoice={invoice.data}
+          opened={opened}
+          invoice={invoice}
           settings={settings.data}
           system={system.data}
           onClose={onClose}
+          onEdit={onEdit}
+          onReload={reload}
         />
       ) : (
         <DrawerBody>

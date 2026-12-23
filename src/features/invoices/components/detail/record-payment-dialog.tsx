@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { toast } from "sonner";
 import { PAYMENT_METHODS, type InvoiceSummary, type PaymentInput } from "@shared/contract";
 import { ProblemNote } from "@/components/drawer";
@@ -12,8 +13,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSystem } from "@/features/system";
+import { showApiError } from "@/lib/api-error";
 import { fmtMoney } from "@/lib/format";
-import { useAddPayment } from "../../api/invoices";
+import { useAddPayment, useLoadInvoice } from "../../api/invoices";
 import { METHOD_LABELS } from "../../constants/payment";
 import { useValidatedForm } from "../../hooks/use-validated-form";
 import { toPriceText } from "../../utils/number-input";
@@ -25,6 +27,9 @@ interface RecordPaymentDialogProps {
   onClose: () => void;
 }
 
+const CHANGED_TEXT =
+  "The payment is not recorded, and what you typed is still here. Reloading brings the newest amount.";
+
 const METHOD_OPTIONS = PAYMENT_METHODS.map((value) => ({ value, label: METHOD_LABELS[value] }));
 
 export function RecordPaymentDialog({ invoice, open, onClose }: RecordPaymentDialogProps) {
@@ -32,7 +37,7 @@ export function RecordPaymentDialog({ invoice, open, onClose }: RecordPaymentDia
   return (
     <Dialog open={open && Boolean(system)} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
-        {system && <PaymentFields invoice={invoice} today={system.today} onClose={onClose} />}
+        {system && <OpenPayment invoice={invoice} today={system.today} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
@@ -42,9 +47,27 @@ interface PaymentFieldsProps {
   invoice: InvoiceSummary;
   today: string;
   onClose: () => void;
+  onReload: () => void;
 }
 
-function PaymentFields({ invoice, today, onClose }: PaymentFieldsProps) {
+function OpenPayment({ invoice, ...props }: Omit<PaymentFieldsProps, "onReload">) {
+  const [opened, setOpened] = useState(invoice);
+  const load = useLoadInvoice();
+  const reload = () =>
+    load(invoice.id)
+      .then(setOpened)
+      .catch(showApiError);
+  return (
+    <PaymentFields
+      key={opened.version}
+      invoice={opened}
+      onReload={() => void reload()}
+      {...props}
+    />
+  );
+}
+
+function PaymentFields({ invoice, today, onClose, onReload }: PaymentFieldsProps) {
   const add = useAddPayment();
   const owed = fmtMoney(invoice.amountDue, invoice.currency);
   const { form, patch, errors, check, showServerErrors } = useValidatedForm<PaymentForm>(
@@ -52,9 +75,9 @@ function PaymentFields({ invoice, today, onClose }: PaymentFieldsProps) {
     (current) => validatePayment(current, invoice, today),
   );
 
-  const save = (body: PaymentInput) =>
+  const save = (body: Omit<PaymentInput, "version">) =>
     add.mutate(
-      { id: invoice.id, body },
+      { id: invoice.id, body: { ...body, version: invoice.version } },
       {
         onSuccess: (updated) => {
           const amount = fmtMoney(body.amount, updated.currency);
@@ -89,7 +112,7 @@ function PaymentFields({ invoice, today, onClose }: PaymentFieldsProps) {
       </DialogHeader>
       <Button
         variant="outline"
-        disabled={add.isPending}
+        busy={add.isPending}
         className="h-auto min-h-10 py-2 whitespace-normal"
         onClick={() =>
           save({ amount: invoice.amountDue, date: today, method: form.method, note: null })
@@ -100,6 +123,7 @@ function PaymentFields({ invoice, today, onClose }: PaymentFieldsProps) {
       <FieldGrid>
         <TextField
           label="Amount"
+          required
           mono
           value={form.amount}
           error={errors.amount}
@@ -108,6 +132,7 @@ function PaymentFields({ invoice, today, onClose }: PaymentFieldsProps) {
         />
         <TextField
           label="Date received"
+          required
           value={form.date}
           error={errors.date}
           input={{ type: "date", max: today }}
@@ -127,12 +152,12 @@ function PaymentFields({ invoice, today, onClose }: PaymentFieldsProps) {
           onChange={(note) => patch({ note })}
         />
       </FieldGrid>
-      <ProblemNote error={add.error} />
+      <ProblemNote error={add.error} onReload={onReload} changedText={CHANGED_TEXT} />
       <DialogFooter>
-        <Button variant="ghost" disabled={add.isPending} onClick={onClose}>
+        <Button variant="ghost" busy={add.isPending} onClick={onClose}>
           Cancel
         </Button>
-        <Button disabled={add.isPending} onClick={submit}>
+        <Button busy={add.isPending} onClick={submit}>
           {add.isPending ? "Saving..." : "Record payment"}
         </Button>
       </DialogFooter>

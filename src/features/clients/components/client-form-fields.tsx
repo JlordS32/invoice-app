@@ -1,14 +1,19 @@
 import type { ReactNode } from "react";
 import { FieldGrid, TextAreaField, TextField } from "@/components/form";
+import { useClientTaxLabel } from "../hooks/use-client-tax-label";
+import { useNameHint } from "../hooks/use-name-hint";
 import type { ClientForm, ClientFormErrors } from "../utils/client-form";
 
 interface ClientFormFieldsProps {
   form: ClientForm;
+  ownId?: string;
   errors: ClientFormErrors;
   onChange: (field: keyof ClientForm, value: string) => void;
 }
 
-export function ClientFormFields({ form, errors, onChange }: ClientFormFieldsProps) {
+export function ClientFormFields({ form, ownId, errors, onChange }: ClientFormFieldsProps) {
+  const nameHint = useNameHint(form.name, ownId);
+  const taxLabel = useClientTaxLabel(form.country);
   const bind = (field: keyof ClientForm) => ({
     value: form[field],
     error: errors[field],
@@ -18,7 +23,14 @@ export function ClientFormFields({ form, errors, onChange }: ClientFormFieldsPro
   return (
     <div className="flex flex-col gap-8">
       <FormSection title="Contact">
-        <TextField label="Name" required wide input={{ autoFocus: true }} {...bind("name")} />
+        <TextField
+          label="Name"
+          required
+          wide
+          hint={nameHint}
+          input={{ autoFocus: true }}
+          {...bind("name")}
+        />
         <TextField
           label="Email"
           hint="Where invoices are sent."
@@ -33,7 +45,7 @@ export function ClientFormFields({ form, errors, onChange }: ClientFormFieldsPro
         <TextField label="State and post code" {...bind("postCode")} />
         <TextField label="Country" {...bind("country")} />
         <TextField
-          label="Tax ID"
+          label={taxLabel}
           hint="Printed on their invoices."
           mono
           {...bind("taxId")}

@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import type { InvoiceDetail } from "@shared/contract";
-import { useIssueInvoice } from "../api/invoices";
+import { useIssueInvoice, useMarkSent } from "../api/invoices";
 import { openPrintPage, savePdf } from "../utils/pdf";
 
 export const useManualSend = (invoice: InvoiceDetail, hasPdf: boolean) => {
   const issue = useIssueInvoice();
+  const markSent = useMarkSent();
   const pdf = useMutation({
     mutationFn: async () => {
       if (hasPdf) await savePdf(invoice.id);
@@ -17,9 +18,13 @@ export const useManualSend = (invoice: InvoiceDetail, hasPdf: boolean) => {
   };
   return {
     getFile: () => void getFile().catch(() => undefined),
-    isWorking: issue.isPending || pdf.isPending,
+    markSent: (onDone: (sent: InvoiceDetail) => void) =>
+      markSent.mutate(invoice.id, { onSuccess: onDone }),
+    isGettingFile: issue.isPending || pdf.isPending,
+    isMarking: markSent.isPending,
     hasFile: pdf.isSuccess,
-    issueError: issue.error,
-    pdfError: pdf.error,
+    fileError: issue.error ?? pdf.error,
+    canPrintInstead: pdf.isError,
+    markError: markSent.error,
   };
 };

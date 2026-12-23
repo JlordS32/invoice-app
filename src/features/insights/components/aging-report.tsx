@@ -11,7 +11,7 @@ export function AgingReport({ report }: { report: ReportSummary }) {
   const total = aging.reduce((sum, bucket) => sum + bucket.amount, 0);
   return (
     <SectionCard
-      eyebrow="Owed to you now"
+      eyebrow="Owed to you"
       title={fmtMoney(outstanding.amount, currency)}
     >
       <ul className="flex flex-col gap-4">

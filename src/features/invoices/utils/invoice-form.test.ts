@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceForm } from "../types/billing-form";
-import { newItemRow, previewTotals } from "./billing-form";
+import { previewTotals } from "./billing-form";
 import {
   changeDueDate,
   changeIssueDate,
@@ -8,6 +8,7 @@ import {
   toInvoiceInput,
   validateInvoice,
 } from "./invoice-form";
+import { newItemRow } from "./item-rows";
 
 const form = (patch: Partial<InvoiceForm> = {}): InvoiceForm => ({
   clientId: "client-1",

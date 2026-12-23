@@ -8,7 +8,7 @@ const buildKpis = (report: ReportSummary): KpiItem[] => {
   const { currency, outstanding, overdue, collected, drafts } = report;
   return [
     {
-      label: "Outstanding",
+      label: "Owed to you",
       value: fmtMoney(outstanding.amount, currency),
       sub: outstanding.count === 0 ? "Nothing owed" : countOf(outstanding.count, "open invoice"),
     },
@@ -33,7 +33,7 @@ const buildKpis = (report: ReportSummary): KpiItem[] => {
 
 export function InvoiceKpis() {
   const { data, error, refetch } = useReportSummary();
-  if (data) return <KpiRow items={buildKpis(data)} />;
+  if (data) return <KpiRow items={buildKpis(data)} isCompact />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  return <KpiSkeleton label="Loading totals" />;
+  return <KpiSkeleton label="Loading totals" isCompact />;
 }

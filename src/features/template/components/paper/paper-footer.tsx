@@ -1,6 +1,6 @@
 import type { BankingSettings, InvoiceDetail, TemplateSettings } from "@shared/contract";
 import { bankLabels } from "@/lib/bank-labels";
-import { DENSITY_SPEC } from "../../utils/canvas-style";
+import { spacingOf } from "../../utils/paper-spacing";
 import { PAPER_INK } from "../../utils/contrast";
 import { PaperLabel, PaperNumber } from "./paper-text";
 
@@ -21,16 +21,16 @@ const BANK_ROWS: (keyof BankingSettings)[] = [
 ];
 
 export function PaperFooter({ cfg, invoice, banking, signatory }: PaperFooterProps) {
-  const gap = DENSITY_SPEC[cfg.density].sectionGap;
+  const gap = spacingOf(cfg).sectionGap;
   const isPayable = invoice.status !== "void" && invoice.status !== "paid";
   return (
-    <footer className="flow-root px-11 pb-6" style={{ paddingTop: gap }}>
+    <footer className="flow-root px-11 pb-6 print:pb-2" style={{ paddingTop: gap }}>
       {cfg.showBank && isPayable && (
         <BankBlock banking={banking} invoice={invoice} />
       )}
       {cfg.showNotes && invoice.notes && (
-        <div className="mb-4">
-          <PaperLabel>Notes</PaperLabel>
+        <div className="mb-4 break-inside-avoid">
+          <PaperLabel className="[break-after:avoid]">Notes</PaperLabel>
           <p
             className="text-[11.5px] leading-[1.6] [overflow-wrap:anywhere] whitespace-pre-line"
             style={{ color: PAPER_INK.body }}
@@ -89,7 +89,7 @@ function ClosingLine({ cfg, signatory }: { cfg: TemplateSettings; signatory: str
       </p>
       {cfg.showSignature && (
         <div className="w-[220px] shrink-0">
-          <div className="mb-1.5 h-10" style={{ borderBottom: `1px solid ${PAPER_INK.strong}` }} />
+          <div className="mb-1.5 h-8" style={{ borderBottom: `1px solid ${PAPER_INK.strong}` }} />
           <div className="text-[10px] [overflow-wrap:anywhere]" style={{ color: PAPER_INK.label }}>
             Signed{signatory ? ` by ${signatory}` : ""}
           </div>

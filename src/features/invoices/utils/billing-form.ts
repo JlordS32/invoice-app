@@ -1,28 +1,15 @@
 import type { InvoicingSettings, LineItemInput } from "@shared/contract";
 import {
   MAX_DESCRIPTION_LENGTH,
-  MAX_ITEM_NAME_LENGTH,
   MAX_NOTES_LENGTH,
   MAX_PAYMENT_TERMS,
   MAX_PERCENT,
-  MAX_PRICE,
-  MAX_QUANTITY,
   PERCENT_DECIMALS,
-  PRICE_DECIMALS,
-  QUANTITY_DECIMALS,
 } from "../constants/form";
-import type { BillingForm, FieldErrors, ItemRow } from "../types/billing-form";
-import { calcTotals, lineTotal, type InvoiceTotals } from "./money";
-import { parseDecimal, parsePrice, toPriceText } from "./number-input";
-
-let rowCount = 0;
-
-export const newItemRow = (item?: LineItemInput): ItemRow => ({
-  key: `row-${(rowCount += 1)}`,
-  name: item?.name ?? "",
-  quantity: item ? String(item.quantity) : "1",
-  price: item ? toPriceText(item.price) : "",
-});
+import type { BillingForm, FieldErrors } from "../types/billing-form";
+import { itemErrors, newItemRow, toLineItem } from "./item-rows";
+import { calcTotals, type InvoiceTotals } from "./money";
+import { parseDecimal } from "./number-input";
 
 export interface BillingSource {
   description: string;
@@ -43,8 +30,6 @@ export const blankBilling = (invoicing: InvoicingSettings, clientId: string | nu
   items: [newItemRow()],
 });
 
-export const depositRow = (): ItemRow => ({ ...newItemRow(), name: "Less deposit", price: "-" });
-
 export const billingFrom = (source: BillingSource, clientId: string): BillingForm => ({
   clientId,
   description: source.description,
@@ -52,7 +37,7 @@ export const billingFrom = (source: BillingSource, clientId: string): BillingFor
   taxRate: String(source.taxRate),
   discountPercent: String(source.discountPercent),
   notes: source.notes ?? "",
-  items: source.items.length > 0 ? source.items.map(newItemRow) : [newItemRow()],
+  items: source.items.length > 0 ? source.items.map((item) => newItemRow(item)) : [newItemRow()],
 });
 
 const percentOf = (text: string): number | null =>
@@ -61,21 +46,6 @@ const percentOf = (text: string): number | null =>
 export const termsOf = (text: string): number | null => {
   const days = parseDecimal(text, 0);
   return days !== null && days <= MAX_PAYMENT_TERMS ? days : null;
-};
-
-const itemErrors = (item: ItemRow, index: number): FieldErrors => {
-  const errors: FieldErrors = {};
-  const quantity = parseDecimal(item.quantity, QUANTITY_DECIMALS);
-  const price = parsePrice(item.price, PRICE_DECIMALS);
-  if (!item.name.trim()) errors[`items.${index}.name`] = "Say what this line is for.";
-  else if (item.name.length > MAX_ITEM_NAME_LENGTH)
-    errors[`items.${index}.name`] = `Keep it under ${MAX_ITEM_NAME_LENGTH} characters.`;
-  if (quantity === null) errors[`items.${index}.quantity`] = "Use a number such as 1 or 7.5.";
-  else if (quantity <= 0) errors[`items.${index}.quantity`] = "Must be more than 0.";
-  else if (quantity > MAX_QUANTITY) errors[`items.${index}.quantity`] = "This is too large.";
-  if (price === null) errors[`items.${index}.price`] = "Use a price such as 120 or 99.50.";
-  else if (Math.abs(price) > MAX_PRICE) errors[`items.${index}.price`] = "This price is too large.";
-  return errors;
 };
 
 const percentError = (text: string): string | null => {
@@ -98,7 +68,8 @@ export const validateBilling = (form: BillingForm): FieldErrors => {
   const tax = percentError(form.taxRate);
   if (discount) errors.discountPercent = discount;
   if (tax) errors.taxRate = tax;
-  if (previewTotals(form).subtotal < 0)
+  const totals = previewTotals(form);
+  if (totals.subtotal < 0 || totals.total < 0)
     errors.items = "The lines add up to less than zero. Take off a smaller amount.";
   return Object.assign(errors, ...form.items.map(itemErrors)) as FieldErrors;
 };
@@ -110,17 +81,7 @@ export const toBillingBody = (form: BillingForm) => ({
   taxRate: percentOf(form.taxRate) ?? 0,
   discountPercent: percentOf(form.discountPercent) ?? 0,
   notes: form.notes.trim() || null,
-  items: form.items.map((item) => ({
-    name: item.name.trim(),
-    quantity: parseDecimal(item.quantity, QUANTITY_DECIMALS) ?? 0,
-    price: parsePrice(item.price, PRICE_DECIMALS) ?? 0,
-  })),
+  items: form.items.map(toLineItem),
 });
 
 export const previewTotals = (form: BillingForm): InvoiceTotals => calcTotals(toBillingBody(form));
-
-export const previewLine = (item: ItemRow): number =>
-  lineTotal(
-    parseDecimal(item.quantity, QUANTITY_DECIMALS) ?? 0,
-    parsePrice(item.price, PRICE_DECIMALS) ?? 0,
-  );

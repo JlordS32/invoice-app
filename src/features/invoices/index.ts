@@ -9,6 +9,8 @@ export { TermsField } from "./components/form/terms-field";
 export { Card } from "./components/shared/card";
 export { FormSection } from "./components/shared/section";
 export { useInvoice, useInvoices } from "./api/invoices";
+export { useBillingSubmit } from "./hooks/use-billing-submit";
+export { useNewClient } from "./hooks/use-new-client";
 export { useUnsavedGuard } from "./hooks/use-unsaved-guard";
 export { useValidatedForm } from "./hooks/use-validated-form";
 export { STATUS_META, ALL_STATUSES, type StatusMeta } from "./constants/status";

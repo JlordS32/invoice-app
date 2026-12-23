@@ -56,6 +56,7 @@ export const useInvoiceFilters = () => {
     setBucket: (next: ArchiveBucket) => change({ view: next === "archived" ? next : null }),
     setPage: (page: number) => change({ page: page > 1 ? String(page) : null }, true),
     clear: () => change({ q: null, status: null, range: null }),
+    clearAll: () => change({ status: null, range: null, view: null }),
     startCreating: () => change({ new: "1" }, true),
     stopCreating: () => change({ new: null, clientId: null }, true),
   };

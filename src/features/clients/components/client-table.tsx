@@ -45,7 +45,7 @@ export function ClientTable(props: ClientTableProps) {
             <TableHead className={HEAD_CLASS}>Client</TableHead>
             {!dense && <TableHead className={cn(HEAD_CLASS, "hidden w-[18%] @5xl:table-cell")}>Place</TableHead>}
             <TableHead className={cn(HEAD_CLASS, "hidden w-32 text-right @2xl:table-cell")}>Invoiced</TableHead>
-            <TableHead className={cn(HEAD_CLASS, "w-32 text-right")}>Owes you</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-32 text-right")}>Owed to you</TableHead>
             <TableHead className={cn(HEAD_CLASS, "hidden w-24 text-right @3xl:table-cell")}>Invoices</TableHead>
             {!dense && (
               <TableHead className={cn(HEAD_CLASS, "hidden w-36 pr-5 text-right @4xl:table-cell")}>Last invoice</TableHead>

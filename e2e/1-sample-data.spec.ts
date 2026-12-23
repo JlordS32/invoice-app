@@ -64,6 +64,20 @@ test("client names stay readable in the tables", async ({ page }) => {
   }
 });
 
+const FIRST_INVOICE_TOP = 520;
+
+test("the first invoice is near the top on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/invoices");
+  const first = page.getByRole("link", { name: /^(INV-|Draft)/ }).first();
+  await expect(first).toBeVisible();
+  expect((await first.boundingBox())?.y).toBeLessThan(FIRST_INVOICE_TOP);
+  await page.getByRole("button", { name: "Filter" }).click();
+  await page.getByRole("button", { name: "Paid", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Filter\s*1/ })).toBeVisible();
+});
+
 test("export follows the list filters", async ({ page }) => {
   await page.goto("/invoices?status=paid&q=INV");
   const link = page.getByRole("link", { name: "Export filtered CSV" });

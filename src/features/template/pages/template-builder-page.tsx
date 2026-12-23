@@ -13,7 +13,7 @@ import {
 import { SegmentControl } from "@/components/form";
 import { PageFrame } from "@/components/layout/page-frame";
 import { Button } from "@/components/ui/button";
-import { useSaveSettings, useSettings } from "@/features/settings";
+import { paperSizeFor, useSaveSettings, useSettings } from "@/features/settings";
 import { showApiError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { TemplateCanvas } from "../components/template-canvas";
@@ -64,6 +64,8 @@ function TemplateBuilder({ settings }: { settings: Settings }) {
   const diffs = buildTemplateDiffs(settings.template, draft);
   const hasChanges = diffs.length > 0;
   const update: UpdateTemplate = (key, value) => setEdits((prev) => ({ ...prev, [key]: value }));
+  const reset = () =>
+    setEdits({ ...TEMPLATE_DEFAULTS, paperSize: paperSizeFor(settings.business.currency) });
   const discard = () => setEdits({});
 
   const saveDraft = async () => {
@@ -87,15 +89,10 @@ function TemplateBuilder({ settings }: { settings: Settings }) {
           title="Template"
           subtitle="Choose how your invoices look. Saving changes every invoice, including ones you already sent."
           actions={
-            <>
-              <Button variant="ghost" onClick={() => setEdits(TEMPLATE_DEFAULTS)}>
-                Reset to default
-              </Button>
-              <Button onClick={() => window.print()}>
-                <Download aria-hidden />
-                Export sample PDF
-              </Button>
-            </>
+            <Button onClick={() => window.print()}>
+              <Download aria-hidden />
+              Export sample PDF
+            </Button>
           }
         />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -103,7 +100,7 @@ function TemplateBuilder({ settings }: { settings: Settings }) {
             <SegmentControl label="Show" value={view} options={VIEWS} onChange={setView} />
           </div>
           <div className={cn(view === "preview" && "max-lg:hidden")}>
-            <TemplateControls cfg={draft} update={update} />
+            <TemplateControls cfg={draft} update={update} onReset={reset} />
           </div>
           <div className={cn("min-w-0", view === "edit" && "max-lg:hidden")}>
             <TemplatePreviewArea cfg={draft} settings={settings} />

@@ -12,6 +12,7 @@ import {
   toClientErrors,
   toClientForm,
   toClientInput,
+  toClientPatch,
   validateClient,
   type ClientForm,
   type ClientFormErrors,
@@ -47,9 +48,8 @@ function ClientFormBody({ client, onClose, onSaved }: Omit<ClientFormDrawerProps
   const formId = useId();
   const create = useCreateClient();
   const update = useUpdateClient();
-  const [form, setForm] = useState<ClientForm>(() =>
-    client ? toClientForm(client) : EMPTY_CLIENT_FORM,
-  );
+  const [start] = useState<ClientForm>(() => (client ? toClientForm(client) : EMPTY_CLIENT_FORM));
+  const [form, setForm] = useState(start);
   const [errors, setErrors] = useState<ClientFormErrors>({});
   const saving = create.isPending || update.isPending;
 
@@ -66,11 +66,13 @@ function ClientFormBody({ client, onClose, onSaved }: Omit<ClientFormDrawerProps
   const submit = async () => {
     const found = validateClient(form);
     if (Object.keys(found).length > 0) return reject(found);
-    const body = toClientInput(form);
+    const changes = client && toClientPatch(start, form);
+    if (changes && Object.keys(changes).length === 0) return onClose();
     try {
-      const saved = client
-        ? await update.mutateAsync({ id: client.id, body })
-        : await create.mutateAsync(body);
+      const saved =
+        client && changes
+          ? await update.mutateAsync({ id: client.id, body: changes })
+          : await create.mutateAsync(toClientInput(form));
       toast.success(client ? "Client saved" : `${saved.name} added`);
       onSaved?.(saved);
       onClose();
@@ -91,14 +93,14 @@ function ClientFormBody({ client, onClose, onSaved }: Omit<ClientFormDrawerProps
           void submit();
         }}
       >
-        <ClientFormFields form={form} errors={errors} onChange={change} />
+        <ClientFormFields form={form} ownId={client?.id} errors={errors} onChange={change} />
       </form>
       <DrawerFooter>
         <ProblemNote error={create.error ?? update.error} />
-        <Button variant="ghost" className="ml-auto" onClick={onClose} disabled={saving}>
+        <Button variant="ghost" className="ml-auto" onClick={onClose} busy={saving}>
           Cancel
         </Button>
-        <Button type="submit" form={formId} disabled={saving}>
+        <Button type="submit" form={formId} busy={saving}>
           <Check aria-hidden />
           {saving ? "Saving..." : client ? "Save changes" : "Add client"}
         </Button>

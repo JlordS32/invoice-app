@@ -18,6 +18,7 @@ export function DetailFields({ form, errors, onPatch }: DetailFieldsProps) {
         <TextField
           label="What is this invoice for"
           wide
+          required
           value={form.description}
           error={errors.description}
           input={{ name: DESCRIPTION_FIELD, placeholder: "For example: website refresh" }}
@@ -25,6 +26,7 @@ export function DetailFields({ form, errors, onPatch }: DetailFieldsProps) {
         />
         <TextField
           label="Invoice date"
+          required
           value={form.createdAt}
           error={errors.createdAt}
           input={{ type: "date" }}
@@ -32,6 +34,7 @@ export function DetailFields({ form, errors, onPatch }: DetailFieldsProps) {
         />
         <TextField
           label="Due date"
+          required
           value={form.paymentDue}
           error={errors.paymentDue}
           input={{ type: "date", min: form.createdAt || undefined }}

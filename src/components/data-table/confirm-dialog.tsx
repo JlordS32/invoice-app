@@ -47,7 +47,7 @@ export function ConfirmDialog({
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           <Button
             onClick={onConfirm}
-            disabled={pending}
+            busy={pending}
             className={cn(destructive && "bg-danger-solid text-white hover:bg-danger-solid/90")}
           >
             {pending ? "Working..." : confirmLabel}

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { TemplateSettings } from "@shared/contract";
 import { BODY_FONT_STACK, HEADING_FONT_STACK, NUMBER_FONT_STACK } from "../constants/template";
+import { spacingOf } from "./paper-spacing";
 import { PAPER_INK, headerColors, readableOn } from "./contrast";
 
 const SURFACES: Record<TemplateSettings["surface"], string> = {
@@ -21,9 +22,8 @@ export const PAPER_SIZE: Record<
 const railOf = (accent: string) =>
   `linear-gradient(to right, ${accent} ${RAIL_WIDTH}, transparent ${RAIL_WIDTH})`;
 
-const RAIL_WIDTH = "7px";
-const RAIL_BOX_WIDTH = "20px";
-const PAGE_MARGIN = "16mm";
+const RAIL_WIDTH = "8px";
+const PAGE_MARGIN = "12mm";
 const MONO_STACK = NUMBER_FONT_STACK.mono;
 
 type PaperStyle = CSSProperties & Record<`--paper-${string}`, string>;
@@ -39,7 +39,7 @@ export const buildCanvasStyle = (cfg: TemplateSettings): PaperStyle => {
     "--paper-num-font": NUMBER_FONT_STACK[cfg.numberStyle],
     "--paper-label-font": MONO_STACK,
     fontFamily: BODY_FONT_STACK[cfg.bodyFont],
-    fontSize: DENSITY_SPEC[cfg.density].fontSize,
+    fontSize: spacingOf(cfg).fontSize,
     lineHeight: 1.5,
     color: PAPER_INK.strong,
     backgroundColor: surface,
@@ -51,21 +51,21 @@ export const buildCanvasStyle = (cfg: TemplateSettings): PaperStyle => {
 const cssString = (text: string) =>
   `"${text.replace(/["\\<>]/g, "").replace(/[\n\r\f]/g, " ")}"`;
 
-const railEnds = (accent: string) =>
-  ["top-left", "bottom-left"]
-    .map((box) => `@${box} { content: ""; width: ${RAIL_BOX_WIDTH}; background: ${railOf(accent)}; }`)
-    .join("\n  ");
+const RAIL_BOXES = ["top-left-corner", "left-middle", "bottom-left-corner"];
+
+const railBoxes = (accent: string) =>
+  RAIL_BOXES.map((box) => `@${box} { content: ""; height: 100%; background: ${accent}; }`).join("\n  ");
 
 export const buildPageCss = (cfg: TemplateSettings, label: string): string => {
   const surface = SURFACES[cfg.surface];
   const hasRail = cfg.headerStyle === "rail";
-  const rail = hasRail ? `${railOf(cfg.accent)} ` : "";
+  const railWidth = hasRail ? RAIL_WIDTH : "0px";
   return `
 @page {
   size: ${PAPER_SIZE[cfg.paperSize].css};
-  margin: ${PAGE_MARGIN} 0;
-  background: ${rail}${surface};
-  ${hasRail ? railEnds(cfg.accent) : ""}
+  margin: ${PAGE_MARGIN} 0 ${PAGE_MARGIN} ${railWidth};
+  background: ${surface};
+  ${hasRail ? railBoxes(cfg.accent) : ""}
   @bottom-right {
     content: ${cssString(`${label} - page `)} counter(page) " of " counter(pages);
     font: 10px ${MONO_STACK};
@@ -75,40 +75,8 @@ export const buildPageCss = (cfg: TemplateSettings, label: string): string => {
 }
 @page :first { margin-top: 0; }
 @media print {
-  html:root { background: ${rail}${surface} !important; }
+  html:root { background: ${surface} !important; }
   html:root body { background: transparent !important; margin: 0; }
-  html:root article { background: transparent !important; }
+  html:root article { background: transparent !important; margin-left: -${railWidth}; }
 }`;
-};
-
-interface DensitySpec {
-  fontSize: string;
-  headPadY: string;
-  headPadYBand: string;
-  sectionGap: string;
-  itemsRowPadY: string;
-}
-
-export const DENSITY_SPEC: Record<TemplateSettings["density"], DensitySpec> = {
-  compact: {
-    fontSize: "11px",
-    headPadY: "30px 44px 16px",
-    headPadYBand: "28px 44px 22px",
-    sectionGap: "18px",
-    itemsRowPadY: "6px",
-  },
-  standard: {
-    fontSize: "12px",
-    headPadY: "40px 44px 22px",
-    headPadYBand: "38px 44px 30px",
-    sectionGap: "26px",
-    itemsRowPadY: "10px",
-  },
-  airy: {
-    fontSize: "12.5px",
-    headPadY: "52px 44px 30px",
-    headPadYBand: "52px 44px 38px",
-    sectionGap: "36px",
-    itemsRowPadY: "14px",
-  },
 };

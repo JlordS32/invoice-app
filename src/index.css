@@ -10,7 +10,7 @@
 @import "./app/styles/print.css";
 
 @custom-variant dark (&:is(.dark *));
-@custom-variant short (@media (height < 600px));
+@custom-variant short (@media ((height < 600px) or ((height < 700px) and (width < 640px))));
 
 @layer base {
     * {
@@ -25,6 +25,9 @@
     }
     html {
         @apply font-sans antialiased;
+    }
+    html:has([data-floating-bar]) {
+        scroll-padding-bottom: 6rem;
     }
     .font-mono, code, kbd, samp, pre {
         font-family: var(--font-mono);

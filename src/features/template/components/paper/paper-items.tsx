@@ -1,6 +1,6 @@
 import type { InvoiceDetail, TemplateSettings } from "@shared/contract";
 import { fmtMoney, fmtQuantity } from "@/lib/format";
-import { DENSITY_SPEC } from "../../utils/canvas-style";
+import { spacingOf } from "../../utils/paper-spacing";
 import { PAPER_INK } from "../../utils/contrast";
 import { PaperNumber } from "./paper-text";
 
@@ -13,7 +13,7 @@ const HEADINGS = ["Description", "Qty", "Rate", "Amount"] as const;
 const COLUMN_WIDTHS = ["auto", "76px", "118px", "128px"] as const;
 
 export function PaperItems({ invoice, cfg }: PaperItemsProps) {
-  const density = DENSITY_SPEC[cfg.density];
+  const density = spacingOf(cfg);
   const cellPad = `${density.itemsRowPadY} 0 ${density.itemsRowPadY} 12px`;
   return (
     <section className="px-11" style={{ paddingTop: density.sectionGap }}>

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   BatchResult,
   EmailInput,
+  EmailResult,
   InvoiceDetail,
   InvoiceInput,
   InvoicePatch,
@@ -34,11 +35,25 @@ export const useInvoice = (id: string | undefined) =>
     enabled: Boolean(id),
   });
 
-const useInvoiceMutation = <V>(mutationFn: (vars: V) => Promise<InvoiceDetail>) => {
+export const useLoadInvoice = () => {
+  const qc = useQueryClient();
+  return (id: string) =>
+    qc.fetchQuery({
+      queryKey: keys.invoice(id),
+      queryFn: () => http.get<InvoiceDetail>(pathOf(id)),
+      staleTime: 0,
+    });
+};
+
+const useMoneyMutation = <V, R>(
+  mutationFn: (vars: V) => Promise<R>,
+  invoiceOf: (result: R) => InvoiceDetail,
+) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: async (invoice) => {
+    onSuccess: async (result) => {
+      const invoice = invoiceOf(result);
       await refreshMoney(qc);
       qc.setQueryData(keys.invoice(invoice.id), invoice);
     },
@@ -48,6 +63,9 @@ const useInvoiceMutation = <V>(mutationFn: (vars: V) => Promise<InvoiceDetail>) 
   });
 };
 
+const useInvoiceMutation = <V>(mutationFn: (vars: V) => Promise<InvoiceDetail>) =>
+  useMoneyMutation(mutationFn, (invoice) => invoice);
+
 export const useCreateInvoice = () =>
   useInvoiceMutation((body: InvoiceInput) => http.post<InvoiceDetail>("/invoices", body));
 
@@ -56,16 +74,19 @@ export const useUpdateInvoice = () =>
     http.patch<InvoiceDetail>(pathOf(id), body),
   );
 
-const useInvoiceAction = (action: "issue" | "void" | "duplicate") =>
+const useInvoiceAction = (action: "issue" | "mark-sent" | "void" | "duplicate") =>
   useInvoiceMutation((id: string) => http.post<InvoiceDetail>(`${pathOf(id)}/${action}`));
 
 export const useIssueInvoice = () => useInvoiceAction("issue");
+export const useMarkSent = () => useInvoiceAction("mark-sent");
 export const useVoidInvoice = () => useInvoiceAction("void");
 export const useDuplicateInvoice = () => useInvoiceAction("duplicate");
 
 const useEmailInvoice = (action: "send" | "remind") =>
-  useInvoiceMutation(({ id, body }: { id: string; body: EmailInput }) =>
-    http.post<InvoiceDetail>(`${pathOf(id)}/${action}`, body),
+  useMoneyMutation(
+    ({ id, body }: { id: string; body: EmailInput }) =>
+      http.post<EmailResult>(`${pathOf(id)}/${action}`, body),
+    ({ invoice }) => invoice,
   );
 
 export const useSendInvoice = () => useEmailInvoice("send");

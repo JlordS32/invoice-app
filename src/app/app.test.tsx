@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
   clientFixture,
   fakeApi,
@@ -87,6 +87,23 @@ it("opens search from the keyboard and goes to the result", async () => {
   await screen.findByRole("option", { name: /hello@zoe.test/ });
   await userEvent.keyboard("{ArrowDown}{Enter}");
   await waitFor(() => expect(router.state.location.pathname).toBe("/clients/c1"));
+});
+
+it("opens the first match once the lists arrive when Enter came early", async () => {
+  const { router } = open("/nothing-here");
+  await screen.findByRole("heading", { level: 1, name: "There is no page here" });
+  const answer = window.fetch;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    await held;
+    return answer(url, init);
+  });
+  await userEvent.keyboard("{Control>}k{/Control}");
+  await userEvent.type(await screen.findByRole("combobox", { name: "Search" }), "INV-0006{Enter}");
+  expect(router.state.location.pathname).toBe("/nothing-here");
+  release();
+  await waitFor(() => expect(router.state.location.pathname).toBe("/invoices/i1"));
 });
 
 it("leaves shortcut letters alone while typing", async () => {

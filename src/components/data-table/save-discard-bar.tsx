@@ -41,7 +41,7 @@ export function SaveDiscardBar({
         size="sm"
         variant="ghost"
         onClick={onDiscard}
-        disabled={saving}
+        busy={saving}
         className="h-8 rounded-full text-background hover:bg-background/10 hover:text-background"
       >
         Discard
@@ -50,7 +50,7 @@ export function SaveDiscardBar({
         type="button"
         size="sm"
         onClick={onSave}
-        disabled={saving}
+        busy={saving}
         className="h-8 rounded-full bg-background text-foreground hover:bg-background/90"
       >
         <Check className="size-3.5" />

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ClientDto, ClientInput } from "@shared/contract";
+import type { ClientDto, ClientInput, ClientPatch } from "@shared/contract";
 
 export const EMPTY_CLIENT_FORM = {
   name: "",
@@ -48,6 +48,18 @@ export const toClientInput = (form: ClientForm): ClientInput => ({
     country: orNull(form.country),
   },
 });
+
+const changedKeys = <T extends object>(before: T, after: T): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(after).filter(([key, value]) => before[key as keyof T] !== value),
+  ) as Partial<T>;
+
+export const toClientPatch = (before: ClientForm, after: ClientForm): ClientPatch => {
+  const { address: oldAddress = {}, ...old } = toClientInput(before);
+  const { address: newAddress = {}, ...next } = toClientInput(after);
+  const address = changedKeys(oldAddress, newAddress);
+  return { ...changedKeys(old, next), ...(Object.keys(address).length > 0 && { address }) };
+};
 
 export const toClientErrors = (byPath: Record<string, string>): ClientFormErrors =>
   Object.entries(byPath).reduce<ClientFormErrors>((errors, [path, message]) => {

@@ -56,7 +56,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
   const [params, setParams] = useSearchParams();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const active = toTabId(params.get(TAB_PARAM));
-  const openTab = (id: SettingsTabId) => setParams({ [TAB_PARAM]: id }, { replace: true });
+  const openTab = (id: SettingsTabId) =>
+    setParams({ [TAB_PARAM]: id }, { replace: true, preventScrollReset: true });
   const form = useSettingsForm(settings, (path) => openTab(tabOfField(path)));
   const Section = SECTIONS[active];
 

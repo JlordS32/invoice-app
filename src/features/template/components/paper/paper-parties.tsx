@@ -1,7 +1,7 @@
 import type { InvoiceDetail, Party, TemplateSettings } from "@shared/contract";
 import { fmtTaxId } from "@/lib/format";
 import { PAPER_INK } from "../../utils/contrast";
-import { DENSITY_SPEC } from "../../utils/canvas-style";
+import { spacingOf } from "../../utils/paper-spacing";
 import { PaperLabel } from "./paper-text";
 
 interface PaperPartiesProps {
@@ -17,7 +17,7 @@ export function PaperParties({ invoice, cfg }: PaperPartiesProps) {
       className="grid gap-8 px-11"
       style={{
         gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)",
-        paddingTop: DENSITY_SPEC[cfg.density].sectionGap,
+        paddingTop: spacingOf(cfg).sectionGap,
       }}
     >
       <PartyBlock
@@ -46,8 +46,9 @@ function PartyBlock({ label, party, currency, legalName, website }: PartyBlockPr
     legalName,
     party.taxId && fmtTaxId(party.taxId, address.country, currency),
     address.street,
-    [address.city, address.postCode].filter(Boolean).join(" "),
-    address.country,
+    [[address.city, address.postCode].filter(Boolean).join(" "), address.country]
+      .filter(Boolean)
+      .join(", "),
     party.email,
     party.phone,
     website,

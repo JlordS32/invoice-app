@@ -1,8 +1,10 @@
 import { useEffect } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { InvoiceDetail, Settings } from "@shared/contract";
-import { ErrorState } from "@/components/data-table";
+import { EmptyState, ErrorState } from "@/components/data-table";
+import { Button } from "@/components/ui/button";
 import { PRINT_DIALOG_PARAM, useInvoice } from "@/features/invoices";
+import { isNotFound } from "@/lib/api-error";
 import { useSettings } from "@/features/settings";
 import { TemplateCanvas } from "@/features/template";
 import { usePrintReady } from "../hooks/use-print-ready";
@@ -15,13 +17,26 @@ export function PrintPage() {
   const error = invoice.error ?? settings.error;
 
   if (error && !hasBoth) {
+    const isMissing = isNotFound(error);
     const retry = () => {
       void invoice.refetch();
       void settings.refetch();
     };
     return (
       <main data-print-error="true" className="mx-auto max-w-xl p-8">
-        <ErrorState error={error} onRetry={retry} />
+        {isMissing ? (
+          <EmptyState
+            title="This invoice is not here"
+            body="It may have been deleted, or the link may be old."
+            action={
+              <Button asChild>
+                <Link to="/invoices">Back to invoices</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <ErrorState error={error} onRetry={retry} />
+        )}
       </main>
     );
   }

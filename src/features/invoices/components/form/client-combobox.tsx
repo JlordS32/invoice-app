@@ -22,6 +22,7 @@ export function ClientCombobox({ control, clients, selected, onPick, onNew }: Cl
       <PopoverTrigger asChild>
         <Button
           {...control}
+          aria-required={undefined}
           type="button"
           variant="outline"
           className="h-10 w-full justify-between rounded-lg px-3 font-normal"

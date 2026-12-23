@@ -37,7 +37,9 @@ export function InvoicesPage() {
       <PageHeader
         title="Invoices"
         subtitle={
-          invoices && !isEmpty ? `${countOf(invoices.length, "invoice")} in total.` : undefined
+          isEmpty
+            ? "Everything you bill, from draft to paid."
+            : invoices && `${countOf(invoices.length, "invoice")} in total.`
         }
         actions={
           !isEmpty && (
@@ -98,21 +100,23 @@ function InvoiceBrowser({ invoices, archivedCount, system, filters }: InvoiceBro
   const isArchive = filters.bucket === "archived";
   const inBucket = (invoices ?? []).filter((invoice) => invoice.archived === isArchive);
   const found = filterInvoices(inBucket, filters.filter, system?.today);
+  const tabs = invoices ? (
+    <ActiveArchivedTabs
+      value={filters.bucket}
+      onChange={filters.setBucket}
+      activeCount={invoices.length - archivedCount}
+      archivedCount={archivedCount}
+    />
+  ) : (
+    <Skeleton className="h-10 w-52 rounded-full" />
+  );
   return (
     <>
-      {invoices ? <InvoiceKpis /> : <KpiSkeleton label="Loading totals" />}
-      {invoices ? (
-        <ActiveArchivedTabs
-          value={filters.bucket}
-          onChange={filters.setBucket}
-          activeCount={invoices.length - archivedCount}
-          archivedCount={archivedCount}
-        />
-      ) : (
-        <Skeleton className="h-10 w-52 rounded-full" />
-      )}
+      {invoices ? <InvoiceKpis /> : <KpiSkeleton label="Loading totals" isCompact />}
+      {!isNarrow && tabs}
       <InvoiceFilterBar
         filters={filters}
+        tabs={tabs}
         layout={isNarrow ? null : layout}
         onLayoutChange={setLayout}
       />

@@ -10,7 +10,7 @@ import {
   useAddPayment,
   useDeleteInvoice,
   useDuplicateInvoice,
-  useIssueInvoice,
+  useMarkSent,
   useRemovePayment,
   useUpdateInvoice,
   useVoidInvoice,
@@ -26,7 +26,7 @@ export const useInvoiceActions = (invoice: InvoiceSummary) => {
   const { data: system } = useSystem();
   const [panel, setPanel] = useState<OpenPanel>(null);
   const [confirming, setConfirming] = useState<Confirming>(null);
-  const issue = useIssueInvoice();
+  const markSent = useMarkSent();
   const voiding = useVoidInvoice();
   const remove = useDeleteInvoice();
   const duplicate = useDuplicateInvoice();
@@ -72,7 +72,7 @@ export const useInvoiceActions = (invoice: InvoiceSummary) => {
   const confirm = () => {
     const onSettled = () => setConfirming(null);
     if (confirming === "mark-sent")
-      issue.mutate(id, {
+      markSent.mutate(id, {
         onError,
         onSettled,
         onSuccess: (sent) => toast.success(`${sent.number ?? "Invoice"} is marked as sent.`),
@@ -99,14 +99,14 @@ export const useInvoiceActions = (invoice: InvoiceSummary) => {
       { id, paymentId: payment.id },
       {
         onError,
-        onSuccess: () =>
+        onSuccess: ({ version }) =>
           toast.success(`Payment of ${fmtMoney(amount, invoice.currency)} removed.`, {
             duration: TOAST_WITH_ACTION_MS,
             action: {
               label: "Undo",
               onClick: () =>
                 addPayment.mutate(
-                  { id, body: { amount, date, method, note } },
+                  { id, body: { amount, date, method, note, version } },
                   { onError, onSuccess: () => toast.success("Payment is back.") },
                 ),
             },
@@ -122,7 +122,7 @@ export const useInvoiceActions = (invoice: InvoiceSummary) => {
     confirming,
     cancelConfirm: () => setConfirming(null),
     confirm,
-    isConfirmPending: issue.isPending || voiding.isPending || remove.isPending,
+    isConfirmPending: markSent.isPending || voiding.isPending || remove.isPending,
     isBusy: duplicate.isPending || update.isPending || removePayment.isPending,
     canDownload: Boolean(system),
     takeBackPayment,

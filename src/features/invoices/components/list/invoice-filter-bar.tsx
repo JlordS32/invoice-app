@@ -1,15 +1,16 @@
+import type { ReactNode } from "react";
 import { Calendar, Grid3x3, List, ListFilter, Rows3 } from "lucide-react";
 import {
   DropdownChip,
-  FilterToggleChip,
   LayoutSwitcher,
   SearchInput,
   type LayoutOption,
 } from "@/components/data-table";
 import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { DATE_RANGES, SORTS } from "../../constants/filters";
-import { ALL_STATUSES, STATUS_META } from "../../constants/status";
 import type { InvoiceFilters } from "../../hooks/use-invoice-filters";
+import { FilterPopover } from "./filter-popover";
+import { StatusChips } from "./status-chips";
 
 export type InvoiceLayout = "cards" | "list" | "compact";
 
@@ -21,30 +22,29 @@ const LAYOUTS: LayoutOption<InvoiceLayout>[] = [
 
 interface InvoiceFilterBarProps {
   filters: InvoiceFilters;
+  tabs: ReactNode;
   layout: InvoiceLayout | null;
   onLayoutChange: (layout: InvoiceLayout) => void;
 }
 
-export function InvoiceFilterBar({ filters, layout, onLayoutChange }: InvoiceFilterBarProps) {
+export function InvoiceFilterBar({ filters, tabs, layout, onLayoutChange }: InvoiceFilterBarProps) {
   const { filter } = filters;
+  const search = {
+    value: filter.query,
+    onChange: filters.setQuery,
+    label: "Search number, client, email or amount",
+  };
+  if (!layout)
+    return (
+      <div className="flex items-center gap-2">
+        <SearchInput {...search} placeholder="Search" minWidth={0} />
+        <FilterPopover filters={filters} tabs={tabs} />
+      </div>
+    );
   return (
     <div className="flex flex-wrap items-center gap-2.5">
-      <SearchInput
-        value={filter.query}
-        onChange={filters.setQuery}
-        placeholder="Search number, client, email or amount"
-      />
-      <div role="group" aria-label="Status" className="flex flex-wrap items-center gap-1.5">
-        {ALL_STATUSES.map((status) => (
-          <FilterToggleChip
-            key={status}
-            label={STATUS_META[status].label}
-            active={filter.statuses.includes(status)}
-            onToggle={() => filters.toggleStatus(status)}
-            dotClass={STATUS_META[status].dotClass}
-          />
-        ))}
-      </div>
+      <SearchInput {...search} placeholder={search.label} />
+      <StatusChips filters={filters} />
       <div className="flex flex-wrap items-center gap-2 md:ml-auto">
         <ChoiceChip
           icon={Calendar}
@@ -60,7 +60,7 @@ export function InvoiceFilterBar({ filters, layout, onLayoutChange }: InvoiceFil
           value={filter.sort}
           onChange={filters.setSort}
         />
-        {layout && <LayoutSwitcher value={layout} onChange={onLayoutChange} options={LAYOUTS} />}
+        <LayoutSwitcher value={layout} onChange={onLayoutChange} options={LAYOUTS} />
       </div>
     </div>
   );

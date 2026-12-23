@@ -11,10 +11,12 @@ interface MoneyFieldsProps {
   errors: FieldErrors;
   currency: Currency;
   taxLabel: string;
+  hasTax: boolean;
   onPatch: (changes: Partial<BillingForm>) => void;
 }
 
-export function MoneyFields({ form, errors, currency, taxLabel, onPatch }: MoneyFieldsProps) {
+export function MoneyFields(props: MoneyFieldsProps) {
+  const { form, errors, currency, taxLabel, hasTax, onPatch } = props;
   const { discountPercent, taxRate } = toBillingBody(form);
   return (
     <>
@@ -23,6 +25,7 @@ export function MoneyFields({ form, errors, currency, taxLabel, onPatch }: Money
           items={form.items}
           errors={errors}
           currency={currency}
+          tax={{ label: taxLabel, rate: taxRate }}
           onChange={(items) => onPatch({ items })}
         />
       </FormSection>
@@ -36,14 +39,16 @@ export function MoneyFields({ form, errors, currency, taxLabel, onPatch }: Money
             input={{ inputMode: "decimal", autoComplete: "off" }}
             onChange={(value) => onPatch({ discountPercent: value })}
           />
-          <TextField
-            label={`${taxLabel} %`}
-            mono
-            value={form.taxRate}
-            error={errors.taxRate}
-            input={{ inputMode: "decimal", autoComplete: "off" }}
-            onChange={(value) => onPatch({ taxRate: value })}
-          />
+          {hasTax && (
+            <TextField
+              label={`${taxLabel} %`}
+              mono
+              value={form.taxRate}
+              error={errors.taxRate}
+              input={{ inputMode: "decimal", autoComplete: "off" }}
+              onChange={(value) => onPatch({ taxRate: value })}
+            />
+          )}
         </FieldGrid>
         <div className="rounded-xl bg-surface-sunken p-4">
           <TotalsList

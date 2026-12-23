@@ -49,7 +49,7 @@ export const useBulkActions = (selected: InvoiceSummary[], clear: () => void) =>
           if (result.updated.length === 0) return;
           toast.success(`${countOf(result.updated.length, "draft")} deleted.`, {
             description:
-              skipped > 0 ? `${countOf(skipped, "sent invoice")} skipped.` : undefined,
+              skipped > 0 ? `${countOf(skipped, "issued invoice")} skipped.` : undefined,
           });
         },
       },

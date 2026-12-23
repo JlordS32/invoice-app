@@ -35,7 +35,7 @@ export function BulkActions({ selected, isArchive, onClear }: BulkActionsProps) 
         title={`Delete ${countOf(draftCount, "draft")}?`}
         body={
           bulk.skipped > 0
-            ? `Only drafts can be deleted, so ${countOf(bulk.skipped, "sent invoice")} will be skipped. Deleted drafts can't be brought back.`
+            ? `Only drafts can be deleted, so ${countOf(bulk.skipped, "issued invoice")} will be skipped. Deleted drafts can't be brought back.`
             : "Deleted drafts can't be brought back."
         }
         confirmLabel="Delete"

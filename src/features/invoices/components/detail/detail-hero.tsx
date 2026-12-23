@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { InvoiceDetail } from "@shared/contract";
 import { FitText } from "@/components/fit-text";
 import { StatusPill } from "@/components/status-pill";
 import type { InvoiceActions } from "../../hooks/use-invoice-actions";
+import { isWaitingToBeSent } from "../../utils/lifecycle";
 import { ActionBar } from "./action-bar";
 
 interface DetailHeroProps {
@@ -42,12 +44,26 @@ export function DetailHero({ invoice, needsResend, actions }: DetailHeroProps) {
         <ActionBar invoice={invoice} needsResend={needsResend} actions={actions} />
       </div>
       {needsResend && (
-        <p className="rounded-xl bg-status-pending-bg px-4 py-3 text-[13px] text-status-pending-fg">
+        <Notice>
           You changed this invoice after it was sent. {invoice.client.name} may still have the older
           version until you send it again.
-        </p>
+        </Notice>
+      )}
+      {isWaitingToBeSent(invoice) && (
+        <Notice>
+          <strong className="font-semibold">Not sent yet.</strong> It has its number and counts as
+          money owed, but {invoice.client.name} does not have it.
+        </Notice>
       )}
     </header>
+  );
+}
+
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-xl bg-status-pending-bg px-4 py-3 text-[13px] text-status-pending-fg wrap-anywhere">
+      {children}
+    </p>
   );
 }
 

@@ -15,6 +15,7 @@ import {
   PAPER_SIZE_OPTIONS,
   SURFACE_OPTIONS,
 } from "../constants/template";
+import { Button } from "@/components/ui/button";
 import type { UpdateTemplate } from "../types/template";
 import { HeaderStyleCards } from "./header-style-cards";
 import { SwatchGrid } from "./swatch-grid";
@@ -23,6 +24,7 @@ import { ControlRow, TemplateControlSection } from "./template-control-section";
 interface TemplateControlsProps {
   cfg: TemplateSettings;
   update: UpdateTemplate;
+  onReset: () => void;
 }
 
 const SWITCHES = [
@@ -33,7 +35,7 @@ const SWITCHES = [
   { key: "showSignature", label: "Signature line" },
 ] as const;
 
-export function TemplateControls({ cfg, update }: TemplateControlsProps) {
+export function TemplateControls({ cfg, update, onReset }: TemplateControlsProps) {
   const segment = <K extends keyof TemplateSettings>(
     key: K,
     label: string,
@@ -117,6 +119,9 @@ export function TemplateControls({ cfg, update }: TemplateControlsProps) {
           onChange={(value) => update("footerNote", value)}
         />
       </TemplateControlSection>
+      <Button variant="link" className="self-start text-muted-foreground" onClick={onReset}>
+        Reset to default
+      </Button>
     </div>
   );
 }

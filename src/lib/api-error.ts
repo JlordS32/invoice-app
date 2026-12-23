@@ -34,6 +34,11 @@ export class ApiError extends Error {
   }
 }
 
+const NOT_FOUND = 404;
+
+export const isNotFound = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === NOT_FOUND;
+
 const isServerDown = (status: number) => status >= BAD_GATEWAY;
 
 const unreadableError = (res: Response): ApiErrorBody => ({

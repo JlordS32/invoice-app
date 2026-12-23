@@ -5,7 +5,7 @@ import { PageFrame } from "@/components/layout/page-frame";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ActivityFeed, useEvents } from "@/features/events";
-import { ApiError } from "@/lib/api-error";
+import { isNotFound } from "@/lib/api-error";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { useInvoice } from "../api/invoices";
@@ -19,13 +19,12 @@ import { Card } from "../components/shared/card";
 import { useInvoiceActions } from "../hooks/use-invoice-actions";
 import { wasEditedAfterSending } from "../utils/lifecycle";
 
-const NOT_FOUND = 404;
 const ROOM_FOR_PREVIEW = "(min-width: 1240px)";
 
 export function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: invoice, error, refetch } = useInvoice(id);
-  const isMissing = error instanceof ApiError && error.status === NOT_FOUND;
+  const isMissing = isNotFound(error);
 
   if (invoice && !isMissing) return <LoadedInvoice key={invoice.id} invoice={invoice} />;
   return (

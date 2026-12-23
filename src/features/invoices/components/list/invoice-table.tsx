@@ -34,12 +34,12 @@ export function InvoiceTable({ invoices, selection, today }: InvoiceListProps) {
                 ariaLabel="Select every invoice on this page"
               />
             </TableHead>
-            <TableHead className={cn(HEAD, "w-[104px] @4xl:w-[140px]")}>Invoice</TableHead>
-            <TableHead className={HEAD}>Client</TableHead>
+            <TableHead className={cn(HEAD, "w-[104px] @4xl:w-[124px]")}>Invoice</TableHead>
+            <TableHead className={cn(HEAD, "@5xl:w-[27%]")}>Client</TableHead>
             <TableHead className={cn(HEAD, "hidden @5xl:table-cell")}>For</TableHead>
-            <TableHead className={cn(HEAD, "w-[116px] @4xl:w-[150px]")}>Due</TableHead>
-            <TableHead className={cn(HEAD, "w-[112px] @4xl:w-[136px]")}>Status</TableHead>
-            <TableHead className={cn(HEAD, "w-[124px] text-right @4xl:w-[160px]")}>Total</TableHead>
+            <TableHead className={cn(HEAD, "w-[116px] @4xl:w-[136px]")}>Due</TableHead>
+            <TableHead className={cn(HEAD, "w-[112px] @4xl:w-[128px]")}>Status</TableHead>
+            <TableHead className={cn(HEAD, "w-[124px] text-right @4xl:w-[144px]")}>Total</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -89,7 +89,7 @@ function InvoiceRow({ invoice, today, isSelected, onToggle }: InvoiceItemProps) 
             <ClientAvatar name={invoice.client.name} />
           </div>
           <div className="min-w-0">
-            <div className="truncate text-[14px] font-medium">{invoice.client.name}</div>
+            <div className="line-clamp-2 text-[14px] font-medium whitespace-normal wrap-anywhere">{invoice.client.name}</div>
             <div className="truncate text-xs text-muted-foreground">
               {invoice.client.email ?? "No email"}
             </div>

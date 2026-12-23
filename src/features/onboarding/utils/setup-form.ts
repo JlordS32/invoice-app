@@ -1,4 +1,5 @@
 import type { Currency, Settings, SettingsPatch } from "@shared/contract";
+import { paperSizeFor, taxFor } from "@/features/settings";
 import { UNKNOWN_ZONE, browserPlace, guessCurrency } from "./guess-place";
 
 export interface SetupForm {
@@ -40,6 +41,7 @@ const PATHS: Record<keyof SetupForm, keyof Settings> = {
 };
 
 const FIELDS = Object.keys(PATHS) as (keyof SetupForm)[];
+const TAX_FIELDS: (keyof SetupForm)[] = ["taxLabel", "taxRate"];
 const MAX_TAX = 100;
 
 export const toSetupForm = (settings: Settings): SetupForm =>
@@ -50,19 +52,27 @@ export const toSetupForm = (settings: Settings): SetupForm =>
     ]),
   ) as unknown as SetupForm;
 
+export const withCurrency = (form: SetupForm, currency: Currency): SetupForm => ({
+  ...form,
+  ...taxFor(form, currency, form.currency),
+  currency,
+});
+
 export const startSetupForm = (settings: Settings, place = browserPlace()): SetupForm => {
   const form = toSetupForm(settings);
   if (form.displayName) return form;
   return {
-    ...form,
-    currency: guessCurrency(place) ?? form.currency,
+    ...withCurrency(form, guessCurrency(place) ?? form.currency),
     timezone: form.timezone === UNKNOWN_ZONE ? place.timeZone : form.timezone,
   };
 };
 
 export const toSetupPatch = (form: SetupForm): SettingsPatch => {
-  const patch: Record<string, Record<string, unknown>> = {};
+  const patch: Record<string, Record<string, unknown>> = {
+    template: { paperSize: paperSizeFor(form.currency) },
+  };
   for (const field of FIELDS) {
+    if (!form.taxRegistered && TAX_FIELDS.includes(field)) continue;
     const value = form[field];
     const section = PATHS[field];
     patch[section] = {
@@ -79,7 +89,9 @@ export const validateSetup = (form: SetupForm): SetupErrors => {
   if (!Number.isInteger(form.nextNumber) || form.nextNumber < 1) {
     errors.nextNumber = "Enter a whole number, 1 or more";
   }
-  if (form.taxRegistered && !(form.taxRate >= 0 && form.taxRate <= MAX_TAX)) {
+  if (form.taxRegistered && !form.taxLabel.trim()) errors.taxLabel = "Enter a name, such as VAT";
+  if (form.taxRegistered && Number.isNaN(form.taxRate)) errors.taxRate = "Enter your tax rate";
+  else if (form.taxRegistered && !(form.taxRate >= 0 && form.taxRate <= MAX_TAX)) {
     errors.taxRate = "Enter a percentage from 0 to 100";
   }
   return errors;

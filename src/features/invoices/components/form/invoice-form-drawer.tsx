@@ -1,10 +1,10 @@
 import { useState } from "react";
-import type { InvoiceDetail, InvoiceSummary } from "@shared/contract";
+import type { InvoiceSummary } from "@shared/contract";
 import { ErrorState, SkeletonBlocks } from "@/components/data-table";
 import { Drawer, DrawerBody } from "@/components/drawer";
 import { useSettings } from "@/features/settings";
 import { useSystem } from "@/features/system";
-import { useInvoice } from "../../api/invoices";
+import { useOpenedInvoice } from "../../hooks/use-opened-invoice";
 import { InvoiceEmailDrawer } from "../email/invoice-email-drawer";
 import { InvoiceFormSheet } from "./invoice-form-sheet";
 
@@ -16,35 +16,52 @@ interface InvoiceFormDrawerProps {
 }
 
 export function InvoiceFormDrawer({ open, ...props }: InvoiceFormDrawerProps) {
-  return open ? <OpenInvoiceForm {...props} /> : null;
+  return open ? <InvoiceSteps {...props} /> : null;
 }
 
-const useOpenedInvoice = (id: string | undefined) => {
-  const detail = useInvoice(id);
-  const [opened, setOpened] = useState<InvoiceDetail | undefined>();
-  const [round, setRound] = useState(0);
-  if (!opened && detail.data && !detail.isFetching) setOpened(detail.data);
-  const reload = async () => {
-    const { data } = await detail.refetch();
-    if (!data) return;
-    setOpened(data);
-    setRound((current) => current + 1);
-  };
-  return { detail, opened, round, reload };
-};
+interface Step {
+  name: "form" | "email";
+  invoiceId?: string;
+}
 
-function OpenInvoiceForm({ onClose, invoice, clientId }: Omit<InvoiceFormDrawerProps, "open">) {
-  const [emailingId, setEmailingId] = useState<string | null>(null);
+function InvoiceSteps({ onClose, invoice, clientId }: Omit<InvoiceFormDrawerProps, "open">) {
+  const [step, setStep] = useState<Step>({ name: "form", invoiceId: invoice?.id });
+  if (step.name === "email" && step.invoiceId) {
+    return (
+      <InvoiceEmailDrawer
+        invoiceId={step.invoiceId}
+        kind="send"
+        open
+        onClose={onClose}
+        onEdit={() => setStep({ ...step, name: "form" })}
+      />
+    );
+  }
+  return (
+    <InvoiceFormLoader
+      invoiceId={step.invoiceId}
+      clientId={clientId}
+      onClose={onClose}
+      onEmail={(invoiceId) => setStep({ name: "email", invoiceId })}
+    />
+  );
+}
+
+interface InvoiceFormLoaderProps {
+  invoiceId?: string;
+  clientId?: string;
+  onClose: () => void;
+  onEmail: (invoiceId: string) => void;
+}
+
+function InvoiceFormLoader({ invoiceId, clientId, onClose, onEmail }: InvoiceFormLoaderProps) {
   const settings = useSettings();
   const system = useSystem();
-  const { detail, opened, round, reload } = useOpenedInvoice(invoice?.id);
-  const waiting = [settings, system, ...(invoice ? [detail] : [])];
+  const { detail, opened, round, reload } = useOpenedInvoice(invoiceId);
+  const waiting = [settings, system, ...(invoiceId ? [detail] : [])];
   const failed = waiting.filter((query) => query.isError && !query.data);
 
-  if (emailingId) {
-    return <InvoiceEmailDrawer invoiceId={emailingId} kind="send" open onClose={onClose} />;
-  }
-  if (settings.data && system.data && (!invoice || opened)) {
+  if (settings.data && system.data && (!invoiceId || opened)) {
     return (
       <InvoiceFormSheet
         key={round}
@@ -54,15 +71,15 @@ function OpenInvoiceForm({ onClose, invoice, clientId }: Omit<InvoiceFormDrawerP
         invoice={opened}
         clientId={clientId}
         onClose={onClose}
-        onEmail={setEmailingId}
-        onReload={() => void reload()}
+        onEmail={onEmail}
+        onReload={reload}
       />
     );
   }
   return (
     <Drawer
       width="wide"
-      title={invoice ? "Edit invoice" : "New invoice"}
+      title={invoiceId ? "Edit invoice" : "New invoice"}
       description="Getting your details ready."
       onClose={onClose}
     >

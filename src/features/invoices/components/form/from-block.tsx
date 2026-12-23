@@ -50,7 +50,7 @@ export function FromBlock({ business }: { business: BusinessSettings }) {
 export function IssuedFromBlock({ sender }: { sender: Sender }) {
   return (
     <FormSection title="From">
-      <Lines name={sender.name} lines={["Saved with this invoice when it was sent."]} isExtra />
+      <Lines name={sender.name} lines={["Saved with this invoice when it got its number."]} isExtra />
     </FormSection>
   );
 }

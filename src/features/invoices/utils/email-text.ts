@@ -11,6 +11,17 @@ const TEMPLATE_KEYS: Record<EmailKind, { subject: keyof EmailSettings; body: key
     remind: { subject: "reminderSubject", body: "reminderBody" },
   };
 
+const paidText = ({ paidOn }: InvoiceDetail) => ({
+  subject: "Copy of invoice {number} from {business}",
+  body: [
+    "Hi {client},",
+    "Here is a copy of invoice {number} for {description}.",
+    `Total: {total}\n${paidOn ? `Paid in full: ${fmtDate(paidOn)}` : "Paid in full"}`,
+    "There is nothing more to pay.",
+    "Thank you,\n{business}",
+  ].join("\n\n"),
+});
+
 export const fillEmailText = (
   text: string,
   invoice: InvoiceDetail,
@@ -31,11 +42,16 @@ export const fillEmailText = (
 };
 
 export const buildEmail = (kind: EmailKind, invoice: InvoiceDetail, settings: Settings) => {
-  const keys = TEMPLATE_KEYS[kind];
   const business = settings.business.displayName || settings.business.legalName;
-  const fill = (key: keyof EmailSettings) =>
-    fillEmailText(String(settings.email[key]), invoice, business);
-  return { subject: fill(keys.subject), body: fill(keys.body) };
+  const keys = TEMPLATE_KEYS[kind];
+  const text =
+    invoice.status === "paid"
+      ? paidText(invoice)
+      : { subject: String(settings.email[keys.subject]), body: String(settings.email[keys.body]) };
+  return {
+    subject: fillEmailText(text.subject, invoice, business),
+    body: fillEmailText(text.body, invoice, business),
+  };
 };
 
 export const withNumber = (text: string, number: string | null): string =>

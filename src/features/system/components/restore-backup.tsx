@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { showApiError } from "@/lib/api-error";
+import { cn } from "@/lib/utils";
 import { useRestoreBackup } from "../api/system";
 
 interface RestoreBackupProps {
@@ -29,7 +30,10 @@ export function RestoreBackup({ label = "Restore a backup", variant = "outline" 
 
   return (
     <>
-      <Button variant={variant} onClick={() => inputRef.current?.click()}>
+      <Button
+        variant={variant}
+        className={cn(variant === "link" && "h-auto px-0")}
+        onClick={() => inputRef.current?.click()}>
         {variant !== "link" && <Upload aria-hidden />}
         {label}
       </Button>

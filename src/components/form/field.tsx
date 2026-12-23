@@ -14,6 +14,7 @@ export interface ControlProps {
   id: string;
   "aria-invalid": boolean;
   "aria-describedby": string | undefined;
+  "aria-required": true | undefined;
 }
 
 interface FieldProps extends FieldBaseProps {
@@ -28,15 +29,18 @@ export function Field({ label, hint, error, wide, required, className, children 
     <div className={cn("flex min-w-0 flex-col gap-1.5", wide && "sm:col-span-2", className)}>
       <label
         htmlFor={id}
-        className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
+        className={cn(
+          "font-mono text-[11px] tracking-wider text-muted-foreground uppercase",
+          required && "after:ml-1 after:text-status-overdue-fg after:content-['*'/'']",
+        )}
       >
         {label}
-        {required && <span className="ml-1.5 normal-case">(required)</span>}
       </label>
       {children({
         id,
         "aria-invalid": Boolean(error),
         "aria-describedby": note ? noteId : undefined,
+        "aria-required": required || undefined,
       })}
       {note && (
         <div

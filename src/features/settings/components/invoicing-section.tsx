@@ -1,16 +1,17 @@
 import { FieldGrid, NumberField, SwitchField, TextAreaField, TextField } from "@/components/form";
 import type { SettingsFormApi } from "../types/form";
 import { nextInvoiceNumber } from "../utils/next-number";
+import { switchTax } from "../utils/tax-choice";
 import { SettingsCard } from "./settings-card";
 
 export function InvoicingSection({ draft, errors, update }: SettingsFormApi) {
-  const { invoicing } = draft;
+  const { invoicing, business } = draft;
 
   return (
     <>
       <SettingsCard
         title="Invoice numbers"
-        hint="A draft gets the next number when you mark it as sent. Numbers are never reused."
+        hint="A draft gets the next number when you send it or mark it as sent. Numbers are never reused."
       >
         <FieldGrid className="lg:grid-cols-3">
           <TextField
@@ -22,6 +23,7 @@ export function InvoicingSection({ draft, errors, update }: SettingsFormApi) {
           />
           <NumberField
             label="Next number"
+            required
             whole
             value={invoicing.nextNumber}
             error={errors["invoicing.nextNumber"]}
@@ -29,6 +31,7 @@ export function InvoicingSection({ draft, errors, update }: SettingsFormApi) {
           />
           <NumberField
             label="Digits"
+            required
             whole
             hint="Fills the front with zeros."
             value={invoicing.padding}
@@ -49,12 +52,15 @@ export function InvoicingSection({ draft, errors, update }: SettingsFormApi) {
           label="I am registered for tax"
           hint="Turn this on if you charge GST, VAT or sales tax."
           checked={invoicing.taxRegistered}
-          onChange={(taxRegistered) => update("invoicing", { taxRegistered })}
+          onChange={(taxRegistered) =>
+            update("invoicing", switchTax(taxRegistered, invoicing, business.currency))
+          }
         />
         {invoicing.taxRegistered && (
           <FieldGrid>
             <TextField
               label="Tax name"
+              required
               hint="Such as GST or VAT."
               value={invoicing.taxLabel}
               error={errors["invoicing.taxLabel"]}
@@ -62,6 +68,7 @@ export function InvoicingSection({ draft, errors, update }: SettingsFormApi) {
             />
             <NumberField
               label="Tax rate"
+              required
               suffix="%"
               value={invoicing.taxRate}
               error={errors["invoicing.taxRate"]}
@@ -75,6 +82,7 @@ export function InvoicingSection({ draft, errors, update }: SettingsFormApi) {
         <FieldGrid>
           <NumberField
             label="Payment terms"
+            required
             whole
             suffix="days"
             hint="How long clients have to pay. Use 0 for due on the day."

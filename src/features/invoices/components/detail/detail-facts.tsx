@@ -14,7 +14,7 @@ export function DetailFacts({ invoice }: { invoice: InvoiceDetail }) {
   const isLate = invoice.status === "overdue";
   const closed = invoice.status === "paid" || invoice.status === "void";
   const amount = closed || invoice.status === "draft" ? invoice.total : invoice.amountDue;
-  const amountLabel = closed || invoice.status === "draft" ? "Total" : "Still owed";
+  const amountLabel = closed || invoice.status === "draft" ? "Total" : "Owed to you";
   return (
     <dl className="grid gap-x-7 gap-y-6 sm:grid-cols-3">
       <Fact label="Invoice date" value={fmtDate(invoice.createdAt)} note={termsLabel(invoice.paymentTerms)} />
