@@ -3,14 +3,14 @@ import { closeDatabase, databaseFile, openDatabase, sqlite } from "@/db/client";
 import { needsUpgrade, runMigrations } from "@/db/migrate";
 import { today } from "@/features/settings";
 import { log } from "@/utils/log";
-import { keepCopy, listBackups, removeLeftovers } from "./backups.files";
+import { keepDaily, keepSafetyCopy, listBackups, removeLeftovers } from "./backups.files";
 
 let copying: Promise<unknown> | null = null;
 
 export const prepareDatabase = async (): Promise<void> => {
 	openDatabase();
 	removeLeftovers();
-	const copy = needsUpgrade(sqlite) && databaseFile() ? await keepCopy("before-upgrade") : null;
+	const copy = needsUpgrade(sqlite) && databaseFile() ? await keepSafetyCopy("before-upgrade") : null;
 	try {
 		runMigrations(sqlite);
 	} catch (err) {
@@ -29,7 +29,7 @@ export const backupsService = {
 		if (!databaseFile() || copying) return;
 		const label = today();
 		if (listBackups("daily").some(({ name }) => name === `daily-${label}.db`)) return;
-		copying = keepCopy("daily", label);
+		copying = keepDaily(label);
 		try {
 			await copying;
 		} finally {

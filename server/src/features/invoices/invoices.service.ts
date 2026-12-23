@@ -10,7 +10,7 @@ import { fromCents } from "@/utils/money";
 import { assertIdle } from "./invoices.activity";
 import { checkedTotals, itemRows } from "./invoices.amounts";
 import { issueInvoice, settleInvoice } from "./invoices.lifecycle";
-import { invoiceDetail, loadInvoice, subjectOf } from "./invoices.load";
+import { invoiceDetail, loadInvoice, lockedError, subjectOf } from "./invoices.load";
 import { toSummary } from "./invoices.mapper";
 import { listInvoices } from "./invoices.query";
 import { invoicesRepository, type InvoiceRecord } from "./invoices.repository";
@@ -26,6 +26,8 @@ export interface DraftFields {
 	discountPercent: number;
 	notes: string | null;
 	items: LineItemInput[];
+	recurringId?: string;
+	recurringDate?: string;
 }
 
 const canEdit = ({ invoice }: InvoiceRecord) =>
@@ -37,11 +39,22 @@ const checkClient = ({ invoice }: InvoiceRecord, clientId: string) => {
 	clientsService.row(clientId);
 };
 
-const edit = (record: InvoiceRecord, change: Omit<InvoiceChange, "archived">): void => {
+type Edit = Omit<InvoiceChange, "archived" | "version">;
+
+const withDueDate = (change: Edit, issuedOn: string): Edit =>
+	change.paymentTerms === undefined || change.paymentDue !== undefined
+		? change
+		: {
+				...change,
+				paymentDue: addDays(change.createdAt ?? issuedOn, change.paymentTerms),
+			};
+
+const edit = (record: InvoiceRecord, requested: Edit): void => {
 	const { invoice } = record;
+	const change = withDueDate(requested, invoice.createdAt);
 	const { id } = invoice;
 	assertIdle(id);
-	if (!canEdit(record)) throw errors.invoiceLocked({ id, status: invoice.status });
+	if (!canEdit(record)) throw lockedError(record);
 	if (change.clientId) checkClient(record, change.clientId);
 
 	const { items, ...columns } = change;
@@ -101,14 +114,25 @@ export const invoicesService = {
 		});
 	},
 
-	update(id: string, { archived, ...change }: InvoiceChange): InvoiceDetail {
+	update(id: string, { archived, version, ...change }: InvoiceChange): InvoiceDetail {
 		return inTransaction(() => {
 			const record = loadInvoice(id);
+			if (version !== record.invoice.version)
+				throw errors.invoiceChanged({ id, version: record.invoice.version });
 			if (Object.keys(change).length > 0) edit(record, change);
-			if (archived !== undefined) invoicesRepository.update(id, { archived });
+			if (archived !== undefined) this.setArchived(id, archived);
 			return invoiceDetail(id);
 		});
 	},
+
+	setArchived(id: string, archived: boolean): void {
+		inTransaction(() => {
+			if (loadInvoice(id).invoice.archived !== archived)
+				invoicesRepository.update(id, { archived });
+		});
+	},
+
+	hasRepeat: invoicesRepository.hasRepeat,
 
 	duplicate(id: string): InvoiceDetail {
 		return inTransaction(() => {

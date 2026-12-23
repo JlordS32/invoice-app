@@ -1,6 +1,13 @@
 import type { InvoiceDetail } from "@shared/contract";
 import { inTransaction } from "@/db/client";
-import { emailService, fillTemplate, type Attachment } from "@/features/email";
+import {
+	emailService,
+	fillTemplate,
+	mayHaveArrived,
+	type Attachment,
+	type Delivery,
+	type MissedCopy,
+} from "@/features/email";
 import { eventsService } from "@/features/events";
 import { pdfFileName, pdfService } from "@/features/pdf";
 import { settingsService } from "@/features/settings";
@@ -9,8 +16,8 @@ import { errors } from "@/utils/errors";
 import { formatCents, formatDay } from "@/utils/format";
 import { HttpError } from "@/utils/http-error";
 import { toCents } from "@/utils/money";
-import { holdNumber, whileSending } from "./invoices.activity";
-import { applyIssue, planIssue, withPlan } from "./invoices.lifecycle";
+import { whileSending } from "./invoices.activity";
+import { applyIssue, claimIssue, withPlan } from "./invoices.lifecycle";
 import { describeInvoice, invoiceDetail, loadInvoice, subjectOf } from "./invoices.load";
 import { invoicesRepository, type InvoiceRecord } from "./invoices.repository";
 import type { EmailMessage } from "./invoices.validation";
@@ -31,12 +38,16 @@ export const renderPdf = async (invoice: InvoiceDetail): Promise<Attachment> => 
 	contentType: "application/pdf",
 });
 
-const deliver = async (record: InvoiceRecord, shown: InvoiceRecord, message: EmailMessage) => {
+const deliver = async (
+	record: InvoiceRecord,
+	shown: InvoiceRecord,
+	message: EmailMessage,
+): Promise<Delivery> => {
 	const invoice = describeInvoice(shown);
 	const values = placeholdersFor(invoice);
 	const attachments = message.attachPdf ? [await renderPdf(invoice)] : [];
 	try {
-		await emailService.send({
+		return await emailService.send({
 			to: message.to,
 			cc: message.cc ?? [],
 			subject: fillTemplate(message.subject, values),
@@ -48,6 +59,26 @@ const deliver = async (record: InvoiceRecord, shown: InvoiceRecord, message: Ema
 			eventsService.record("email_failed", subjectOf(record), { message: err.options.hint });
 		throw err;
 	}
+};
+
+const recordMissed = (id: string, missed: MissedCopy[]): void => {
+	const subject = subjectOf(loadInvoice(id));
+	for (const { address, reason } of missed)
+		eventsService.record("email_failed", subject, {
+			message: `Not delivered to ${address}. ${reason}`,
+		});
+};
+
+const finish = async (id: string, delivery: Delivery, save: () => void): Promise<InvoiceDetail> => {
+	inTransaction(() => {
+		save();
+		recordMissed(id, delivery.missed);
+	});
+	const missed = await delivery.sendCopies();
+	return inTransaction(() => {
+		recordMissed(id, missed);
+		return invoiceDetail(id);
+	});
 };
 
 export const markEmailed = (id: string, to: string[]): void => {
@@ -66,18 +97,17 @@ export const sendInvoice = async (id: string, message: EmailMessage): Promise<In
 	return whileSending(id, async () => {
 		const record = loadInvoice(id);
 		if (record.invoice.status === "void") throw errors.invoiceNotSendable({ id });
-		const plan = record.invoice.status === "draft" ? planIssue(record) : null;
-		const release = plan ? holdNumber(plan.columns.number) : () => undefined;
-		try {
-			await deliver(record, plan ? withPlan(record, plan) : record, message);
-			return inTransaction(() => {
-				if (plan) applyIssue(id, plan);
-				markEmailed(id, message.to);
-				return invoiceDetail(id);
-			});
-		} finally {
-			release();
-		}
+		const plan = record.invoice.status === "draft" ? claimIssue(record) : null;
+		const delivery = await deliver(record, plan ? withPlan(record, plan) : record, message).catch(
+			(err: unknown) => {
+				if (!mayHaveArrived(err)) plan?.giveBack();
+				throw err;
+			},
+		);
+		return finish(id, delivery, () => {
+			if (plan) applyIssue(id, plan);
+			markEmailed(id, delivery.accepted);
+		});
 	});
 };
 
@@ -87,10 +117,7 @@ export const remindClient = async (id: string, message: EmailMessage): Promise<I
 	return whileSending(id, async () => {
 		const record = loadInvoice(id);
 		if (record.invoice.status !== "pending") throw errors.invoiceNotRemindable({ id });
-		await deliver(record, record, message);
-		return inTransaction(() => {
-			markReminded(id, message.to);
-			return invoiceDetail(id);
-		});
+		const delivery = await deliver(record, record, message);
+		return finish(id, delivery, () => markReminded(id, delivery.accepted));
 	});
 };

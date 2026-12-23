@@ -1,7 +1,9 @@
+import type { SendMailOptions } from "nodemailer";
 import { env, mailFromAddress } from "@/config/env";
 import { settingsService } from "@/features/settings";
 import { errors } from "@/utils/errors";
-import { log } from "@/utils/log";
+import { newToken } from "@/utils/id";
+import { REFUSED_REASON, toEmailError } from "./email.failures";
 import { toHtml } from "./email.templates";
 import { mailer } from "./email.transport";
 
@@ -19,24 +21,59 @@ export interface OutgoingEmail {
 	attachments: Attachment[];
 }
 
-const TLS_REASON = "The secure connection to the mail server failed. Check the port in SMTP_URL.";
-const CONNECTION_REASON = "The mail server could not be reached. Check SMTP_URL and the internet connection.";
-const REASONS: Record<string, string> = {
-	EAUTH: "The mail server did not accept the user name or password in SMTP_URL.",
-	ENOAUTH: "The mail server did not accept the user name or password in SMTP_URL.",
-	EENVELOPE: "The mail server did not accept one of the addresses.",
-	EMESSAGE: "The mail server did not accept the message.",
-	ETLS: TLS_REASON,
-	EREQUIRETLS: TLS_REASON,
-	ESOCKET: CONNECTION_REASON,
-	ECONNECTION: CONNECTION_REASON,
-	ETIMEDOUT: CONNECTION_REASON,
-	EDNS: CONNECTION_REASON,
-	ECONNREFUSED: CONNECTION_REASON,
-};
-const UNKNOWN_REASON = "The mail server gave an error.";
+export interface MissedCopy {
+	address: string;
+	reason: string;
+}
 
-const codeOf = (err: unknown): string => String((err as { code?: unknown } | null)?.code ?? "");
+export interface Delivery {
+	accepted: string[];
+	missed: MissedCopy[];
+	sendCopies: () => Promise<MissedCopy[]>;
+}
+
+const isIn = (list: unknown[], address: string): boolean =>
+	list.some((other) => String(other).toLowerCase() === address.toLowerCase());
+
+const refused = (address: string): MissedCopy => ({ address, reason: REFUSED_REASON });
+
+const replyAddress = (): string | undefined => {
+	const { email, business } = settingsService.get();
+	return email.replyTo || business.email || undefined;
+};
+
+const ownAddress = (): string[] => {
+	const own = replyAddress() ?? mailFromAddress();
+	return settingsService.get().email.bccSelf && own ? [own] : [];
+};
+
+const post = async (message: SendMailOptions, to: string[]): Promise<string[]> => {
+	const transport = mailer.open();
+	try {
+		const { rejected = [] } = await transport.sendMail({
+			...message,
+			envelope: { from: mailFromAddress() ?? undefined, to },
+		});
+		const missed = to.filter((address) => isIn(rejected, address));
+		if (missed.length === to.length)
+			throw Object.assign(new Error("Every address was refused."), { code: "EENVELOPE" });
+		return missed;
+	} catch (err) {
+		throw toEmailError(err);
+	} finally {
+		transport.close?.();
+	}
+};
+
+const postCopies = async (message: SendMailOptions, to: string[]): Promise<MissedCopy[]> => {
+	if (to.length === 0) return [];
+	try {
+		return (await post(message, to)).map(refused);
+	} catch (err) {
+		const reason = (err as ReturnType<typeof toEmailError>).options.hint ?? "";
+		return to.map((address) => ({ address, reason }));
+	}
+};
 
 export const emailService = {
 	isConfigured(): boolean {
@@ -52,31 +89,26 @@ export const emailService = {
 		if (!this.isConfigured()) throw errors.emailNotConfigured();
 	},
 
-	async send({ to, cc, subject, body, attachments }: OutgoingEmail): Promise<void> {
+	async send({ to, cc, subject, body, attachments }: OutgoingEmail): Promise<Delivery> {
 		this.assertReady();
-		const { email, business } = settingsService.get();
-		const replyTo = email.replyTo || business.email || undefined;
-		const self = replyTo ?? mailFromAddress() ?? undefined;
-		const transport = mailer.open();
-		try {
-			await transport.sendMail({
-				from: env.MAIL_FROM,
-				to,
-				cc,
-				bcc: email.bccSelf ? self : undefined,
-				replyTo,
-				subject,
-				text: body,
-				html: toHtml(body),
-				attachments,
-			});
-		} catch (err) {
-			const code = codeOf(err);
-			log.error("email", `failed ${code}`);
-			throw errors.emailFailed(REASONS[code] ?? UNKNOWN_REASON);
-		} finally {
-			transport.close?.();
-		}
+		const copies = [...new Set([...cc, ...ownAddress()])].filter((copy) => !isIn(to, copy));
+		const message: SendMailOptions = {
+			from: env.MAIL_FROM,
+			to,
+			cc,
+			replyTo: replyAddress(),
+			messageId: `<${newToken()}@${mailFromAddress()?.split("@")[1]}>`,
+			subject,
+			text: body,
+			html: toHtml(body),
+			attachments,
+		};
+		const missed = await post(message, [...new Set(to)]);
+		return {
+			accepted: to.filter((address) => !isIn(missed, address)),
+			missed: missed.map(refused),
+			sendCopies: () => postCopies(message, copies),
+		};
 	},
 
 	async sendTest(to: string): Promise<void> {

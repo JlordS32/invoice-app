@@ -12,6 +12,12 @@ describe("money", () => {
 		expect(fromCents(1999)).toBe(19.99);
 	});
 
+	it("rounds amounts below zero like amounts above it", () => {
+		expect(lineCents(1.005, -100)).toBe(-101);
+		expect(Object.is(lineCents(0.001, -100), 0)).toBe(true);
+		expect(lineCents(2, -50) + lineCents(2, 50)).toBe(0);
+	});
+
 	it("multiplies three decimal quantities exactly", () => {
 		expect(lineCents(1.005, 100)).toBe(101);
 		expect(lineCents(0.333, 1000)).toBe(333);

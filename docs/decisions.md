@@ -92,11 +92,13 @@ The app is for one business, so there are no accounts. It listens on this comput
 
 An issued number has to stay on record. Drafts have no number and can go. Issued invoices are voided instead, and keep a copy of the client and sender details from that day.
 
-## 16. Send first, then save
+## 16. Save the number, send, then save the invoice
 
 **Date:** 2026-12-23. **Status:** accepted.
 
-Sending a draft also issues it. The API works out how the issued invoice will look, makes the PDF from that, sends the email, and only then saves. So a failed email leaves the draft as it was. While the email is on its way, the invoice is locked and its number is held. If another invoice is issued in that moment and the email fails, the held number can stay unused.
+Sending a draft also issues it. The API works out how the issued invoice will look, saves its number as used, makes the PDF, sends the email, and only then saves the invoice as issued. So a failed email leaves the draft as it was, and a crash can skip a number but never repeat one.
+
+The number is given back only when the mail server cannot have the message: it could not be reached, refused the sign-in or answered with a refusal, and no other invoice took a number in between. If the connection is lost while the app waits for an answer, the number stays used, even when someone sets the next number back by hand. When the app closes, it finishes a running email first and starts no new ones.
 
 ## 17. PDFs come from the print page
 
@@ -127,3 +129,27 @@ Nothing goes to a client without a look first. A date that is today or earlier m
 **Date:** 2026-12-23. **Status:** accepted.
 
 The menus and messages in the app add their own style elements, so the content security policy allows inline styles. Scripts can only come from the app itself.
+
+## 22. The client first, then the copies
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+A mail server can accept one address and refuse another in the same message. With one message for everyone, a refused client looked like a sent invoice because the copy to yourself was accepted. So the email goes to the `to` addresses first. If they are all refused, nobody gets anything and the invoice stays as it was. The copies go in a second message with the same content. A refused copy never undoes a sent invoice, but it is recorded in the activity. Reminders work the same way.
+
+## 23. Every change raises a version
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Two open tabs could overwrite each other, and an old form could set back the next date of a repeat invoice. Each edit now sends the version it started from, and an old one is refused. The check and the change are one transaction. A repeat id and date on each draft, with a unique index, make a second draft for the same date impossible.
+
+## 24. The tax share of a payment
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+For tax on a cash basis, a payment holds the same share of tax as its invoice. The share is the rounded tax of everything received so far, minus the same sum before this payment. So the parts always add up to the whole tax.
+
+## 25. A password before anyone else can get in
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+`ALLOWED_HOSTS` with another name, or a request with `Forwarded` or `X-Forwarded-` headers, means that others may reach the app. Both need `APP_PASSWORD`. Many wrong passwords from everywhere slow every sign-in down instead of blocking it, so nobody can lock the owner out.

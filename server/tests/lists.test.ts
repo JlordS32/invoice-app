@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { configure, expectError, get, makeClient, makeInvoice, NOW, patch, pay, post, remove, setNow } from "./helpers";
+import { configure, expectError, get, makeClient, makeInvoice, NOW, patch, patchLatest, pay, post, remove, setNow } from "./helpers";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -54,7 +54,7 @@ describe("invoice list", () => {
 		expect(await found("from=2026-06-02&to=2026-06-03")).toEqual(["draft", "open_one"]);
 		const { data } = (await get("/invoices?q=late")).body;
 		expect(await found(`clientId=${data[0].client.id}`)).toHaveLength(3);
-		await patch(`/invoices/${data[0].id}`, { archived: true });
+		await patchLatest(`/invoices/${data[0].id}`, { archived: true });
 		expect(await found("archived=true")).toEqual(["late"]);
 		expect(await found("archived=false")).toHaveLength(3);
 		expect(await found("archived=all")).toHaveLength(4);

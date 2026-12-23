@@ -9,7 +9,7 @@ import { id } from "./validation";
 
 const BATCH_MAX = 100;
 
-const batchSchema = z.object({
+const batchSchema = z.strictObject({
 	ids: z
 		.array(z.unknown(), "Pick at least one item.")
 		.min(1, "Pick at least one item.")

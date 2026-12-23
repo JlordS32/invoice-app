@@ -17,6 +17,7 @@ export const invoices = sqliteTable(
 	"invoices",
 	{
 		id: text("id").primaryKey(),
+		version: integer("version").notNull().default(1),
 		number: text("number"),
 		clientId: text("client_id")
 			.notNull()
@@ -45,6 +46,8 @@ export const invoices = sqliteTable(
 		reminderStage: integer("reminder_stage"),
 		paidOn: text("paid_on"),
 		archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+		recurringId: text("recurring_id"),
+		recurringDate: text("recurring_date"),
 	},
 	(t) => [
 		check(
@@ -52,6 +55,7 @@ export const invoices = sqliteTable(
 			sql`${t.status} in ('draft','pending','paid','void')`,
 		),
 		uniqueIndex("invoices_number_idx").on(t.number),
+		uniqueIndex("invoices_recurring_idx").on(t.recurringId, t.recurringDate),
 		index("invoices_client_idx").on(t.clientId),
 		index("invoices_status_idx").on(t.status),
 		index("invoices_due_idx").on(t.paymentDue),

@@ -12,7 +12,7 @@ Business details, bank details, invoice numbers, tax, email texts and the invoic
 | `PORT` | `8787` | The port to listen on. |
 | `DATABASE_URL` | `./data/invoice-app.db` | The database file, relative to the folder you start from. |
 | `APP_PASSWORD` | none | The password to open the app. At least 8 characters. |
-| `ALLOWED_HOSTS` | none | Extra names the app may be opened under, with commas between them. |
+| `ALLOWED_HOSTS` | none | Extra names the app may be opened under, with commas between them. Needs `APP_PASSWORD`. |
 | `TRUST_PROXY` | `loopback` | The addresses of reverse proxies to trust, with commas between them. |
 | `SMTP_URL` | none | The mail server, with user name and password. |
 | `MAIL_FROM` | none | The sender, such as `Park Studio <hello@example.com>`. |
@@ -48,11 +48,15 @@ On port 587 the app insists on an encrypted connection before it sends the passw
 
 The password stays in `.env`. The app never shows it, never writes it to the log and never puts it in a backup.
 
-Reminders are off until you turn them on in Settings. They run when the app starts and then every hour, between 8 am and 8 pm in the business time zone, so the app has to be running. Each invoice gets at most one reminder for each reminder day. After a long break it gets one, not several. The first time you turn them on, every invoice already past a reminder day gets one. If one fails, the app tries again the next day.
+Reminders are off until you turn them on in Settings. They run when the app starts and then every hour, between 8 am and 8 pm in the business time zone, so the app has to be running. Each invoice gets at most one reminder for each reminder day. After a long break it gets one, not several. The first time you turn them on, every invoice already past a reminder day gets one. If one fails, the app tries again the next day, unless the connection was lost and the reminder may have arrived.
+
+If the mail server refuses the client's address, the email counts as failed. If it refuses only a copy, the invoice still counts as sent and the activity shows who did not get it.
+
+When you stop the app while an email is on its way, it finishes that email first.
 
 ## Password and other computers
 
-With the default `HOST` only this computer can reach the app, so a password is optional.
+With the default `HOST` only this computer can reach the app, so a password is optional. Without one, any user or program on this computer can open it. Set a password if you share the computer.
 
 To open it from your phone or another computer:
 
@@ -62,15 +66,15 @@ APP_PASSWORD=a long password only you know
 ALLOWED_HOSTS=192.168.1.20
 ```
 
-`ALLOWED_HOSTS` holds the address you type in the browser, without `http://` and without the port. The app refuses to start on an open address without a password.
+`ALLOWED_HOSTS` holds the address you type in the browser, without `http://` and without the port. The app refuses to start on an open address, or with a name in `ALLOWED_HOSTS`, without a password.
 
-You stay signed in for 30 days, also after a restart. Changing `APP_PASSWORD` signs everyone out. After 10 wrong passwords from one address, that address waits 15 minutes.
+You stay signed in for 30 days, also after a restart. Changing `APP_PASSWORD` signs everyone out. After 10 wrong passwords from one address, that address waits 15 minutes. For IPv6 the whole /64 network counts as one address. After 100 tries from everywhere, each sign-in takes a second longer, but the right password still works.
 
 Traffic on `http://` is not encrypted. Outside your own network, use a reverse proxy with HTTPS.
 
 ## Reverse proxy
 
-Keep `HOST=127.0.0.1` when the proxy is on the same computer. **Always set `APP_PASSWORD`**, because the app cannot tell that a proxy has opened it to others.
+Keep `HOST=127.0.0.1` when the proxy is on the same computer. **Always set `APP_PASSWORD`**. Without it, the app refuses requests with `Forwarded` or `X-Forwarded-` headers. A proxy that sends none of those headers cannot be noticed.
 
 ```
 APP_PASSWORD=a long password only you know
@@ -109,6 +113,8 @@ The app uses a browser you already have: Chrome, Edge or Chromium. If it is in a
 - The app makes one copy each day it runs, in the `backups` folder next to the database, and keeps the last 14.
 - It also keeps a copy before it upgrades an old database and before each restore. It keeps the last 14 of each.
 - Settings has a button to download a copy and a button to restore one. A restore needs no restart. You can go back with the `before-restore` copy.
+- A copy gets its name only when it is finished. Empty or cut off files do not count, and the app makes a new one.
+- The app creates its folders so that only your own user account can open them. If you point `DATABASE_URL` at a folder that already exists, the app does not change who can open that folder.
 - The copies are on the same disk as the database. Download one now and then and keep it somewhere else.
 - Copies hold all your records without encryption. They never hold sign-ins or the values in `.env`.
 - To move from the separate API project, stop it, then copy its `data/invoice-app.db` here before the first start. The app upgrades it.

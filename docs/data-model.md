@@ -18,6 +18,7 @@ Name, email, phone, tax number, notes, address and `archived`. A client with inv
 
 | Column | Notes |
 | --- | --- |
+| `version` | Starts at 1 and rises with every change. An edit with an old version is refused. |
 | `number` | Empty for a draft. Unique. |
 | `status` | `draft`, `pending`, `paid` or `void`. The API works out `overdue` and `partial`. |
 | `subtotal`, `discount_amount`, `tax_amount`, `total` | Cents, saved each time the lines change. |
@@ -29,10 +30,11 @@ Name, email, phone, tax number, notes, address and `archived`. A client with inv
 | `emailed_at`, `last_reminder_at` | The last time each happened. |
 | `reminder_stage` | The largest reminder day already handled. Cleared when the due date changes. |
 | `paid_on` | The latest payment date, once nothing is owed. |
+| `recurring_id`, `recurring_date` | The repeat invoice and the date that made this draft. Unique together. Empty for others, and for drafts made before 0004. |
 
 ### invoice_items
 
-The lines. `quantity` is a decimal with up to 3 places. `price` and `total` are cents. They go when their draft goes.
+The lines. `quantity` is a decimal with up to 3 places. `price` and `total` are cents and can be below zero. They go when their draft goes.
 
 ### payments
 
@@ -40,7 +42,7 @@ Amount in cents, date, method and note. An invoice with payments cannot be delet
 
 ### recurring
 
-Repeat invoices. `items` is JSON with prices in cents. `anchor_day` remembers the day of the month, so a repeat that starts on 31 January continues on 28 February and 31 March.
+Repeat invoices. `version` works as it does for invoices. `items` is JSON with prices in cents. `anchor_day` remembers the day of the month, so a repeat that starts on 31 January continues on 28 February and 31 March.
 
 ### events
 
@@ -48,7 +50,7 @@ What happened, newest last. `invoice_number` and `client_name` are copies, so an
 
 ### settings
 
-One row for each section of the settings, as JSON. Only changed values are stored, and defaults fill in the rest. While sample data is loaded, `demo` is true and `before_demo` holds the earlier settings.
+One row for each section of the settings, as JSON. Only changed values are stored, and defaults fill in the rest. `claimed_numbers` holds invoice numbers that were saved for an email but have no invoice, so they are never used again. While sample data is loaded, `demo` is true and `before_demo` holds the earlier settings.
 
 ### sessions
 
@@ -64,6 +66,8 @@ A hash of each sign-in and when it ends. The hash depends on the password, so a 
 4. Tax: a percentage of what is left, rounded half up.
 5. Total: subtotal - discount + tax.
 
+Lines below zero round the same way as lines above it. The subtotal cannot be below zero.
+
 An invoice can be at most 1,000,000,000.00.
 
 An invoice with a total of zero counts as paid when it is issued.
@@ -73,7 +77,8 @@ An invoice with a total of zero counts as paid when it is issued.
 - Invoiced and tax use the issue date and the full amount. Drafts and void invoices never count. Archived ones do.
 - Collected uses the payment dates.
 - Amounts by status are what is still owed for pending, part paid and overdue invoices, and the total for the others. So those three add up to the outstanding amount.
-- Days to pay runs from the day the invoice was issued to the day it was fully paid. When the payment is dated before the invoice was issued in the app, it runs from the issue date on the invoice.
+- Days to pay runs from the issue date on the invoice to the day it was fully paid.
+- The tax share of a payment is the tax of everything received so far, rounded, minus the same sum before that payment. All shares of a paid invoice add up to its tax.
 - Paid on time is the share of paid invoices whose last payment was on or before the due date.
 - Active clients have at least one issued invoice in the months shown.
 - `daily` covers the same months as `monthly`, up to today.
@@ -87,3 +92,7 @@ An invoice with a total of zero counts as paid when it is issued.
 - Each paid invoice gets one payment, dated by its `payment_received` event. Without that event it gets the due date, or today if the due date is still to come. Paid invoices with a zero total get no payment.
 - The client copy is filled from the client. The old version never stored a sender name, so those invoices show the business name from the settings with the address that was stored.
 - `invoice_sent` events become `invoice_issued`. `invoice_overdue` events stay in the table, but the API does not list them because overdue is worked out.
+
+## Upgrade to versions
+
+`0004_versions.sql` adds `version` to invoices and repeat invoices, starting at 1, and the two columns that tie a draft to its repeat invoice. Nothing else changes.

@@ -3,10 +3,10 @@ import { env } from "@/config/env";
 import { isLoopback } from "@/utils/host";
 
 const CONNECT_TIMEOUT_MS = 15_000;
-const SOCKET_TIMEOUT_MS = 60_000;
+const SOCKET_TIMEOUT_MS = 30_000;
 
 export interface MailTransport {
-	sendMail(message: SendMailOptions): Promise<unknown>;
+	sendMail(message: SendMailOptions): Promise<{ rejected?: unknown[] }>;
 	close?(): void;
 }
 

@@ -1,4 +1,5 @@
 const LABELS: Record<string, string> = {
+	version: "Version",
 	ids: "Selection",
 	name: "Name",
 	email: "Email",

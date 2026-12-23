@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
 	clients,
@@ -33,7 +33,10 @@ export const recurringRepository = {
 	},
 
 	update(id: string, patch: Partial<RecurringInsert>): void {
-		db.update(recurring).set(patch).where(eq(recurring.id, id)).run();
+		db.update(recurring)
+			.set({ ...patch, version: sql`${recurring.version} + 1` })
+			.where(eq(recurring.id, id))
+			.run();
 	},
 
 	delete(id: string): void {

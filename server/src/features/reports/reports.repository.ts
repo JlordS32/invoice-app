@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, lte, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { clients, invoices, payments } from "@/db/schema";
 import { statusSql } from "@/features/invoices";
@@ -66,14 +66,20 @@ export const reportsRepository = {
 			.groupBy(sql`1`)
 			.all(),
 
+	invoicedBetween: (from: string, to: string) =>
+		db
+			.select({ invoiced: sum(invoices.total), tax: sum(sql`${invoices.taxAmount}`) })
+			.from(invoices)
+			.where(and(isIssued, gte(invoices.createdAt, from), lte(invoices.createdAt, to)))
+			.get(),
+
 	paidInvoices() {
-		const start = sql`case when ${invoices.sentOn} is null or ${invoices.sentOn} > ${invoices.paidOn} then ${invoices.createdAt} else ${invoices.sentOn} end`;
 		return db
 			.select({
 				rows,
 				averageDays: sql<
 					number | null
-				>`avg(max(0, julianday(${invoices.paidOn}) - julianday(${start})))`,
+				>`avg(max(0, julianday(${invoices.paidOn}) - julianday(${invoices.createdAt})))`,
 				onTime: sql<number>`coalesce(sum(${invoices.paidOn} <= ${invoices.paymentDue}), 0)`,
 			})
 			.from(invoices)

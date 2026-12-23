@@ -97,6 +97,7 @@ export interface Sender extends Party {
 
 export interface InvoiceSummary {
   id: string;
+  version: number;
   number: string | null;
   status: InvoiceStatus;
   description: string;
@@ -143,6 +144,7 @@ export interface InvoiceInput {
 }
 
 export type InvoicePatch = Partial<Omit<InvoiceInput, "issue" | "client">> & {
+  version: number;
   archived?: boolean;
 };
 
@@ -190,6 +192,7 @@ export type Frequency = (typeof FREQUENCIES)[number];
 
 export interface RecurringDto {
   id: string;
+  version: number;
   clientId: string;
   clientName: string;
   description: string;
@@ -208,8 +211,10 @@ export interface RecurringDto {
 
 export type RecurringInput = Omit<
   RecurringDto,
-  "id" | "clientName" | "total" | "lastInvoiceId"
+  "id" | "version" | "clientName" | "total" | "lastInvoiceId"
 >;
+
+export type RecurringPatch = Partial<RecurringInput> & { version: number };
 
 export interface BusinessSettings {
   ownerName: string;
@@ -309,6 +314,15 @@ export interface MoneyCount {
 
 export type AgingId = "current" | "1-30" | "31-60" | "61+";
 
+export interface QuarterReport {
+  from: string;
+  to: string;
+  invoiced: number;
+  invoicedTax: number;
+  collected: number;
+  collectedTax: number;
+}
+
 export interface ReportSummary {
   today: string;
   currency: Currency;
@@ -327,6 +341,7 @@ export interface ReportSummary {
   activeClients: number;
   daily: { date: string; collected: number }[];
   monthly: { month: string; invoiced: number; collected: number; tax: number }[];
+  quarters: QuarterReport[];
   aging: ({ id: AgingId } & MoneyCount)[];
   statuses: ({ status: InvoiceStatus } & MoneyCount)[];
   topClients: { id: string; name: string; invoiced: number; outstanding: number }[];

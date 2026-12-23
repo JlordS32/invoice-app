@@ -79,6 +79,6 @@ export const defaultSettings = (): Settings => ({
 		showSignature: false,
 		showDates: true,
 		paperSize: "a4",
-		footerNote: "Thank you for the continued partnership.",
+		footerNote: "Thank you for your business.",
 	},
 });

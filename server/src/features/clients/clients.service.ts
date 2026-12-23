@@ -71,7 +71,10 @@ export const clientsService = {
 	update(id: string, change: ClientChange): ClientDto {
 		return inTransaction(() => {
 			this.get(id);
+			const before = JSON.stringify(partyOf(this.row(id)));
 			clientsRepository.update(id, columnsOf(change));
+			if (JSON.stringify(partyOf(this.row(id))) !== before)
+				clientsRepository.raiseDraftVersions(id);
 			return this.get(id);
 		});
 	},

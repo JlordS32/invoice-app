@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
 	clients,
@@ -16,6 +16,8 @@ export interface InvoiceRecord extends InvoiceWithClient {
 	items: InvoiceItemRow[];
 	payments: PaymentRow[];
 }
+
+const nextVersion = sql`${invoices.version} + 1`;
 
 const insertItems = (invoiceId: string, items: ItemRow[]) =>
 	db
@@ -55,7 +57,21 @@ export const invoicesRepository = {
 	},
 
 	update(id: string, patch: Partial<InvoiceInsert>): void {
-		db.update(invoices).set(patch).where(eq(invoices.id, id)).run();
+		db.update(invoices)
+			.set({ ...patch, version: nextVersion })
+			.where(eq(invoices.id, id))
+			.run();
+	},
+
+	hasRepeat(recurringId: string, recurringDate: string): boolean {
+		const row = db
+			.select({ id: invoices.id })
+			.from(invoices)
+			.where(
+				and(eq(invoices.recurringId, recurringId), eq(invoices.recurringDate, recurringDate)),
+			)
+			.get();
+		return row !== undefined;
 	},
 
 	replaceItems(id: string, items: ItemRow[]): void {

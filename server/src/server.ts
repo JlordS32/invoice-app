@@ -5,11 +5,13 @@ import { env } from "@/config/env";
 import { ownOrigin, runtime } from "@/config/runtime";
 import { closeDatabase } from "@/db/client";
 import { prepareDatabase } from "@/features/backups";
+import { finishSending, isAnythingSending } from "@/features/invoices";
 import { startJobs } from "@/jobs";
 import { isLoopback } from "@/utils/host";
 import { log } from "@/utils/log";
 
 const SHUTDOWN_LIMIT_MS = 10_000;
+const SHUTDOWN_CHECK_MS = 500;
 
 const listen = (): Promise<Server> =>
 	new Promise((resolve, reject) => {
@@ -30,20 +32,20 @@ const start = async (): Promise<void> => {
 	runtime.port = (server.address() as AddressInfo).port;
 	const stopJobs = startJobs();
 	log.info(`[server] Invoice App is on ${isLoopback(env.HOST) ? `http://localhost:${runtime.port}` : ownOrigin()}`);
-	if (env.ALLOWED_HOSTS.length > 0 && !env.APP_PASSWORD)
-		log.info("[server] ALLOWED_HOSTS is set without APP_PASSWORD, so anyone who can reach this address can open it.");
 
-	const stop = () => {
+	const stop = async () => {
 		stopJobs();
+		if (isAnythingSending()) log.info("[server] Finishing an email before closing.");
+		const closed = new Promise((resolve) => server.close(resolve));
+		setInterval(() => server.closeIdleConnections(), SHUTDOWN_CHECK_MS).unref();
+		await finishSending();
 		setTimeout(() => process.exit(1), SHUTDOWN_LIMIT_MS).unref();
-		server.close(() => {
-			closeDatabase();
-			process.exit(0);
-		});
-		server.closeIdleConnections();
+		await closed;
+		closeDatabase();
+		process.exit(0);
 	};
-	process.once("SIGINT", stop);
-	process.once("SIGTERM", stop);
+	process.once("SIGINT", () => void stop());
+	process.once("SIGTERM", () => void stop());
 };
 
 start().catch((err: unknown) => {

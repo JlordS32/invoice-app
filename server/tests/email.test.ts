@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/config/env";
 import { pdfService } from "@/features/pdf";
-import { configure, EMAIL, expectError, get, makeInvoice, NOW, patch, pay, post, setNow } from "./helpers";
+import { configure, EMAIL, expectError, get, makeInvoice, NOW, patchLatest, pay, post, setNow } from "./helpers";
 import { plainText, startSmtp, type FakeSmtp } from "./smtp";
 
 let smtp: FakeSmtp;
@@ -28,7 +28,8 @@ describe("sending", () => {
 		expect(res.body).toMatchObject({ status: "pending", number: "INV-0001", emailedAt: NOW, sentAt: NOW });
 		const [mail] = smtp.received;
 		expect(mail?.from).toBe("studio@example.com");
-		expect(mail?.to).toEqual(["acme@example.com", "boss@example.com"]);
+		expect(smtp.received.map((m) => m.to)).toEqual([["acme@example.com"], ["boss@example.com"]]);
+		expect(mail?.data).toContain("Cc: boss@example.com");
 		expect(mail?.data).toContain("Subject: Invoice INV-0001");
 		expect(plainText(mail?.data ?? "")).toContain("Hi Acme, $100.00 is due 30 Jun 2026.");
 		expect(await eventTypes(draft.id)).toEqual(["invoice_emailed", "invoice_issued", "invoice_created"]);
@@ -42,7 +43,7 @@ describe("sending", () => {
 		expect(mail?.data).toContain("<p>One &lt;script&gt;</p>");
 		expect(mail?.data).toContain("Reply-To: me@example.com");
 		expect(mail?.data).not.toMatch(/^Bcc:/m);
-		expect(mail?.to).toEqual(["acme@example.com", "me@example.com"]);
+		expect(smtp.received.map((m) => m.to)).toEqual([["acme@example.com"], ["me@example.com"]]);
 	});
 
 	it("attaches the PDF of the invoice as it will be issued", async () => {
@@ -82,7 +83,7 @@ describe("sending", () => {
 		const draft = await makeInvoice({ issue: false });
 		let during: { status: number; number: string } | undefined;
 		smtp.onMessage(async () => {
-			expectError(await patch(`/invoices/${draft.id}`, { description: "x" }), 409, "invoice_busy");
+			expectError(await patchLatest(`/invoices/${draft.id}`, { description: "x" }), 409, "invoice_busy");
 			expectError(await post(`/invoices/${draft.id}/send`, EMAIL), 409, "invoice_busy");
 			during = { status: 200, number: (await makeInvoice()).number ?? "" };
 		});

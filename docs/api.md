@@ -37,10 +37,10 @@ All paths start with `/api/v1`. Bodies are JSON unless the table says otherwise.
 | `GET /events` | `invoiceId`, `clientId`, `limit` (max 100), `offset` | `Page<EventDto>` |
 | `GET /recurring` | | `RecurringDto[]` |
 | `POST /recurring` | `RecurringInput` | 201 `RecurringDto` |
-| `PATCH /recurring/:id` | part of `RecurringInput` | `RecurringDto` |
+| `PATCH /recurring/:id` | `RecurringPatch` | `RecurringDto` |
 | `DELETE /recurring/:id` | | 204 |
 | `POST /email/test` | `{ to }` | 204 |
-| `GET /export/invoices.csv`, `/export/clients.csv`, `/export/payments.csv` | | `text/csv` download |
+| `GET /export/invoices.csv`, `/export/clients.csv`, `/export/payments.csv` | the filters of the matching list; payments take `from` and `to` | `text/csv` download |
 | `GET /backup` | | the database as a download |
 | `GET /backups` | | `BackupInfo[]`, the automatic daily copies |
 | `POST /restore` | the file as `application/octet-stream` | 204 |
@@ -50,19 +50,26 @@ All paths start with `/api/v1`. Bodies are JSON unless the table says otherwise.
 ## Rules
 
 - **Amounts:** each line is `quantity x price`, rounded to the cent. The discount comes off the sum of the lines, then tax is added on top. Quantities can have up to 3 decimals and prices up to 2.
+- **Lines below zero** are allowed, such as "Less deposit already paid". The lines together can't be below zero, or it returns 400 `invoice_below_zero`.
+- **Two people, one invoice:** every change to an invoice or a repeat raises its `version`. A `PATCH` must send the version it started from. When that is old, it returns 409 `invoice_changed` or `recurring_changed` and changes nothing.
 - **Status:** `draft`, `paid` and `void` are stored facts. `overdue`, `partial` and `pending` are worked out when you ask: past due with money owing is `overdue`, some money received is `partial`, the rest is `pending`.
-- **Numbers:** a draft has no number. It gets the next one when it is issued. Numbers are never reused.
+- **Numbers:** a draft has no number. It gets the next one when it is issued. Numbers are never reused. A number is saved before its email leaves, so a crash can skip a number but never repeat one.
 - **Issued invoices keep a copy** of the client and sender details from that day. Drafts always show the current details.
 - **Editing:** drafts can change freely. Issued invoices can change until money is received, but keep their client. Paid, part paid and void invoices return 409 `invoice_locked`. Archiving always works.
 - **Deleting:** only drafts. Others return 409 `invoice_not_deletable`, and the hint says to void instead.
 - **Voiding:** not possible while payments are recorded.
+- **Payment terms:** a `PATCH` with `paymentTerms` and no `paymentDue` moves the due date to the issue date plus the terms.
+- **Unknown fields** in a body are refused with `validation_error`, when adding and when changing.
+- **A changed client** also raises the `version` of its drafts, because drafts show the current details.
 - **Payments:** more than the amount due returns 400 `payment_too_large`. Removing one reopens the invoice.
 - **Setup:** issuing needs a business name in the settings, or returns 409 `setup_incomplete`.
-- **Email:** without a mail server, `send`, `remind` and `email/test` return 409 `email_not_configured`. If the mail server refuses, they return 502 `email_failed` and nothing about the invoice changes.
+- **Email:** without a mail server, `send`, `remind` and `email/test` return 409 `email_not_configured`. If the mail server refuses, they return 502 `email_failed` and nothing about the invoice changes. If the connection is lost before the server answers, the hint says the email may still have arrived, and its number is not used again.
+- **Refused addresses:** the email counts as sent when the server accepts at least one `to` address. The `cc` addresses and the copy to yourself go out after that. Each address that is refused gets an `email_failed` event with a message such as `Not delivered to boss@example.com.`, and the reply is still 200.
 - **PDF:** without Chrome or Edge on the computer, `/pdf` returns 409 `pdf_unavailable`.
 - **Currency** cannot change once an invoice has been issued: 409 `currency_locked`.
-- **Repeat invoices** only ever make drafts, one for each date that has passed.
-
+- **Repeat invoices** only ever make drafts, one for each date that has passed. A date never has two drafts of the same repeat.
+- **Search** ignores upper and lower case, also in letters with accents.
+- **Exports** hold every match, so `limit` and `offset` do nothing. Invoices come oldest first unless `sort` says otherwise. `Issued` and `Void` tell drafts and void invoices apart. `Tax` in the payments is the tax share of each payment.
 - **Email text:** the server fills in the placeholders. `to` and `cc` take several addresses with commas between them.
 - **A repeat** dated today or earlier makes its draft at once.
 
@@ -70,6 +77,8 @@ All paths start with `/api/v1`. Bodies are JSON unless the table says otherwise.
 
 - `statuses` holds the money still owed for pending, partial and overdue, and the full total for the rest.
 - `daily` covers the same months as `monthly`.
+- `quarters` holds the current calendar quarter and the seven before it, newest first. `invoicedTax` counts tax by invoice date. `collectedTax` counts the tax share of each payment by payment date.
+- `averageDaysToPay` counts from the invoice date to the day it was fully paid.
 - `activeClients` counts clients with an issued invoice in those months. `invoiceCount` counts everything.
 
 ## Errors
@@ -84,7 +93,13 @@ Every error uses `ApiErrorBody`. Branch on `code`, show `userMessage`, and put `
 | `invoice_has_payments` | Voiding with payments recorded |
 | `invoice_busy` | The invoice is being emailed right now |
 | `invoice_too_large` | The total is above the limit |
+| `invoice_below_zero` | The lines add up to less than zero |
+| `invoice_changed`, `recurring_changed` | The `version` is old. Reload, then change it again |
 | `client_in_use` | Deleting a client that has invoices |
 | `demo_mode`, `not_demo`, `workspace_not_empty`, `workspace_busy` | Sample data and restore |
 | `invalid_backup`, `backup_too_new` | Restoring a file |
+| `host_not_allowed`, `cross_site` | The address is not allowed, or another website asked |
+| `proxy_needs_password` | A request came through a proxy and `APP_PASSWORD` is not set |
+| `email_not_configured`, `email_failed` | Sending email |
+| `stopping` | The app is closing, so no new email starts |
 | `pdf_unavailable`, `pdf_page_missing`, `pdf_failed` | Making a PDF |

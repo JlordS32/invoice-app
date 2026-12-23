@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dueStage, remindersService } from "@/features/reminders";
-import { configure, EMAIL, get, makeClient, makeInvoice, patch, pay, post, setNow } from "./helpers";
+import { configure, EMAIL, get, makeClient, makeInvoice, patchLatest, pay, post, setNow } from "./helpers";
 import { startSmtp, type FakeSmtp } from "./smtp";
 
 let smtp: FakeSmtp;
@@ -73,7 +73,7 @@ describe("automatic reminders", () => {
 	it("starts again when the due date moves", async () => {
 		const { id } = await makeInvoice(dueOnTheTenth);
 		await run("2026-06-24");
-		await patch(`/invoices/${id}`, { paymentDue: "2026-07-01" });
+		await patchLatest(`/invoices/${id}`, { paymentDue: "2026-07-01" });
 		expect(await run("2026-07-03")).toBe(1);
 		expect(await run("2026-07-04")).toBe(2);
 	});
@@ -85,7 +85,7 @@ describe("automatic reminders", () => {
 		const voided = await makeInvoice(dueOnTheTenth);
 		await post(`/invoices/${voided.id}/void`);
 		const archived = await makeInvoice(dueOnTheTenth);
-		await patch(`/invoices/${archived.id}`, { archived: true });
+		await patchLatest(`/invoices/${archived.id}`, { archived: true });
 		const silent = await makeClient({ email: null });
 		await makeInvoice(dueOnTheTenth, silent.id);
 		expect(await run("2026-07-30")).toBe(0);

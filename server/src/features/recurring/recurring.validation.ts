@@ -9,9 +9,10 @@ import {
 	paymentTerms,
 	percent,
 	text,
+	version,
 } from "@/utils/validation";
 
-export const recurringInputSchema = z.object({
+export const recurringInputSchema = z.strictObject({
 	clientId: id("Client"),
 	description: text("Description", 500),
 	notes: optionalText("Notes", NOTES_LENGTH).default(null),
@@ -32,7 +33,8 @@ export const recurringPatchSchema = z
 		endDate: day("End date").nullable(),
 		active: z.boolean("Active must be true or false."),
 	})
-	.partial();
+	.partial()
+	.extend({ version });
 
 export type RecurringFields = z.output<typeof recurringInputSchema>;
 export type RecurringChange = z.output<typeof recurringPatchSchema>;

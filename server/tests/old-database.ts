@@ -10,13 +10,13 @@ const OLD_MIGRATIONS = 3;
 
 export const temporaryFolder = (): string => mkdtempSync(join(tmpdir(), "invoice-app-"));
 
-const oldMigrations = (): string => {
+export const migrationsUntil = (count: number): string => {
 	const folder = temporaryFolder();
 	cpSync(migrationsDir, folder, { recursive: true });
 	mkdirSync(join(folder, "meta"), { recursive: true });
 	const path = join(folder, "meta", "_journal.json");
 	const journal = JSON.parse(readFileSync(path, "utf8"));
-	writeFileSync(path, JSON.stringify({ ...journal, entries: journal.entries.slice(0, OLD_MIGRATIONS) }));
+	writeFileSync(path, JSON.stringify({ ...journal, entries: journal.entries.slice(0, count) }));
 	return folder;
 };
 
@@ -46,7 +46,7 @@ export const makeOldDatabase = (path: string): void => {
 	const sqlite = new Database(path);
 	sqlite.pragma("journal_mode = WAL");
 	sqlite.pragma("foreign_keys = ON");
-	migrate(drizzle(sqlite), { migrationsFolder: oldMigrations() });
+	migrate(drizzle(sqlite), { migrationsFolder: migrationsUntil(OLD_MIGRATIONS) });
 	const client = sqlite.prepare(
 		"insert into clients (id, name, email, street, city, post_code, country, created_at, archived) values (?,?,?,?,?,?,?,?,?)",
 	);

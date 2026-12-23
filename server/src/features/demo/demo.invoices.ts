@@ -24,6 +24,16 @@ const line = (name: string, quantity: number, price: number): LineItemInput => (
 const paid = (afterDays: number, method: PaymentMethod = "bank"): DemoPayment[] => [{ afterDays, share: 1, method }];
 
 export const DEMO_INVOICES: DemoInvoice[] = [
+	{ client: "bakery", description: "Logo and shop sign", daysAgo: 688, terms: 14, items: [line("Logo design", 1, 2400), line("Shop sign artwork", 1, 860)], payments: paid(12) },
+	{ client: "garden", description: "Open day flyers", daysAgo: 641, terms: 14, items: [line("Flyer design", 4, 420), line("Site map illustration", 1, 950)], payments: paid(15) },
+	{ client: "books", description: "Gift voucher set", daysAgo: 597, terms: 30, items: [line("Voucher design", 8, 265), line("Envelope artwork", 4, 190)], payments: paid(24) },
+	{ client: "cycles", description: "Shop window graphics", daysAgo: 549, terms: 14, items: [line("Window graphics", 6, 590)], payments: paid(10, "card") },
+	{ client: "physio", description: "Welcome pack", daysAgo: 508, terms: 14, items: [line("Folder design", 1, 1320), line("Information sheets", 18, 125)], payments: paid(19) },
+	{ client: "architects", description: "Studio brochure", daysAgo: 463, terms: 30, items: [line("Brochure layout, 72 pages", 72, 72.5), line("Less deposit already paid", 1, -1000)], payments: paid(31) },
+	{ client: "brewery", description: "Festival stand", daysAgo: 418, terms: 14, items: [line("Banner artwork", 5, 480), line("Bar front graphics", 1, 1640)], payments: paid(13) },
+	{ client: "bakery", description: "Sourdough packaging", daysAgo: 372, terms: 14, items: [line("Box artwork", 9, 460)], payments: paid(9) },
+	{ client: "clinic", description: "New patient forms", daysAgo: 326, terms: 14, items: [line("Form design", 22, 145)], payments: paid(17) },
+	{ client: "books", description: "Reading challenge", daysAgo: 281, terms: 30, items: [line("Reading log, 48 pages", 48, 78.5), line("Wall chart", 1, 1380)], payments: paid(27) },
 	{ client: "bakery", description: "Shopfront signage", daysAgo: 238, terms: 14, items: [line("Sign design", 1, 850), line("Print-ready files", 3, 95)], payments: paid(9) },
 	{ client: "books", description: "Spring catalogue", daysAgo: 229, terms: 30, items: [line("Catalogue layout, 24 pages", 24, 65), line("Cover illustration", 1, 420)], payments: paid(26) },
 	{ client: "physio", description: "Website refresh", daysAgo: 214, terms: 14, items: [line("Design and build", 28.5, 120)], payments: paid(21) },

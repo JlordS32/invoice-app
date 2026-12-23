@@ -61,7 +61,7 @@ const number = (label: string) =>
 
 export const amount = (label: string) =>
 	number(label)
-		.nonnegative(`${label} can't be negative.`)
+		.min(-MAX_AMOUNT, `${label} is too large.`)
 		.max(MAX_AMOUNT, `${label} is too large.`)
 		.refine(...maxDecimals(label, 2));
 
@@ -76,7 +76,7 @@ export const paymentTerms = number("Payment terms")
 	.nonnegative("Payment terms can't be negative.")
 	.max(MAX_TERMS_DAYS, `Payment terms can't be more than ${MAX_TERMS_DAYS} days.`);
 
-const lineItem = z.object({
+const lineItem = z.strictObject({
 	name: text("Item name", 500),
 	quantity: number("Quantity")
 		.positive("Quantity must be more than zero.")
@@ -90,6 +90,10 @@ export const lineItems = z
 	.min(1, "Add at least one line.")
 	.max(MAX_ITEMS, `An invoice can have at most ${MAX_ITEMS} lines.`)
 	.pipe(z.array(lineItem));
+
+export const version = number("Version")
+	.int("Version must be a whole number.")
+	.positive("Version must be at least 1.");
 
 export const id = (label: string) => text(label, MAX_ID_LENGTH);
 

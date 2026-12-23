@@ -11,6 +11,8 @@ export interface ReceivedMail {
 export interface FakeSmtp {
 	received: ReceivedMail[];
 	refuse: (step: "RCPT" | "DATA" | null) => void;
+	refuseAddresses: (...addresses: string[]) => void;
+	hangUpAfterMessage: () => void;
 	onMessage: (run: () => Promise<void> | void) => void;
 	close: () => Promise<void>;
 }
@@ -25,6 +27,8 @@ const listen = (server: Server): Promise<number> =>
 export const startSmtp = async (): Promise<FakeSmtp> => {
 	const received: ReceivedMail[] = [];
 	let refused: "RCPT" | "DATA" | null = null;
+	let refusedAddresses: string[] = [];
+	let hangsUp = false;
 	let beforeReply: () => Promise<void> | void = () => undefined;
 
 	const server = createServer((socket) => {
@@ -38,7 +42,7 @@ export const startSmtp = async (): Promise<FakeSmtp> => {
 			if (verb === "AUTH") return say(line.includes(Buffer.from("\0user\0secret").toString("base64")) ? "235 ok" : "535 no");
 			if (verb === "MAIL") mail = { from: address(line), to: [], data: "" };
 			if (verb === "RCPT") {
-				if (refused === "RCPT") return say("550 unknown user");
+				if (refused === "RCPT" || refusedAddresses.includes(address(line))) return say("550 unknown user");
 				mail.to.push(address(line));
 			}
 			if (verb === "DATA") {
@@ -55,6 +59,7 @@ export const startSmtp = async (): Promise<FakeSmtp> => {
 			await beforeReply();
 			if (refused === "DATA") return say("554 spam");
 			received.push(mail);
+			if (hangsUp) return socket.destroy();
 			return say("250 queued");
 		};
 		say("220 fake");
@@ -81,6 +86,12 @@ export const startSmtp = async (): Promise<FakeSmtp> => {
 		received,
 		refuse: (step) => {
 			refused = step;
+		},
+		refuseAddresses: (...addresses) => {
+			refusedAddresses = addresses;
+		},
+		hangUpAfterMessage: () => {
+			hangsUp = true;
 		},
 		onMessage: (run) => {
 			beforeReply = run;

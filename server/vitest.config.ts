@@ -4,6 +4,8 @@ import { defineConfig } from "vitest/config";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+process.env.TZ = "Australia/Sydney";
+
 export default defineConfig({
 	root: here,
 	resolve: {

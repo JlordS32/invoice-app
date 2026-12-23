@@ -78,11 +78,11 @@ invoicesRouter.get(
 
 invoicesRouter.post(
 	"/invoices\\:batchArchive",
-	...batchHandlers((id) => invoicesService.update(id, { archived: true })),
+	...batchHandlers((id) => invoicesService.setArchived(id, true)),
 );
 invoicesRouter.post(
 	"/invoices\\:batchUnarchive",
-	...batchHandlers((id) => invoicesService.update(id, { archived: false })),
+	...batchHandlers((id) => invoicesService.setArchived(id, false)),
 );
 invoicesRouter.post(
 	"/invoices\\:batchDelete",

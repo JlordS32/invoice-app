@@ -20,7 +20,7 @@ import { DEMO_INVOICES, type DemoInvoice, type DemoPayment } from "./demo.invoic
 import { emptyWorkspace } from "./demo.repository";
 import { demoSettings } from "./demo.settings";
 
-const OLDEST_DAYS = 240;
+const OLDEST_DAYS = 690;
 
 const daysAgo = (now: number, days: number) => now - days * DAY_MS;
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { configure, expectError, get, makeClient, makeInvoice, NOW, patch, pay, post, remove, setNow, TODAY } from "./helpers";
+import { configure, expectError, get, makeClient, makeInvoice, NOW, patchLatest, pay, post, remove, setNow, TODAY } from "./helpers";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -10,27 +10,27 @@ describe("changing", () => {
 	it("lets drafts change client, lines and dates", async () => {
 		const draft = await makeInvoice({ issue: false });
 		const other = await makeClient({ name: "Other" });
-		const res = await patch(`/invoices/${draft.id}`, {
+		const res = await patchLatest(`/invoices/${draft.id}`, {
 			clientId: other.id,
 			items: [{ name: "New", quantity: 2, price: 50.5 }],
 			paymentDue: "2026-07-01",
 		});
 		expect(res.body).toMatchObject({ total: 101, paymentDue: "2026-07-01", client: { name: "Other" } });
 		expect(res.body.items).toHaveLength(1);
-		expectError(await patch(`/invoices/${draft.id}`, { paymentDue: "2026-05-01" }), 400, "invalid_date_range");
-		expectError(await patch(`/invoices/${draft.id}`, { status: "paid" }), 400, "validation_error");
+		expectError(await patchLatest(`/invoices/${draft.id}`, { paymentDue: "2026-05-01" }), 400, "invalid_date_range");
+		expectError(await patchLatest(`/invoices/${draft.id}`, { status: "paid" }), 400, "validation_error");
 	});
 
 	it("lets issued invoices change until money arrives, with the same client", async () => {
 		const { id, client } = await makeInvoice();
 		const other = await makeClient({ name: "Other" });
-		expect((await patch(`/invoices/${id}`, { discountPercent: 50, clientId: client.id })).body.total).toBe(50);
-		expectError(await patch(`/invoices/${id}`, { clientId: other.id }), 409, "client_locked");
+		expect((await patchLatest(`/invoices/${id}`, { discountPercent: 50, clientId: client.id })).body.total).toBe(50);
+		expectError(await patchLatest(`/invoices/${id}`, { clientId: other.id }), 409, "client_locked");
 		await pay(id, 10);
-		expectError(await patch(`/invoices/${id}`, { description: "x" }), 409, "invoice_locked");
-		expect((await patch(`/invoices/${id}`, { archived: true })).body.archived).toBe(true);
+		expectError(await patchLatest(`/invoices/${id}`, { description: "x" }), 409, "invoice_locked");
+		expect((await patchLatest(`/invoices/${id}`, { archived: true })).body.archived).toBe(true);
 		await pay(id, 40);
-		expectError(await patch(`/invoices/${id}`, { description: "x" }), 409, "invoice_locked");
+		expectError(await patchLatest(`/invoices/${id}`, { description: "x" }), 409, "invoice_locked");
 	});
 
 	it("deletes drafts only", async () => {
@@ -50,7 +50,7 @@ describe("changing", () => {
 		const { payments } = (await get(`/invoices/${id}`)).body;
 		await remove(`/invoices/${id}/payments/${payments[0].id}`);
 		expect((await post(`/invoices/${id}/void`)).body).toMatchObject({ status: "void", amountDue: 0, number: "INV-0001" });
-		expectError(await patch(`/invoices/${id}`, { description: "x" }), 409, "invoice_locked");
+		expectError(await patchLatest(`/invoices/${id}`, { description: "x" }), 409, "invoice_locked");
 		const draft = await makeInvoice({ issue: false });
 		expectError(await post(`/invoices/${draft.id}/void`), 409, "invoice_not_voidable");
 	});

@@ -1,11 +1,14 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { createServer, request as httpRequest, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { join } from "node:path";
 import type { InvoiceDetail } from "@shared/contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/config/env";
 import { pdfFileName, PRINT_HEADER, printAccess } from "@/features/pdf";
 import { findBrowser } from "@/features/pdf/pdf.browser";
 import { app, configure, expectError, get, makeInvoice, NOW, patch, post, setNow } from "./helpers";
+import { temporaryFolder } from "./old-database";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -51,6 +54,22 @@ describe("pdf", () => {
 		expect((await get("/system")).body.pdf.available).toBe(false);
 		expectError(await get(`/invoices/${id}/pdf`), 409, "pdf_unavailable");
 		expectError(await get("/invoices/nope/pdf"), 404, "invoice_not_found");
+	});
+
+	it.skipIf(process.platform === "win32")("starts the browser without the passwords", async () => {
+		const folder = temporaryFolder();
+		const seen = join(folder, "environment.txt");
+		env.CHROME_PATH = join(folder, "browser.sh");
+		writeFileSync(env.CHROME_PATH, `#!/bin/sh\nenv > "${seen}"\nexit 1\n`, { mode: 0o755 });
+		vi.stubEnv("SMTP_URL", "smtp://user:hunter22@host");
+		vi.stubEnv("APP_PASSWORD", "correct horse");
+		vi.stubEnv("KEPT", "yes");
+		const { id } = await makeInvoice();
+		expectError(await get(`/invoices/${id}/pdf`), 500, "pdf_failed");
+		vi.unstubAllEnvs();
+		const environment = readFileSync(seen, "utf8");
+		expect(environment).toContain("KEPT=yes");
+		expect(environment).not.toMatch(/hunter22|correct horse|SMTP_URL|APP_PASSWORD/);
 	});
 
 	it("names the file after the number", () => {

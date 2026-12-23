@@ -1,4 +1,5 @@
 export { emailRouter } from "./email.routes";
-export { emailService, type Attachment } from "./email.service";
+export { mayHaveArrived } from "./email.failures";
+export { emailService, type Attachment, type Delivery, type MissedCopy } from "./email.service";
 export { fillTemplate } from "./email.templates";
 export { mailer } from "./email.transport";

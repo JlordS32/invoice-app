@@ -3,6 +3,7 @@ import { inTransaction } from "@/db/client";
 import { settingsService, today as businessToday } from "@/features/settings";
 import { addDays, addMonths, firstOfMonth, firstOfQuarter } from "@/utils/calendar";
 import { fromCents } from "@/utils/money";
+import { quarterReports } from "./reports.quarters";
 import { reportsRepository, type CentsCount } from "./reports.repository";
 
 const AGING: AgingId[] = ["current", "1-30", "31-60", "61+"];
@@ -83,6 +84,7 @@ export const reportSummary = (months: number): ReportSummary =>
 			...paymentHabits(),
 			activeClients: reportsRepository.activeClients(from),
 			...timeline(from, today, months),
+			quarters: quarterReports(today),
 			aging: AGING.map((id) => ({ id, ...toMoney(aging.get(id)) })),
 			statuses: STATUSES.map((status) => ({ status, ...toMoney(statuses.get(status)) })),
 			topClients: reportsRepository.topClients().map((client) => ({

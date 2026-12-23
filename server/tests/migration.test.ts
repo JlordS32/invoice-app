@@ -2,12 +2,14 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { InvoiceDetail } from "@shared/contract";
 import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "@/config/env";
 import { closeDatabase, sqlite } from "@/db/client";
 import { prepareDatabase } from "@/features/backups";
-import { configure, get, NOW, setNow } from "./helpers";
-import { makeOldDatabase, SENT, temporaryFolder } from "./old-database";
+import { configure, get, NOW, patch, setNow } from "./helpers";
+import { makeOldDatabase, migrationsUntil, SENT, temporaryFolder } from "./old-database";
 
 let folder: string;
 
@@ -98,5 +100,27 @@ describe("upgrading an old database", () => {
 		expect(statSync(env.DATABASE_URL).mode & 0o777).toBe(0o600);
 		const [copy] = readdirSync(join(folder, "backups"));
 		expect(statSync(join(folder, "backups", copy as string)).mode & 0o777).toBe(0o600);
+	});
+});
+
+describe("upgrading a database from before versions", () => {
+	it("starts every invoice and repeat invoice at version 1", async () => {
+		closeDatabase();
+		env.DATABASE_URL = join(temporaryFolder(), "app.db");
+		const old = new Database(env.DATABASE_URL);
+		migrate(drizzle(old), { migrationsFolder: migrationsUntil(4) });
+		old.exec(`
+			insert into clients (id, name) values ('c_1', 'Acme');
+			insert into invoices (id, client_id, description, status, payment_terms, created_at, payment_due, subtotal, total) values
+				('i_1', 'c_1', 'One', 'draft', 14, '2026-06-01', '2026-06-15', 1000, 1000),
+				('i_2', 'c_1', 'Two', 'draft', 14, '2026-06-01', '2026-06-15', 1000, 1000);
+			insert into recurring (id, client_id, description, frequency, next_date, anchor_day, payment_terms, tax_rate, discount_percent, items, total, created_at)
+				values ('r_1', 'c_1', 'Support', 'monthly', '2026-07-01', 1, 14, 0, 0, '[]', 0, 1);
+		`);
+		old.close();
+		await prepareDatabase();
+		expect(await invoice("i_1")).toMatchObject({ version: 1, total: 10 });
+		expect((await patch("/invoices/i_2", { version: 1, description: "New" })).body.version).toBe(2);
+		expect((await get("/recurring")).body[0]).toMatchObject({ id: "r_1", version: 1 });
 	});
 });

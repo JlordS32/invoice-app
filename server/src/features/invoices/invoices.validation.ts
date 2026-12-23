@@ -14,13 +14,14 @@ import {
 	percent,
 	search,
 	text,
+	version,
 } from "@/utils/validation";
 
 const STATUSES = ["draft", "pending", "partial", "overdue", "paid", "void"] as const;
-const SORTS = ["newest", "oldest", "amount-desc", "amount-asc", "due"] as const;
+export const INVOICE_SORTS = ["newest", "oldest", "amount-desc", "amount-asc", "due"] as const;
 const MAX_RECIPIENTS = 10;
 
-const fields = z.object({
+const fields = z.strictObject({
 	clientId: id("Client").optional(),
 	client: clientInputSchema.optional(),
 	description: text("Description", 500),
@@ -57,7 +58,7 @@ export const invoicePatchSchema = fields
 	.omit({ client: true, issue: true })
 	.extend({ archived: z.boolean("Archived must be true or false.") })
 	.partial()
-	.strict()
+	.extend({ version })
 	.refine(inOrder, dateOrderIssue);
 
 const asList = (value: unknown) =>
@@ -76,7 +77,7 @@ export const invoiceListSchema = z.object({
 	from: day("from").optional(),
 	to: day("to").optional(),
 	archived: archivedFilter,
-	sort: z.enum(SORTS, `sort must be one of: ${SORTS.join(", ")}.`).default("newest"),
+	sort: z.enum(INVOICE_SORTS, `sort must be one of: ${INVOICE_SORTS.join(", ")}.`).default("newest"),
 	...paging(),
 });
 
@@ -86,7 +87,7 @@ const recipients = (label: string) =>
 		.refine((list) => list.every(isEmail), `${label} looks invalid.`)
 		.refine((list) => list.length <= MAX_RECIPIENTS, `Use at most ${MAX_RECIPIENTS} addresses.`);
 
-export const emailInputSchema = z.object({
+export const emailInputSchema = z.strictObject({
 	to: recipients("To").refine((list) => list.length > 0, "Add an email address."),
 	cc: recipients("Cc").optional(),
 	subject: text("Subject", 300),

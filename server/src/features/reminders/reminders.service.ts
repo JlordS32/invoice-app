@@ -1,6 +1,6 @@
 import type { EmailSettings } from "@shared/contract";
-import { emailService } from "@/features/email";
-import { remindClient } from "@/features/invoices";
+import { emailService, mayHaveArrived } from "@/features/email";
+import { isStopping, remindClient } from "@/features/invoices";
 import { pdfService } from "@/features/pdf";
 import { currentHour, dayOf, settingsService, today } from "@/features/settings";
 import { daysBetween } from "@/utils/calendar";
@@ -41,7 +41,7 @@ const remind = async (
 			attachPdf: settings.attachPdf && pdfService.isAvailable(),
 		});
 	} catch (err) {
-		remindersRepository.release(invoice.id, stage, invoice.reminderStage);
+		if (!mayHaveArrived(err)) remindersRepository.release(invoice.id, stage, invoice.reminderStage);
 		failedOn.set(invoice.id, day);
 		log.error("reminders", err instanceof HttpError ? `${invoice.id} ${err.code}` : err);
 	}
@@ -53,7 +53,7 @@ const isDaytime = () => {
 };
 
 const canRun = (settings: EmailSettings) =>
-	settings.autoReminders && !settingsService.isDemo() && emailService.isConfigured();
+	settings.autoReminders && !isStopping() && !settingsService.isDemo() && emailService.isConfigured();
 
 export const remindersService = {
 	async run(): Promise<void> {

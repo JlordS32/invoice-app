@@ -5,6 +5,7 @@ import { isBundle } from "./paths";
 
 const ENV_FILE = ".env";
 const DEFAULT_PORT = 8787;
+export const DEFAULT_DATABASE_URL = "./data/invoice-app.db";
 const DEV_WEB_ORIGIN = "http://localhost:5173";
 const MIN_PASSWORD_LENGTH = 8;
 const ADDRESS = /^(?:[^<>\r\n]*<([^<>\s@]+@[^<>\s@]+)>|([^<>\s@]+@[^<>\s@]+))$/;
@@ -23,7 +24,7 @@ const envSchema = z
 			.min(0, "PORT must be 0 to 65535.")
 			.max(65535, "PORT must be 0 to 65535.")
 			.default(DEFAULT_PORT),
-		DATABASE_URL: z.string().default("./data/invoice-app.db"),
+		DATABASE_URL: z.string().default(DEFAULT_DATABASE_URL),
 		NODE_ENV: z
 			.enum(
 				["development", "production", "test"],
@@ -72,6 +73,11 @@ const envSchema = z
 	.refine((v) => isLoopback(v.HOST) || v.APP_PASSWORD, {
 		message:
 			"HOST lets other computers reach Invoice App, so it needs a password. Set APP_PASSWORD, or set HOST back to 127.0.0.1.",
+		path: ["APP_PASSWORD"],
+	})
+	.refine((v) => v.ALLOWED_HOSTS.every(isLoopback) || v.APP_PASSWORD, {
+		message:
+			"ALLOWED_HOSTS lets other computers reach Invoice App, so it needs a password. Set APP_PASSWORD, or empty ALLOWED_HOSTS.",
 		path: ["APP_PASSWORD"],
 	});
 

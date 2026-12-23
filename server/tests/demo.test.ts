@@ -9,20 +9,25 @@ describe("sample data", () => {
 		expect((await post("/demo")).status).toBe(204);
 		expect((await get("/system")).body).toMatchObject({ demo: true, empty: false, setupComplete: true });
 		const invoices = (await get("/invoices?limit=1000")).body;
-		expect(invoices.total).toBe(24);
+		expect(invoices.total).toBe(34);
 		const statuses = new Set(invoices.data.map((i: { status: string }) => i.status));
 		expect([...statuses].sort()).toEqual(["draft", "overdue", "paid", "partial", "pending", "void"]);
 		const days = invoices.data.map((i: { createdAt: string }) => i.createdAt).sort();
-		expect(days[0] > "2025-10-10" && days.at(-1) <= TODAY).toBe(true);
+		expect(days[0] > "2024-07-20" && days.at(-1) <= TODAY).toBe(true);
 		const clients = (await get("/clients")).body;
 		expect(clients.total).toBe(9);
 		for (const { email } of clients.data) expect(email).toMatch(/@example\.com$/);
 		expect((await get("/recurring")).body).toHaveLength(1);
 		const settings = (await get("/settings")).body;
 		expect(settings.banking).toMatchObject({ bankName: "Example Bank", bsb: "000-000", accountNumber: "12345678" });
-		expect(settings.invoicing.nextNumber).toBe(24);
+		expect(settings.invoicing.nextNumber).toBe(34);
 		const report = (await get("/reports/summary")).body;
 		expect(report.collected.allTime).toBeGreaterThan(0);
+		for (const quarter of report.quarters) {
+			expect(quarter.invoiced).toBeGreaterThan(0);
+			expect(quarter.collected).toBeGreaterThan(0);
+			expect(quarter.collectedTax).toBeCloseTo(quarter.collected / 11, 0);
+		}
 	});
 
 	it("never sends email", async () => {

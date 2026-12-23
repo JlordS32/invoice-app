@@ -27,8 +27,18 @@ export const configure = (patch: SettingsPatch = {}): void => {
 };
 
 export const get = (path: string) => request(app).get(API + path);
+
+export const versionOf = async (path: string): Promise<number> => {
+	const [, kind, id] = path.split("/");
+	if (kind === "invoices") return (await get(path)).body.version;
+	const repeats = (await get("/recurring")).body as { id: string; version: number }[];
+	return repeats.find((repeat) => repeat.id === id)?.version ?? 1;
+};
+
 export const post = (path: string, body: object = {}) => request(app).post(API + path).send(body);
 export const patch = (path: string, body: object) => request(app).patch(API + path).send(body);
+export const patchLatest = async (path: string, body: object) =>
+	patch(path, { ...body, version: await versionOf(path) });
 export const remove = (path: string) => request(app).delete(API + path);
 
 export const expectError = (

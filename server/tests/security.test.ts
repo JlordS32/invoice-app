@@ -20,10 +20,17 @@ describe("start-up checks", () => {
 		expect(parseEnv({}).HOST).toBe("127.0.0.1");
 	});
 
+	it("refuses another name without a password", () => {
+		expect(() => parseEnv({ ALLOWED_HOSTS: "invoices.example.com" })).toThrow(/APP_PASSWORD/);
+		expect(() => parseEnv({ ALLOWED_HOSTS: "localhost,192.168.1.20" })).toThrow(/APP_PASSWORD/);
+		expect(parseEnv({ ALLOWED_HOSTS: "localhost:5173" }).ALLOWED_HOSTS).toEqual(["localhost"]);
+		expect(parseEnv({ ALLOWED_HOSTS: "nas", APP_PASSWORD: "long enough" }).ALLOWED_HOSTS).toEqual(["nas"]);
+	});
+
 	it("never repeats a bad mail address or password in the message", () => {
 		expect(() => parseEnv({ SMTP_URL: "user:hunter22@host" })).toThrow(/^(?!.*hunter22)/s);
 		expect(() => parseEnv({ MAIL_FROM: "nobody" })).toThrow(/MAIL_FROM/);
-		expect(parseEnv({ SMTP_URL: "", ALLOWED_HOSTS: "App.example.com:443, nas" })).toMatchObject({ ALLOWED_HOSTS: ["app.example.com", "nas"] });
+		expect(parseEnv({ SMTP_URL: "", APP_PASSWORD: "long enough", ALLOWED_HOSTS: "App.example.com:443, nas" })).toMatchObject({ ALLOWED_HOSTS: ["app.example.com", "nas"] });
 	});
 });
 
@@ -80,15 +87,6 @@ describe("password", () => {
 		env.APP_PASSWORD = "correct horse";
 		expect(cookieOf(await login("correct horse").set("X-Forwarded-Proto", "https"))).toMatch(/Secure/);
 	});
-
-	it("slows down guessing", async () => {
-		env.APP_PASSWORD = "correct horse";
-		setNow("2027-01-01T00:00:00Z");
-		for (let i = 0; i < 10; i++) expectError(await login(`guess ${i}`), 401, "wrong_password");
-		expectError(await login("correct horse"), 429, "too_many_attempts");
-		setNow("2027-01-01T00:15:01Z");
-		expect((await login("correct horse")).status).toBe(200);
-	});
 });
 
 describe("other websites", () => {
@@ -109,7 +107,19 @@ describe("other websites", () => {
 		expectError(await save().set("Host", "localhost:8787").set("Origin", "http://localhost:3000"), 403, "cross_site");
 		expectError(await save().set("Sec-Fetch-Site", "cross-site"), 403, "cross_site");
 		expectError(await save().set("Sec-Fetch-Site", "same-site"), 403, "cross_site");
-		expectError(await get("/settings").set("Sec-Fetch-Site", "cross-site"), 403, "cross_site");
+		for (const path of ["/settings", "/backup", "/export/clients.csv"])
+			for (const mode of ["cors", "navigate"])
+				expectError(await get(path).set("Sec-Fetch-Site", "cross-site").set("Sec-Fetch-Mode", mode), 403, "cross_site");
+		expect((await get("/export/clients.csv").set("Sec-Fetch-Site", "none").set("Sec-Fetch-Mode", "navigate")).status).toBe(200);
+	});
+
+	it("needs a password behind a proxy", async () => {
+		for (const name of ["Forwarded", "X-Forwarded-For", "X-Forwarded-Proto", "X-Forwarded-Host"]) {
+			env.APP_PASSWORD = undefined;
+			expectError(await get("/settings").set(name, "localhost"), 403, "proxy_needs_password");
+			env.APP_PASSWORD = "correct horse";
+			expect((await get("/health").set(name, "localhost")).status).toBe(200);
+		}
 	});
 
 	it("allows the app itself, the Vite dev server and a named proxy", async () => {

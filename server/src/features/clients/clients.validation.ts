@@ -10,7 +10,7 @@ import {
 	text,
 } from "@/utils/validation";
 
-export const clientInputSchema = z.object({
+export const clientInputSchema = z.strictObject({
 	name: text("Name", 200),
 	email: optionalEmail("Email").optional(),
 	phone: optionalText("Phone", 50).optional(),
@@ -21,8 +21,7 @@ export const clientInputSchema = z.object({
 
 export const clientPatchSchema = clientInputSchema
 	.extend({ archived: z.boolean("Archived must be true or false.") })
-	.partial()
-	.strict();
+	.partial();
 
 export const clientListSchema = z.object({
 	q: search,

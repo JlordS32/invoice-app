@@ -14,6 +14,7 @@ describe("settings", () => {
 		expect(body).toEqual(defaultSettings());
 		expect(body.business).toMatchObject({ displayName: "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
 		expect(body.invoicing).toMatchObject({ prefix: "INV-", nextNumber: 1, padding: 4, paymentTerms: 14, taxRegistered: false, taxLabel: "GST", taxRate: 10 });
+		expect(body.template.footerNote).toBe("Thank you for your business.");
 		expect(body.email.reminderDays).toEqual([3, 7, 14]);
 		expect((await get("/system")).body).toMatchObject({ setupComplete: false, empty: true, demo: false });
 	});
@@ -66,6 +67,11 @@ describe("settings", () => {
 		];
 		for (const value of refused) expectError(await save(value), 400, "validation_error");
 		expect((await save(null)).body.business.logo).toBeNull();
+	});
+
+	it("does not call the bank code a BSB, because only Australia does", async () => {
+		const res = await patch("/settings", { banking: { bsb: "1".repeat(201) } });
+		expect(JSON.stringify(res.body)).not.toMatch(/BSB/);
 	});
 
 	it("locks the currency once an invoice is issued", async () => {

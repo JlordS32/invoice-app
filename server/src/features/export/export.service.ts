@@ -1,29 +1,23 @@
-import type { ClientFilter } from "@/features/clients";
-import { clientsService } from "@/features/clients";
-import { invoicesService } from "@/features/invoices";
-import { paymentRows } from "@/features/payments";
+import { clientsService, type ClientFilter } from "@/features/clients";
+import { invoicesService, type InvoiceFilter } from "@/features/invoices";
+import { taxedPayments, type PaymentRange } from "@/features/payments";
 import { fromCents } from "@/utils/money";
 import { toCsv, type CsvValue } from "./csv";
 
-const EVERYTHING: ClientFilter = {
-	q: undefined,
-	archived: undefined,
-	limit: Number.MAX_SAFE_INTEGER,
-	offset: 0,
-};
-
 const yesNo = (value: boolean) => (value ? "yes" : "no");
 
-const INVOICE_COLUMNS = ["Number", "Status", "Client", "Client email", "Description", "Issue date", "Due date", "Paid on", "Currency", "Subtotal", "Discount", "Tax name", "Tax rate", "Tax", "Total", "Paid", "Amount due", "Archived"];
+const INVOICE_COLUMNS = ["Number", "Status", "Issued", "Void", "Client", "Client email", "Description", "Issue date", "Due date", "Paid on", "Currency", "Subtotal", "Discount", "Tax name", "Tax rate", "Tax", "Total", "Paid", "Amount due", "Archived"];
 
-export const invoicesCsv = (): string =>
+export const invoicesCsv = (filter: InvoiceFilter): string =>
 	toCsv([
 		INVOICE_COLUMNS,
 		...invoicesService
-			.list({ ...EVERYTHING, sort: "oldest" })
+			.list(filter)
 			.data.map((invoice): CsvValue[] => [
 				invoice.number,
 				invoice.status,
+				yesNo(invoice.status !== "draft"),
+				yesNo(invoice.status === "void"),
 				invoice.client.name,
 				invoice.client.email,
 				invoice.description,
@@ -45,10 +39,10 @@ export const invoicesCsv = (): string =>
 
 const CLIENT_COLUMNS = ["Name", "Email", "Phone", "Tax number", "Street", "City", "Postcode", "Country", "Notes", "Invoiced", "Collected", "Outstanding", "Archived"];
 
-export const clientsCsv = (): string =>
+export const clientsCsv = (filter: ClientFilter): string =>
 	toCsv([
 		CLIENT_COLUMNS,
-		...clientsService.list(EVERYTHING).data.map((client): CsvValue[] => [
+		...clientsService.list(filter).data.map((client): CsvValue[] => [
 			client.name,
 			client.email,
 			client.phone,
@@ -65,16 +59,17 @@ export const clientsCsv = (): string =>
 		]),
 	]);
 
-const PAYMENT_COLUMNS = ["Date", "Invoice", "Client", "Amount", "Currency", "Method", "Note"];
+const PAYMENT_COLUMNS = ["Date", "Invoice", "Client", "Amount", "Tax", "Currency", "Method", "Note"];
 
-export const paymentsCsv = (): string =>
+export const paymentsCsv = (range: PaymentRange): string =>
 	toCsv([
 		PAYMENT_COLUMNS,
-		...paymentRows().map((row): CsvValue[] => [
+		...taxedPayments(range).map((row): CsvValue[] => [
 			row.date,
 			row.number,
 			row.client,
 			fromCents(row.amount),
+			fromCents(row.tax),
 			row.currency,
 			row.method,
 			row.note,

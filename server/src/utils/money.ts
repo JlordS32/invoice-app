@@ -22,8 +22,11 @@ const scaled = (value: number, decimals: number): number => {
 	return value < 0 ? -rounded : rounded;
 };
 
-const divideHalfUp = (top: bigint, bottom: bigint): number =>
-	Number((top * 2n + bottom) / (bottom * 2n));
+const divideHalfUp = (top: bigint, bottom: bigint): number => {
+	const size = top < 0n ? -top : top;
+	const rounded = (size * 2n + bottom) / (bottom * 2n);
+	return Number(top < 0n ? -rounded : rounded);
+};
 
 export const toCents = (amount: number): number => scaled(amount, CENTS);
 
@@ -37,6 +40,9 @@ export const lineCents = (quantity: number, priceCents: number): number =>
 
 export const percentOf = (cents: number, percent: number): number =>
 	divideHalfUp(BigInt(cents) * BigInt(scaled(percent, RATE_DECIMALS)), RATE_SCALE);
+
+export const shareOf = (cents: number, part: number, whole: number): number =>
+	divideHalfUp(BigInt(cents) * BigInt(part), BigInt(whole));
 
 export interface Totals {
 	subtotal: number;

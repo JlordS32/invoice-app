@@ -14,6 +14,7 @@ export const recurring = sqliteTable(
 	"recurring",
 	{
 		id: text("id").primaryKey(),
+		version: integer("version").notNull().default(1),
 		clientId: text("client_id")
 			.notNull()
 			.references(() => clients.id, { onDelete: "restrict" }),

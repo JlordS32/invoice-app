@@ -54,7 +54,7 @@ const business = z.strictObject({
 const banking = z.strictObject({
 	accountName: short("Account name"),
 	bankName: short("Bank"),
-	bsb: short("BSB"),
+	bsb: short("Bank code"),
 	accountNumber: short("Account number"),
 	swift: short("SWIFT"),
 	payId: short("PayID"),

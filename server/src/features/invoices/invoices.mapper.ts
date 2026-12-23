@@ -41,6 +41,7 @@ export const toSummary = (
 	{ settings, today }: MapperContext,
 ): InvoiceSummary => ({
 	id: invoice.id,
+	version: invoice.version,
 	number: invoice.number,
 	status: deriveStatus(invoice, today),
 	description: invoice.description,

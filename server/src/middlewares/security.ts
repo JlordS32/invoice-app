@@ -45,6 +45,13 @@ const isAllowedHost = (host: string): boolean => {
 export const checkHost: RequestHandler = (req, _res, next) =>
 	next(isAllowedHost(req.headers.host ?? "") ? undefined : errors.hostNotAllowed());
 
+const isProxyHeader = (name: string) => name === "forwarded" || name.startsWith("x-forwarded-");
+
+export const checkProxy: RequestHandler = (req, _res, next) => {
+	const isOpenProxy = !env.APP_PASSWORD && Object.keys(req.headers).some(isProxyHeader);
+	next(isOpenProxy ? errors.proxyNeedsPassword() : undefined);
+};
+
 const isOwnOrigin = (origin: string, host: string | undefined): boolean => {
 	if (!URL.canParse(origin)) return false;
 	const url = new URL(origin);
@@ -52,13 +59,11 @@ const isOwnOrigin = (origin: string, host: string | undefined): boolean => {
 	return !isLoopback(url.hostname) && env.ALLOWED_HOSTS.includes(hostName(url.hostname));
 };
 
-const isNavigation = (mode: string | string[] | undefined) => mode === "navigate";
-
 export const checkSite: RequestHandler = (req, _res, next) => {
 	const site = req.headers["sec-fetch-site"];
 	const isForeign = typeof site === "string" && !OWN_SITES.includes(site);
 	if (SAFE_METHODS.includes(req.method)) {
-		next(isForeign && !isNavigation(req.headers["sec-fetch-mode"]) ? errors.crossSite() : undefined);
+		next(isForeign ? errors.crossSite() : undefined);
 		return;
 	}
 	const { origin, host } = req.headers;

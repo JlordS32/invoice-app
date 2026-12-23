@@ -3,11 +3,10 @@ import { inTransaction } from "@/db/client";
 import { errors } from "@/utils/errors";
 import { defaultSettings } from "./settings.defaults";
 import { settingsRepository } from "./settings.repository";
+import { BEFORE_DEMO_KEY, CLAIMED_KEY, DEMO_KEY } from "./settings.stored";
 import type { SettingsChange } from "./settings.validation";
 
 const SECTIONS = ["business", "banking", "invoicing", "email", "template"] as const;
-const DEMO_KEY = "demo";
-const BEFORE_DEMO_KEY = "before_demo";
 
 const stored = (key: string): Record<string, unknown> =>
 	(settingsRepository.read(key) as Record<string, unknown> | undefined) ?? {};
@@ -15,18 +14,30 @@ const stored = (key: string): Record<string, unknown> =>
 export const formatNumber = (invoicing: InvoicingSettings, value: number): string =>
 	`${invoicing.prefix}${String(value).padStart(invoicing.padding, "0")}`;
 
-const firstFree = (
-	invoicing: InvoicingSettings,
-	from: number,
-	reserved: ReadonlySet<string> = new Set(),
-): number => {
+const claimedNumbers = (): string[] =>
+	(settingsRepository.read(CLAIMED_KEY) as string[] | undefined) ?? [];
+
+const dropClaim = (number: string): void => {
+	const claimed = claimedNumbers();
+	if (claimed.includes(number))
+		settingsRepository.write(CLAIMED_KEY, claimed.filter((other) => other !== number));
+};
+
+const firstFree = (invoicing: InvoicingSettings, from: number): number => {
+	const claimed = new Set(claimedNumbers());
 	let value = from;
 	for (;;) {
 		const number = formatNumber(invoicing, value);
-		if (!reserved.has(number) && !settingsRepository.isNumberUsed(number)) return value;
+		if (!claimed.has(number) && !settingsRepository.isNumberUsed(number)) return value;
 		value += 1;
 	}
 };
+
+const numbering = ({ invoicing: { prefix, padding, nextNumber } }: Settings) => [
+	prefix,
+	padding,
+	nextNumber,
+];
 
 export const settingsService = {
 	get(): Settings {
@@ -68,15 +79,26 @@ export const settingsService = {
 		settingsRepository.write("invoicing", { ...stored("invoicing"), nextNumber });
 	},
 
-	nextFree(reserved: ReadonlySet<string>): { value: number; number: string } {
+	nextFree(): { value: number; number: string } {
 		const { invoicing } = this.get();
-		const value = firstFree(invoicing, invoicing.nextNumber, reserved);
+		const value = firstFree(invoicing, invoicing.nextNumber);
 		return { value, number: formatNumber(invoicing, value) };
 	},
 
-	advancePast(value: number): void {
+	useNumber(value: number, number: string): void {
+		dropClaim(number);
 		const { invoicing } = this.get();
 		this.setNextNumber(firstFree(invoicing, Math.max(invoicing.nextNumber, value + 1)));
+	},
+
+	claimNumber(value: number, number: string): () => void {
+		this.useNumber(value, number);
+		settingsRepository.write(CLAIMED_KEY, [...claimedNumbers(), number]);
+		const after = JSON.stringify(numbering(this.get()));
+		return () => {
+			dropClaim(number);
+			if (JSON.stringify(numbering(this.get())) === after) this.setNextNumber(value);
+		};
 	},
 
 	isSetUp(): boolean {

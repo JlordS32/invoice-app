@@ -4,6 +4,7 @@ import { webOrigin } from "@/config/runtime";
 import { errors } from "@/utils/errors";
 import { HttpError } from "@/utils/http-error";
 import { log } from "@/utils/log";
+import { oneAtATime } from "@/utils/queue";
 import { PRINT_HEADER, printAccess } from "./pdf.access";
 import { findBrowser } from "./pdf.browser";
 
@@ -11,13 +12,12 @@ const TIMEOUT_MS = 30_000;
 const READY = '[data-print-ready="true"]';
 const FAILED = '[data-print-error="true"]';
 
-let queue: Promise<unknown> = Promise.resolve();
+const SECRETS = ["SMTP_URL", "APP_PASSWORD"];
 
-const oneAtATime = <T>(run: () => Promise<T>): Promise<T> => {
-	const result = queue.then(run);
-	queue = result.catch(() => undefined);
-	return result;
-};
+const queued = oneAtATime();
+
+const browserEnvironment = (): NodeJS.ProcessEnv =>
+	Object.fromEntries(Object.entries(process.env).filter(([name]) => !SECRETS.includes(name.toUpperCase())));
 
 const stopBrowser = async (browser: Browser): Promise<void> => {
 	const kill = setTimeout(() => browser.process()?.kill("SIGKILL"), 5_000);
@@ -62,6 +62,7 @@ const print = async (executablePath: string, invoice: InvoiceDetail): Promise<Bu
 		browser = await puppeteer.launch({
 			executablePath,
 			headless: true,
+			env: browserEnvironment(),
 			timeout: TIMEOUT_MS,
 			handleSIGINT: false,
 			handleSIGTERM: false,
@@ -88,6 +89,6 @@ export const pdfService = {
 	render: async (invoice: InvoiceDetail): Promise<Buffer> => {
 		const browserPath = findBrowser();
 		if (!browserPath) throw errors.pdfUnavailable();
-		return oneAtATime(() => print(browserPath, invoice));
+		return queued(() => print(browserPath, invoice));
 	},
 };

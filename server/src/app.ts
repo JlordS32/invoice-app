@@ -1,6 +1,5 @@
 import { API_BASE } from "@shared/contract";
 import express, { Router, type Express } from "express";
-import morgan from "morgan";
 import { env } from "@/config/env";
 import { authRouter, requireAccess } from "@/features/auth";
 import { backupsRouter } from "@/features/backups";
@@ -18,7 +17,8 @@ import { systemRouter } from "@/features/system";
 import { webRouter } from "@/features/web";
 import { readBody } from "@/middlewares/body";
 import { errorHandler, notFoundHandler } from "@/middlewares/error-handler";
-import { checkHost, checkSite, noStore, securityHeaders } from "@/middlewares/security";
+import { requestLog } from "@/middlewares/request-log";
+import { checkHost, checkProxy, checkSite, noStore, securityHeaders } from "@/middlewares/security";
 
 const apiRouter = (): Router =>
 	Router()
@@ -39,9 +39,8 @@ export const buildApp = (webFolder?: string): Express => {
 	app.disable("x-powered-by");
 	app.set("query parser", "simple");
 	app.set("trust proxy", env.TRUST_PROXY.split(",").map((proxy) => proxy.trim()));
-	if (env.NODE_ENV !== "test")
-		app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
-	app.use(securityHeaders, checkHost);
+	if (env.NODE_ENV !== "test") app.use(requestLog(env.NODE_ENV === "production"));
+	app.use(securityHeaders, checkHost, checkProxy);
 	app.use(API_BASE, apiRouter());
 	app.use(webRouter(webFolder));
 	app.use(notFoundHandler);

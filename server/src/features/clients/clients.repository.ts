@@ -70,6 +70,13 @@ export const clientsRepository = {
 		db.update(clients).set(patch).where(eq(clients.id, id)).run();
 	},
 
+	raiseDraftVersions(id: string): void {
+		db.update(invoices)
+			.set({ version: sql`${invoices.version} + 1` })
+			.where(and(eq(invoices.clientId, id), eq(invoices.status, "draft")))
+			.run();
+	},
+
 	isInUse(id: string): boolean {
 		return (
 			countRows(invoices, eq(invoices.clientId, id)) +

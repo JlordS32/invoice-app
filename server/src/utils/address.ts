@@ -2,7 +2,7 @@ import type { Address } from "@shared/contract";
 import { z } from "zod";
 import { optionalText } from "./validation";
 
-export const addressInput = z.object({
+export const addressInput = z.strictObject({
 	street: optionalText("Street", 200).optional(),
 	city: optionalText("City", 100).optional(),
 	postCode: optionalText("Postcode", 40).optional(),

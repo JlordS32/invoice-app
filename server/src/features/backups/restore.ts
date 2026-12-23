@@ -1,13 +1,17 @@
-import { createWriteStream, renameSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { createWriteStream, renameSync } from "node:fs";
 import { Transform, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { closeDatabase, databaseFile, db, makePrivate, openDatabase } from "@/db/client";
 import { sessions } from "@/db/schema";
 import { isAnythingSending } from "@/features/invoices";
 import { errors } from "@/utils/errors";
-import { newToken } from "@/utils/id";
-import { copyDatabase, dataFolder, keepCopy, TEMPORARY_PREFIX } from "./backups.files";
+import {
+	copyDatabase,
+	exclusively,
+	keepSafetyCopy,
+	removeDatabase,
+	temporaryPath,
+} from "./backups.files";
 import { backupsService } from "./backups.service";
 import { checkAndUpgrade } from "./restore.check";
 
@@ -23,13 +27,6 @@ const atMost = (limit: number): Transform => {
 			done(received > limit ? errors.tooLarge() : null, chunk);
 		},
 	});
-};
-
-const temporaryPath = (): string =>
-	join(dataFolder(), `${TEMPORARY_PREFIX}${newToken()}.db`);
-
-const removeDatabase = (path: string): void => {
-	for (const suffix of ["", "-wal", "-shm", "-journal"]) rmSync(path + suffix, { force: true });
 };
 
 const swapIn = (incoming: string, current: string): void => {
@@ -68,9 +65,11 @@ export const restoreDatabase = async (upload: Readable, length: number): Promise
 		makePrivate(incoming);
 		await pipeline(upload, atMost(MAX_UPLOAD_BYTES), createWriteStream(incoming));
 		checkAndUpgrade(incoming);
-		await keepCopy("before-restore");
-		if (isAnythingSending()) throw errors.workspaceBusy();
-		swapIn(incoming, current);
+		await keepSafetyCopy("before-restore");
+		await exclusively(() => {
+			if (isAnythingSending()) throw errors.workspaceBusy();
+			swapIn(incoming, current);
+		});
 	} finally {
 		restoring = false;
 		removeDatabase(incoming);

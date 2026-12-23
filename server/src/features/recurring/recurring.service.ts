@@ -25,6 +25,7 @@ const toInput = (items: StoredItem[]): LineItemInput[] =>
 
 const toDto = ({ recurring: row, clientName }: RecurringRecord): RecurringDto => ({
 	id: row.id,
+	version: row.version,
 	clientId: row.clientId,
 	clientName,
 	description: row.description,
@@ -58,7 +59,8 @@ const checkEnd = (row: { active: boolean; nextDate: string; endDate: string | nu
 const makeDrafts = (row: RecurringRow): void => {
 	const { dates, nextDate, isFinished } = dueDates(row, today());
 	if (nextDate === row.nextDate) return;
-	const created = dates.map((createdAt) =>
+	const missing = dates.filter((date) => !invoicesService.hasRepeat(row.id, date));
+	const created = missing.map((createdAt) =>
 		invoicesService.createDraft(
 			{
 				clientId: row.clientId,
@@ -70,6 +72,8 @@ const makeDrafts = (row: RecurringRow): void => {
 				discountPercent: row.discountPercent,
 				notes: row.notes,
 				items: toInput(row.items),
+				recurringId: row.id,
+				recurringDate: createdAt,
 			},
 			DRAFT_MESSAGE,
 		),
@@ -107,9 +111,11 @@ export const recurringService = {
 		});
 	},
 
-	update(id: string, change: RecurringChange): RecurringDto {
+	update(id: string, { version, ...change }: RecurringChange): RecurringDto {
 		return inTransaction(() => {
 			const { recurring: row } = find(id);
+			if (version !== row.version) throw errors.recurringChanged({ id, version: row.version });
+			if (Object.keys(change).length === 0) return toDto(find(id));
 			const next = { ...row, ...change, items: change.items ?? toInput(row.items) };
 			if (change.clientId) clientsService.row(change.clientId);
 			checkEnd(next);

@@ -1,12 +1,13 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/config/env";
 import { closeDatabase, sqlite } from "@/db/client";
 import { backupsService, prepareDatabase } from "@/features/backups";
 import { API, app, configure, expectError, get, makeClient, makeInvoice, NOW, post, setNow } from "./helpers";
+import { changed, download, restore } from "./backup-files";
 import { makeOldDatabase, temporaryFolder } from "./old-database";
 
 let folder: string;
@@ -23,28 +24,6 @@ beforeEach(async () => {
 const files = (kind: string) => readdirSync(join(folder, "backups")).filter((name) => name.startsWith(kind));
 const leftovers = () => readdirSync(folder).filter((name) => name.startsWith("tmp-"));
 
-const download = async (): Promise<Buffer> => {
-	const res = await get("/backup").buffer(true).parse((stream, done) => {
-		const chunks: Buffer[] = [];
-		stream.on("data", (chunk: Buffer) => chunks.push(chunk));
-		stream.on("end", () => done(null, Buffer.concat(chunks)));
-	});
-	expect(res.headers["content-disposition"]).toBe('attachment; filename="invoice-app-2026-06-15.db"');
-	return res.body as Buffer;
-};
-
-const restore = (body: Buffer) =>
-	request(app).post(`${API}/restore`).set("Content-Type", "application/octet-stream").send(body);
-
-const changed = (change: (db: Database.Database) => void, source: Buffer): Buffer => {
-	const path = join(temporaryFolder(), "copy.db");
-	writeFileSync(path, source);
-	const db = new Database(path);
-	change(db);
-	db.close();
-	return readFileSync(path);
-};
-
 describe("daily copies", () => {
 	it("makes one a day and keeps 14", async () => {
 		expect((await get("/backups")).body).toEqual([]);
@@ -60,6 +39,86 @@ describe("daily copies", () => {
 		expect(body[13].name).toBe("daily-2026-06-17.db");
 		expect(body[0].size).toBeGreaterThan(0);
 		expect((await get("/system")).body.lastBackupAt).toBe(body[0].createdAt);
+	});
+});
+
+describe("copies that went wrong", () => {
+	const place = (name: string, content: string | Buffer) => writeFileSync(join(folder, "backups", name), content);
+
+	it("don't count, and are made again", async () => {
+		await backupsService.runDaily();
+		const good = readFileSync(join(folder, "backups", "daily-2026-06-15.db"));
+		for (const bad of ["", "hello", good.subarray(0, good.length - 4096), good.subarray(0, 60)]) {
+			place("daily-2026-06-15.db", bad);
+			expect((await get("/backups")).body).toEqual([]);
+			expect((await get("/system")).body.lastBackupAt).toBeNull();
+			await backupsService.runDaily();
+			expect((await get("/backups")).body).toHaveLength(1);
+		}
+	});
+
+	it("leave nothing under the final name when the copy breaks off", async () => {
+		const backup = vi.spyOn(sqlite, "backup").mockRejectedValue(new Error("disk full"));
+		await expect(backupsService.runDaily()).rejects.toThrow("disk full");
+		expect(readdirSync(join(folder, "backups"))).toEqual([]);
+		backup.mockRestore();
+	});
+
+	it("are cleaned up at the next start", async () => {
+		mkdirSync(join(folder, "backups"), { recursive: true });
+		place("tmp-abc.db", "half");
+		place("tmp-abc.db-journal", "half");
+		writeFileSync(join(folder, "tmp-abc.db"), "half");
+		closeDatabase();
+		await prepareDatabase();
+		expect(readdirSync(join(folder, "backups"))).toEqual([]);
+		expect(leftovers()).toEqual([]);
+	});
+});
+
+describe("several copies", () => {
+	it("are made one at a time", async () => {
+		let running = 0;
+		let most = 0;
+		const original = sqlite.backup.bind(sqlite);
+		vi.spyOn(sqlite, "backup").mockImplementation(async (path, options) => {
+			most = Math.max(most, (running += 1));
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			const result = await original(path as string, options);
+			running -= 1;
+			return result;
+		});
+		const [, , first, second] = await Promise.all([backupsService.runDaily(), backupsService.runDaily(), download(), download()]);
+		expect(most).toBe(1);
+		expect(first.length).toBe(second.length);
+		vi.restoreAllMocks();
+	});
+
+	it("never replace a safety copy made in the same second", async () => {
+		const copy = await download();
+		await makeClient({ name: "First" });
+		await restore(copy);
+		await makeClient({ name: "Second" });
+		await makeClient({ name: "Third" });
+		await restore(copy);
+		const counts = files("before-restore").map((name) => {
+			const db = new Database(join(folder, "backups", name), { readonly: true });
+			const { n } = db.prepare("select count(*) as n from clients").get() as { n: number };
+			db.close();
+			return n;
+		});
+		expect(counts.sort()).toEqual([1, 2]);
+	});
+
+	it.skipIf(process.platform === "win32")("sit in a private folder", async () => {
+		await backupsService.runDaily();
+		chmodSync(join(folder, "backups"), 0o755);
+		await get("/backups");
+		expect(statSync(join(folder, "backups")).mode & 0o777).toBe(0o700);
+		closeDatabase();
+		env.DATABASE_URL = join(folder, "new", "app.db");
+		await prepareDatabase();
+		expect(statSync(join(folder, "new")).mode & 0o777).toBe(0o700);
 	});
 });
 
@@ -101,27 +160,6 @@ describe("download and restore", () => {
 		makeOldDatabase(path);
 		expect((await restore(readFileSync(path))).status).toBe(204);
 		expect((await get("/invoices/RT3080")).body).toMatchObject({ number: "RT3080", status: "paid", total: 1800.9 });
-	});
-
-	it("refuses other files and changes nothing", async () => {
-		await makeClient();
-		const copy = await download();
-		const bad = [
-			Buffer.from("hello"),
-			Buffer.alloc(0),
-			Buffer.concat([Buffer.from("SQLite format 3\0"), Buffer.alloc(5_000, 7)]),
-			changed((db) => db.exec("drop table invoices"), copy),
-			changed((db) => db.exec("create trigger t after insert on clients begin delete from clients; end"), copy),
-			changed((db) => db.exec("alter table clients drop column phone"), copy),
-			copy.subarray(0, copy.length / 2),
-		];
-		for (const body of bad) expectError(await restore(body), 400, "invalid_backup");
-		const newer = changed((db) => db.exec("insert into __drizzle_migrations (hash, created_at) values ('x', 99999999999999)"), copy);
-		expectError(await restore(newer), 400, "backup_too_new");
-		expectError(await post("/restore", {}), 415, "unsupported_type");
-		expect((await get("/clients")).body.total).toBe(1);
-		expect(leftovers()).toEqual([]);
-		expect(existsSync(join(folder, "backups")) ? files("before-restore") : []).toEqual([]);
 	});
 
 	it("refuses more than 100 MB before reading it", async () => {

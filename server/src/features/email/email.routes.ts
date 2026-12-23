@@ -4,7 +4,7 @@ import { validate } from "@/middlewares/validate";
 import { isEmail } from "@/utils/validation";
 import { emailService } from "./email.service";
 
-const testSchema = z.object({
+const testSchema = z.strictObject({
 	to: z.string("Add an email address.").trim().refine(isEmail, "That email address looks invalid."),
 });
 

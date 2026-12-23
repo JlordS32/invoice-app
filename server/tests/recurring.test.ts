@@ -1,7 +1,7 @@
 import type { RecurringInput } from "@shared/contract";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recurringService } from "@/features/recurring";
-import { configure, expectError, get, makeClient, patch, post, remove, setNow } from "./helpers";
+import { configure, expectError, get, makeClient, patchLatest, post, remove, setNow } from "./helpers";
 
 const noon = (day: string) => setNow(`${day}T02:00:00Z`);
 let clientId: string;
@@ -56,7 +56,7 @@ describe("repeat invoices", () => {
 	it("keeps the month end when other details are saved", async () => {
 		const { id } = (await post("/recurring", input())).body;
 		runOn("2026-02-01");
-		await patch(`/recurring/${id}`, input({ nextDate: "2026-02-28", description: "New" }));
+		await patchLatest(`/recurring/${id}`, input({ nextDate: "2026-02-28", description: "New" }));
 		runOn("2026-03-01");
 		expect((await get("/recurring")).body[0]).toMatchObject({ description: "New", nextDate: "2026-03-31" });
 	});
@@ -86,7 +86,7 @@ describe("repeat invoices", () => {
 		runOn("2026-06-01");
 		expect(await dates()).toEqual(["2026-01-31", "2026-02-28"]);
 		expect((await get("/recurring")).body[0].active).toBe(false);
-		expectError(await patch(`/recurring/${id}`, { active: true }), 400, "validation_error");
+		expectError(await patchLatest(`/recurring/${id}`, { active: true }), 400, "validation_error");
 		await post("/recurring", input({ active: false, nextDate: "2026-05-01" }));
 		runOn("2026-06-02");
 		expect(await dates()).toHaveLength(2);
@@ -103,7 +103,7 @@ describe("repeat invoices", () => {
 	it("checks its input", async () => {
 		expectError(await post("/recurring", input({ endDate: "2026-01-01" })), 400, "validation_error");
 		expectError(await post("/recurring", input({ clientId: "nobody" })), 400, "invalid_client");
-		expectError(await patch("/recurring/nope", { active: false }), 404, "recurring_not_found");
+		expectError(await patchLatest("/recurring/nope", { active: false }), 404, "recurring_not_found");
 		const { id } = (await post("/recurring", input())).body;
 		expectError(await remove(`/clients/${clientId}`), 409, "client_in_use");
 		expect((await remove(`/recurring/${id}`)).status).toBe(204);
