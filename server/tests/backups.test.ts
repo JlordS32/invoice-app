@@ -28,6 +28,9 @@ describe("daily copies", () => {
 	it("makes one a day and keeps 14", async () => {
 		expect((await get("/backups")).body).toEqual([]);
 		expect((await get("/system")).body.lastBackupAt).toBeNull();
+		await backupsService.runDaily();
+		expect((await get("/backups")).body).toEqual([]);
+		await makeClient();
 		for (let day = 0; day < 16; day++) {
 			setNow(NOW + day * 86_400_000);
 			await backupsService.runDaily();
@@ -46,6 +49,7 @@ describe("copies that went wrong", () => {
 	const place = (name: string, content: string | Buffer) => writeFileSync(join(folder, "backups", name), content);
 
 	it("don't count, and are made again", async () => {
+		await makeClient();
 		await backupsService.runDaily();
 		const good = readFileSync(join(folder, "backups", "daily-2026-06-15.db"));
 		for (const bad of ["", "hello", good.subarray(0, good.length - 4096), good.subarray(0, 60)]) {
@@ -58,6 +62,7 @@ describe("copies that went wrong", () => {
 	});
 
 	it("leave nothing under the final name when the copy breaks off", async () => {
+		await makeClient();
 		const backup = vi.spyOn(sqlite, "backup").mockRejectedValue(new Error("disk full"));
 		await expect(backupsService.runDaily()).rejects.toThrow("disk full");
 		expect(readdirSync(join(folder, "backups"))).toEqual([]);
@@ -78,6 +83,7 @@ describe("copies that went wrong", () => {
 
 describe("several copies", () => {
 	it("are made one at a time", async () => {
+		await makeClient();
 		let running = 0;
 		let most = 0;
 		const original = sqlite.backup.bind(sqlite);
@@ -111,6 +117,7 @@ describe("several copies", () => {
 	});
 
 	it.skipIf(process.platform === "win32")("sit in a private folder", async () => {
+		await makeClient();
 		await backupsService.runDaily();
 		chmodSync(join(folder, "backups"), 0o755);
 		await get("/backups");

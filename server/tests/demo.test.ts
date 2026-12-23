@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "@/config/env";
-import { configure, EMAIL, expectError, get, makeClient, NOW, patch, post, setNow, TODAY } from "./helpers";
+import { configure, EMAIL, expectError, get, makeClient, NOW, patch, post, postLatest, setNow, TODAY } from "./helpers";
 
 beforeEach(() => setNow(NOW));
 
@@ -36,7 +36,7 @@ describe("sample data", () => {
 		env.MAIL_FROM = "a@example.com";
 		const { data } = (await get("/invoices?status=overdue")).body;
 		for (const path of [`/invoices/${data[0].id}/send`, `/invoices/${data[0].id}/remind`])
-			expectError(await post(path, EMAIL), 409, "demo_mode");
+			expectError(await postLatest(path, EMAIL), 409, "demo_mode");
 		expectError(await post("/email/test", { to: "a@example.com" }), 409, "demo_mode");
 	});
 

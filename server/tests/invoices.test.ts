@@ -80,16 +80,16 @@ describe("issuing", () => {
 	it("needs a business name", async () => {
 		configure({ business: { displayName: "" } });
 		const { id } = await makeClient();
-		expectError(await post("/invoices", invoiceInput(id, { issue: true })), 409, "setup_incomplete");
+		expectError(await post("/invoices", invoiceInput(id, { markSent: true })), 409, "setup_incomplete");
 		expect((await get("/invoices")).body.total).toBe(0);
 	});
 
 	it("gives numbers in order and only once", async () => {
 		const first = await makeInvoice();
-		const draft = await makeInvoice({ issue: false }, first.client.id);
+		const draft = await makeInvoice({ markSent: false }, first.client.id);
 		const issued = (await post(`/invoices/${draft.id}/issue`)).body;
 		expect([first.number, issued.number]).toEqual(["INV-0001", "INV-0002"]);
-		expect(issued.sentAt).toBe(NOW);
+		expect(issued.sentAt).toBeNull();
 		expectError(await post(`/invoices/${draft.id}/issue`), 409, "invoice_not_draft");
 
 		configure({ invoicing: { nextNumber: 1 } });
@@ -108,7 +108,7 @@ describe("issuing", () => {
 	it("keeps a copy of the client and sender, while drafts follow the changes", async () => {
 		const client = await makeClient();
 		const issued = await makeInvoice({}, client.id);
-		const draft = await makeInvoice({ issue: false }, client.id);
+		const draft = await makeInvoice({ markSent: false }, client.id);
 		await patch(`/clients/${client.id}`, { name: "Renamed" });
 		configure({ business: { displayName: "New Studio" }, invoicing: { taxLabel: "VAT" } });
 		expect((await get(`/invoices/${issued.id}`)).body).toMatchObject({

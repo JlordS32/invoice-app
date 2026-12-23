@@ -1,4 +1,4 @@
-import type { Settings } from "@shared/contract";
+import type { Currency, Settings } from "@shared/contract";
 import { machineZone } from "@/utils/calendar";
 
 const SUBJECT = "Invoice {number} from {business}";
@@ -7,7 +7,8 @@ const BODY = `Hi {client},
 Here is invoice {number} for {description}.
 
 Total: {total}
-Due: {dueDate}
+Amount due: {due}
+Due date: {dueDate}
 
 Thank you,
 {business}`;
@@ -21,7 +22,10 @@ If you have already paid, please ignore this message.
 Thank you,
 {business}`;
 
-export const defaultSettings = (): Settings => ({
+const AUSTRALIAN_TAX = { taxLabel: "GST", taxRate: 10 };
+const NO_TAX = { taxLabel: "Tax", taxRate: 0 };
+
+export const defaultSettings = (currency: Currency = "AUD"): Settings => ({
 	business: {
 		ownerName: "",
 		displayName: "",
@@ -31,7 +35,7 @@ export const defaultSettings = (): Settings => ({
 		phone: "",
 		website: "",
 		address: { street: "", city: "", postCode: "", country: "" },
-		currency: "AUD",
+		currency,
 		timezone: machineZone(),
 		logo: null,
 	},
@@ -49,8 +53,7 @@ export const defaultSettings = (): Settings => ({
 		padding: 4,
 		paymentTerms: 14,
 		taxRegistered: false,
-		taxLabel: "GST",
-		taxRate: 10,
+		...(currency === "AUD" ? AUSTRALIAN_TAX : NO_TAX),
 		notes: "",
 	},
 	email: {

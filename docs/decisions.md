@@ -152,4 +152,44 @@ For tax on a cash basis, a payment holds the same share of tax as its invoice. T
 
 **Date:** 2026-12-23. **Status:** accepted.
 
-`ALLOWED_HOSTS` with another name, or a request with `Forwarded` or `X-Forwarded-` headers, means that others may reach the app. Both need `APP_PASSWORD`. Many wrong passwords from everywhere slow every sign-in down instead of blocking it, so nobody can lock the owner out.
+`ALLOWED_HOSTS` with another name, or a request with `Forwarded`, `X-Forwarded-`, `X-Real-IP` or `Via` headers, means that others may reach the app. Both need `APP_PASSWORD`. Decision 30 covers many wrong passwords.
+
+## 26. Issued is not sent
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Issuing gives an invoice its number. It does not prove that the client has it. So `sentAt` is filled only when the app emails the invoice or the owner marks it as sent. Reports count issued invoices by their issue date, sent or not. Automatic reminders need `sentAt`, and count from the last time it was sent when that is after the due date. So nobody gets a reminder right after an invoice that was already late.
+
+Sending, reminding and recording a payment also need the version of the invoice, so nobody acts on details that changed in another tab.
+
+## 27. A discount leaves deposits alone
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+A discount is for the work. A deposit is money already received, so a discount must not make it smaller. The discount counts only the lines above zero, then the lines below zero come off in full, then tax is added. Because tax comes last, a deposit is entered as its amount before tax. Saved invoices keep their totals until the lines, the discount or the tax rate change.
+
+## 28. A database from a newer version stops the start
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+An older app could damage records it does not know. It checks the version before it writes anything, and stops with a message.
+
+## 29. A restored file must match exactly
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+A changed table can hide a rule that breaks the app later, such as a check that refuses every payment. After the upgrade, the full definition of each table and index must equal the one the app makes. The stored JSON must be readable too. Cost: a database someone changed by hand cannot be restored.
+
+## 30. Sign-ins wait in line after many tries
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Behind a proxy that passes on `X-Forwarded-For` as it came, one attacker can look like thousands of addresses. A pause for each try did not help, because the tries ran side by side: 5,000 tries took 25 seconds and all were checked. Now they go one at a time after the first 100, and the same 5,000 tries in 20 seconds got 110 passwords checked. That is about 550 in 15 minutes.
+
+A limit for the proxy's own address would lock the owner out with the attacker. So the computer itself and addresses that signed in since the app started skip the line. A new address has to compete with the attacker for a place.
+
+## 31. No debug port for the PDF browser
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+The app talks to the browser through a pipe. With a port, any program on the computer could take over the browser while it held the invoice.

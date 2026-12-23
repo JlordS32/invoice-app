@@ -41,6 +41,15 @@ describe("money", () => {
 		expect(totalsOf([], 0, 0).total).toBe(0);
 	});
 
+	it("takes the discount from the lines above zero only", () => {
+		expect(totalsOf([100_000, -20_000], 10, 10)).toEqual({
+			subtotal: 80_000,
+			discountAmount: 10_000,
+			taxAmount: 7_000,
+			total: 77_000,
+		});
+	});
+
 	it("counts decimals", () => {
 		expect([1, 1.5, 1.05, 1.005, 1e-7].map(decimalsOf)).toEqual([0, 1, 2, 3, 7]);
 	});

@@ -21,14 +21,14 @@ Name, email, phone, tax number, notes, address and `archived`. A client with inv
 | `version` | Starts at 1 and rises with every change. An edit with an old version is refused. |
 | `number` | Empty for a draft. Unique. |
 | `status` | `draft`, `pending`, `paid` or `void`. The API works out `overdue` and `partial`. |
-| `subtotal`, `discount_amount`, `tax_amount`, `total` | Cents, saved each time the lines change. |
+| `subtotal`, `discount_amount`, `tax_amount`, `total` | Cents, worked out again only when the lines, the discount or the tax rate change. |
 | `discount_percent`, `tax_rate` | Percentages with up to 3 decimals. |
 | `amount_paid` | The sum of the payments, saved with each payment. |
 | `currency`, `tax_label` | Empty for a draft, which uses the settings. Filled when issued. |
 | `client_snapshot`, `sender_snapshot` | JSON copies from the day it was issued. Empty for a draft. |
-| `sent_at`, `sent_on` | The moment and the day it was issued. |
+| `sent_at`, `sent_on` | The moment and the day it was first emailed or marked as sent. Empty until then. Invoices from before 0005 keep the moment they were issued. |
 | `emailed_at`, `last_reminder_at` | The last time each happened. |
-| `reminder_stage` | The largest reminder day already handled. Cleared when the due date changes. |
+| `reminder_stage` | The largest reminder day already handled. The days count from the latest of the due date, `sent_on` and `emailed_at`. Cleared when the due date changes. |
 | `paid_on` | The latest payment date, once nothing is owed. |
 | `recurring_id`, `recurring_date` | The repeat invoice and the date that made this draft. Unique together. Empty for others, and for drafts made before 0004. |
 
@@ -50,7 +50,7 @@ What happened, newest last. `invoice_number` and `client_name` are copies, so an
 
 ### settings
 
-One row for each section of the settings, as JSON. Only changed values are stored, and defaults fill in the rest. `claimed_numbers` holds invoice numbers that were saved for an email but have no invoice, so they are never used again. While sample data is loaded, `demo` is true and `before_demo` holds the earlier settings.
+One row for each section of the settings, as JSON. Only changed values are stored, and defaults fill in the rest. `claimed_numbers` holds invoice numbers that were saved for an email but have no invoice, so they are never used again. `unfinished_sends` names the invoice and number of each email on its way. What is left there at the next start was cut off, and becomes an event. The default tax is GST at 10% for AUD, and Tax at 0% for other currencies. While sample data is loaded, `demo` is true and `before_demo` holds the earlier settings.
 
 ### sessions
 
@@ -61,12 +61,14 @@ A hash of each sign-in and when it ends. The hash depends on the password, so a 
 `server/src/utils/money.ts` does every sum in whole numbers:
 
 1. Line: quantity x price, rounded half up to the cent.
-2. Subtotal: the sum of the lines.
-3. Discount: a percentage of the subtotal, rounded half up.
-4. Tax: a percentage of what is left, rounded half up.
+2. Subtotal: the sum of all lines.
+3. Discount: a percentage of the lines above zero, rounded half up.
+4. Tax: a percentage of the subtotal minus the discount, rounded half up.
 5. Total: subtotal - discount + tax.
 
-Lines below zero round the same way as lines above it. The subtotal cannot be below zero.
+Lines below zero round the same way as lines above it. They come off in full, after the discount and before the tax. So enter a deposit as its amount before tax. With 10% tax, a client who paid 110 gets a line of -100. The subtotal minus the discount cannot be below zero.
+
+The total of a repeat invoice is worked out each time it is shown.
 
 An invoice can be at most 1,000,000,000.00.
 
@@ -96,3 +98,7 @@ An invoice with a total of zero counts as paid when it is issued.
 ## Upgrade to versions
 
 `0004_versions.sql` adds `version` to invoices and repeat invoices, starting at 1, and the two columns that tie a draft to its repeat invoice. Nothing else changes.
+
+## Upgrade to sent and issued
+
+`0005_sent.sql` adds the event type `invoice_marked_sent`. Invoices keep their `sent_at` and their totals. A workspace with a business section also gets its tax name and rate written down where they were still the defaults, because the defaults now depend on the currency.

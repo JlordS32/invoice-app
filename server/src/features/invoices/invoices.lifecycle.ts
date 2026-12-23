@@ -16,6 +16,11 @@ export interface IssuePlan {
 	columns: Partial<InvoiceInsert> & { number: string };
 }
 
+export interface ClaimedPlan extends IssuePlan {
+	giveBack: () => void;
+	keepUnused: () => void;
+}
+
 export const planIssue = ({ client }: InvoiceRecord): IssuePlan => {
 	if (!settingsService.isSetUp()) throw errors.setupIncomplete();
 	const settings = settingsService.get();
@@ -29,8 +34,6 @@ export const planIssue = ({ client }: InvoiceRecord): IssuePlan => {
 			taxLabel: settings.invoicing.taxLabel,
 			clientSnapshot: partyOf(client),
 			senderSnapshot: senderOf(settings),
-			sentAt: clock.now(),
-			sentOn: today(),
 		},
 	};
 };
@@ -52,19 +55,35 @@ export const settleInvoice = (id: string): InvoiceRecord => {
 	return loadInvoice(id);
 };
 
-export const applyIssue = (id: string, plan: IssuePlan): void => {
+export const applyIssue = (id: string, plan: IssuePlan): InvoiceRecord => {
 	invoicesRepository.update(id, plan.columns);
 	settingsService.useNumber(plan.sequence, plan.columns.number);
 	eventsService.nameInvoice(id, plan.columns.number);
-	const record = settleInvoice(id);
-	eventsService.record("invoice_issued", subjectOf(record), { amount: record.invoice.total });
+	return settleInvoice(id);
 };
 
-export const claimIssue = (record: InvoiceRecord): IssuePlan & { giveBack: () => void } =>
+const issueDraft = (record: InvoiceRecord): InvoiceRecord => {
+	const issued = applyIssue(record.invoice.id, planIssue(record));
+	eventsService.record("invoice_issued", subjectOf(issued), { amount: issued.invoice.total });
+	return issued;
+};
+
+export const firstSent = ({ invoice }: InvoiceRecord): Partial<InvoiceInsert> =>
+	invoice.sentAt === null ? { sentAt: clock.now(), sentOn: today() } : {};
+
+export const claimIssue = (record: InvoiceRecord): ClaimedPlan =>
 	inTransaction(() => {
 		const plan = planIssue(record);
-		const release = settingsService.claimNumber(plan.sequence, plan.columns.number);
-		return { ...plan, giveBack: () => inTransaction(release) };
+		const release = settingsService.claimNumber(
+			plan.sequence,
+			plan.columns.number,
+			record.invoice.id,
+		);
+		return {
+			...plan,
+			giveBack: () => inTransaction(release),
+			keepUnused: () => inTransaction(() => settingsService.endSending(plan.columns.number)),
+		};
 	});
 
 export const issueInvoice = (id: string): InvoiceDetail =>
@@ -72,7 +91,23 @@ export const issueInvoice = (id: string): InvoiceDetail =>
 		const record = loadInvoice(id);
 		assertIdle(id);
 		if (record.invoice.status !== "draft") throw errors.invoiceNotDraft({ id });
-		applyIssue(id, planIssue(record));
+		issueDraft(record);
+		return invoiceDetail(id);
+	});
+
+const isEditedSinceSent = (id: string): boolean =>
+	eventsService.latestOf(id, ["invoice_edited", "invoice_emailed", "invoice_marked_sent"]) ===
+	"invoice_edited";
+
+export const markSent = (id: string): InvoiceDetail =>
+	inTransaction(() => {
+		const record = loadInvoice(id);
+		assertIdle(id);
+		if (record.invoice.status === "void") throw errors.invoiceNotSendable({ id });
+		if (record.invoice.sentAt !== null && !isEditedSinceSent(id)) return invoiceDetail(id);
+		const issued = record.invoice.status === "draft" ? issueDraft(record) : record;
+		invoicesRepository.update(id, firstSent(issued));
+		eventsService.record("invoice_marked_sent", subjectOf(issued));
 		return invoiceDetail(id);
 	});
 

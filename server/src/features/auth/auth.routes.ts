@@ -1,11 +1,12 @@
-import { setTimeout as pause } from "node:timers/promises";
 import type { SessionInfo } from "@shared/contract";
 import { Router, type CookieOptions, type Request, type Response } from "express";
 import { z } from "zod";
 import { env } from "@/config/env";
+import { isProxied } from "@/middlewares/security";
 import { validate } from "@/middlewares/validate";
 import { errors } from "@/utils/errors";
-import { loginAttempts } from "./auth.attempts";
+import { isLoopback } from "@/utils/host";
+import { loginAttempts, THIS_COMPUTER } from "./auth.attempts";
 import { isSignedIn, SESSION_COOKIE, sessionToken } from "./auth.middleware";
 import { isPassword, SESSION_LIFETIME_MS, sessionStore } from "./auth.sessions";
 
@@ -31,13 +32,18 @@ authRouter.get("/session", (req, res) => {
 	res.json(sessionInfo(res.locals.printing === true || isSignedIn(req)));
 });
 
+const addressOf = (req: Request): string => {
+	const address = req.ip ?? "";
+	return isLoopback(address.replace(/^::ffff:/i, "")) && !isProxied(req) ? THIS_COMPUTER : address;
+};
+
 const signIn = async (req: Request, res: Response): Promise<void> => {
 	if (!env.APP_PASSWORD) {
 		res.json(sessionInfo(true));
 		return;
 	}
-	const address = req.ip ?? "";
-	await pause(loginAttempts.begin(address));
+	const address = addressOf(req);
+	await loginAttempts.begin(address);
 	if (!isPassword(req.body.password)) throw errors.wrongPassword();
 	loginAttempts.succeed(address);
 	res.cookie(SESSION_COOKIE, sessionStore.start(), {

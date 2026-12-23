@@ -4,12 +4,17 @@ import { settingsPatchSchema } from "./settings.validation";
 export const DEMO_KEY = "demo";
 export const BEFORE_DEMO_KEY = "before_demo";
 export const CLAIMED_KEY = "claimed_numbers";
+export const SENDING_KEY = "unfinished_sends";
+
+const unfinishedSend = z.object({ number: z.string(), invoiceId: z.string() });
+export type UnfinishedSend = z.output<typeof unfinishedSend>;
 
 const { shape } = settingsPatchSchema;
 
 const plainKeys = {
 	...shape,
 	[CLAIMED_KEY]: z.array(z.string()).optional(),
+	[SENDING_KEY]: z.array(unfinishedSend).optional(),
 	[DEMO_KEY]: z.boolean().optional(),
 };
 

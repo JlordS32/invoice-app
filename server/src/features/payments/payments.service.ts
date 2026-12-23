@@ -3,6 +3,7 @@ import { inTransaction } from "@/db/client";
 import { eventsService } from "@/features/events";
 import {
 	assertIdle,
+	assertVersion,
 	invoiceDetail,
 	loadInvoice,
 	settleInvoice,
@@ -21,8 +22,10 @@ import type { PaymentFields } from "./payments.validation";
 export const paymentsService = {
 	record(invoiceId: string, fields: PaymentFields): InvoiceDetail {
 		return inTransaction(() => {
-			const { invoice } = loadInvoice(invoiceId);
+			const record = loadInvoice(invoiceId);
+			const { invoice } = record;
 			assertIdle(invoiceId);
+			assertVersion(record, fields.version);
 			if (invoice.status === "draft" || invoice.status === "void")
 				throw errors.invoiceNotPayable({ id: invoiceId });
 			if (fields.date > today()) throw fieldError("date", "The date can't be in the future.");

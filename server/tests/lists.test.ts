@@ -15,7 +15,7 @@ describe("invoice list", () => {
 		const other = await makeClient({ name: "100% Pure", email: "pure@example.com" });
 		await makeInvoice({ description: "late", createdAt: "2026-05-01", paymentDue: "2026-05-15" }, acme.id);
 		await makeInvoice({ description: "open_one", createdAt: "2026-06-02", items: [{ name: "A", quantity: 1, price: 5 }] }, other.id);
-		await makeInvoice({ description: "draft", issue: false, createdAt: "2026-06-03" }, acme.id);
+		await makeInvoice({ description: "draft", markSent: false, createdAt: "2026-06-03" }, acme.id);
 		const part = await makeInvoice({ description: "part", createdAt: "2026-06-04", items: [{ name: "A", quantity: 1, price: 900 }] }, acme.id);
 		await pay(part.id, 1);
 	});
@@ -76,7 +76,7 @@ describe("clients", () => {
 		const client = await makeClient();
 		const first = await makeInvoice({ createdAt: "2026-05-01" }, client.id);
 		await makeInvoice({}, client.id);
-		await makeInvoice({ issue: false, createdAt: "2026-06-09" }, client.id);
+		await makeInvoice({ markSent: false, createdAt: "2026-06-09" }, client.id);
 		const voided = await makeInvoice({}, client.id);
 		await post(`/invoices/${voided.id}/void`);
 		await pay(first.id, 30.5);
@@ -90,7 +90,7 @@ describe("clients", () => {
 	});
 
 	it("can't delete a client with invoices", async () => {
-		const used = await makeInvoice({ issue: false });
+		const used = await makeInvoice({ markSent: false });
 		const free = await makeClient({ name: "Free" });
 		expectError(await remove(`/clients/${used.client.id}`), 409, "client_in_use");
 		const res = await post("/clients:batchDelete", { ids: [used.client.id, free.id, "nope"] });
@@ -107,7 +107,7 @@ describe("clients", () => {
 describe("batches", () => {
 	it("archives, restores and deletes invoices one by one", async () => {
 		const issued = await makeInvoice();
-		const draft = await makeInvoice({ issue: false });
+		const draft = await makeInvoice({ markSent: false });
 		const ids = [issued.id, draft.id, draft.id];
 		expect((await post("/invoices:batchArchive", { ids })).body.updated).toEqual([issued.id, draft.id]);
 		expect((await get("/invoices?archived=true")).body.total).toBe(2);
@@ -128,7 +128,7 @@ describe("batches", () => {
 
 describe("events", () => {
 	it("keeps the number and client name after the records go", async () => {
-		const draft = await makeInvoice({ issue: false });
+		const draft = await makeInvoice({ markSent: false });
 		await remove(`/invoices/${draft.id}`);
 		await remove(`/clients/${draft.client.id}`);
 		const { data, total } = (await get(`/events?invoiceId=${draft.id}`)).body;
@@ -138,7 +138,7 @@ describe("events", () => {
 		const numbers = (await get(`/events?clientId=${issued.client.id}`)).body.data.map(
 			(e: { invoiceNumber: string }) => e.invoiceNumber,
 		);
-		expect(numbers).toEqual(["INV-0001", "INV-0001"]);
+		expect(numbers).toEqual(["INV-0001", "INV-0001", "INV-0001"]);
 		expectError(await get("/events?limit=101"), 400, "validation_error");
 		expectError(await post("/events", { type: "invoice_paid" }), 404, "not_found");
 	});

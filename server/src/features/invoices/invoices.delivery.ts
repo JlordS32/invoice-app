@@ -1,4 +1,4 @@
-import type { InvoiceDetail } from "@shared/contract";
+import type { EmailResult, InvoiceDetail } from "@shared/contract";
 import { inTransaction } from "@/db/client";
 import {
 	emailService,
@@ -17,10 +17,10 @@ import { formatCents, formatDay } from "@/utils/format";
 import { HttpError } from "@/utils/http-error";
 import { toCents } from "@/utils/money";
 import { whileSending } from "./invoices.activity";
-import { applyIssue, claimIssue, withPlan } from "./invoices.lifecycle";
-import { describeInvoice, invoiceDetail, loadInvoice, subjectOf } from "./invoices.load";
+import { applyIssue, claimIssue, firstSent, planIssue, withPlan } from "./invoices.lifecycle";
+import { assertVersion, describeInvoice, invoiceDetail, loadInvoice, subjectOf } from "./invoices.load";
 import { invoicesRepository, type InvoiceRecord } from "./invoices.repository";
-import type { EmailMessage } from "./invoices.validation";
+import type { EmailFields } from "./invoices.validation";
 
 const placeholdersFor = (invoice: InvoiceDetail): Record<string, string> => ({
 	number: invoice.number ?? "",
@@ -41,7 +41,7 @@ export const renderPdf = async (invoice: InvoiceDetail): Promise<Attachment> => 
 const deliver = async (
 	record: InvoiceRecord,
 	shown: InvoiceRecord,
-	message: EmailMessage,
+	message: EmailFields,
 ): Promise<Delivery> => {
 	const invoice = describeInvoice(shown);
 	const values = placeholdersFor(invoice);
@@ -69,38 +69,51 @@ const recordMissed = (id: string, missed: MissedCopy[]): void => {
 		});
 };
 
-const finish = async (id: string, delivery: Delivery, save: () => void): Promise<InvoiceDetail> => {
+const finish = async (id: string, delivery: Delivery, save: () => void): Promise<EmailResult> => {
 	inTransaction(() => {
 		save();
 		recordMissed(id, delivery.missed);
 	});
 	const missed = await delivery.sendCopies();
+	const refused = [...delivery.missed, ...missed].map(({ address }) => address);
 	return inTransaction(() => {
 		recordMissed(id, missed);
-		return invoiceDetail(id);
+		return { invoice: invoiceDetail(id), refused };
 	});
 };
 
-export const markEmailed = (id: string, to: string[]): void => {
-	invoicesRepository.update(id, { emailedAt: clock.now() });
-	eventsService.record("invoice_emailed", subjectOf(loadInvoice(id)), { message: to.join(", ") });
+const markEmailed = (id: string, to: string[]): void => {
+	const record = loadInvoice(id);
+	invoicesRepository.update(id, { ...firstSent(record), emailedAt: clock.now() });
+	eventsService.record("invoice_emailed", subjectOf(record), {
+		amount: record.invoice.total,
+		message: to.join(", "),
+	});
 };
+
+export const recordEmailed = (id: string, to: string[]): void =>
+	inTransaction(() => {
+		applyIssue(id, planIssue(loadInvoice(id)));
+		markEmailed(id, to);
+	});
 
 export const markReminded = (id: string, to: string[]): void => {
 	invoicesRepository.update(id, { lastReminderAt: clock.now() });
 	eventsService.record("reminder_sent", subjectOf(loadInvoice(id)), { message: to.join(", ") });
 };
 
-export const sendInvoice = async (id: string, message: EmailMessage): Promise<InvoiceDetail> => {
+export const sendInvoice = async (id: string, message: EmailFields): Promise<EmailResult> => {
 	loadInvoice(id);
 	emailService.assertReady();
 	return whileSending(id, async () => {
 		const record = loadInvoice(id);
+		assertVersion(record, message.version);
 		if (record.invoice.status === "void") throw errors.invoiceNotSendable({ id });
 		const plan = record.invoice.status === "draft" ? claimIssue(record) : null;
 		const delivery = await deliver(record, plan ? withPlan(record, plan) : record, message).catch(
 			(err: unknown) => {
-				if (!mayHaveArrived(err)) plan?.giveBack();
+				if (mayHaveArrived(err)) plan?.keepUnused();
+				else plan?.giveBack();
 				throw err;
 			},
 		);
@@ -111,11 +124,12 @@ export const sendInvoice = async (id: string, message: EmailMessage): Promise<In
 	});
 };
 
-export const remindClient = async (id: string, message: EmailMessage): Promise<InvoiceDetail> => {
+export const remindClient = async (id: string, message: EmailFields): Promise<EmailResult> => {
 	loadInvoice(id);
 	emailService.assertReady();
 	return whileSending(id, async () => {
 		const record = loadInvoice(id);
+		assertVersion(record, message.version);
 		if (record.invoice.status !== "pending") throw errors.invoiceNotRemindable({ id });
 		const delivery = await deliver(record, record, message);
 		return finish(id, delivery, () => markReminded(id, delivery.accepted));

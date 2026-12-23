@@ -114,7 +114,7 @@ describe("other websites", () => {
 	});
 
 	it("needs a password behind a proxy", async () => {
-		for (const name of ["Forwarded", "X-Forwarded-For", "X-Forwarded-Proto", "X-Forwarded-Host"]) {
+		for (const name of ["Forwarded", "X-Forwarded-For", "X-Forwarded-Proto", "X-Forwarded-Host", "X-Real-IP", "Via"]) {
 			env.APP_PASSWORD = undefined;
 			expectError(await get("/settings").set(name, "localhost"), 403, "proxy_needs_password");
 			env.APP_PASSWORD = "correct horse";

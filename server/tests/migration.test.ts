@@ -124,3 +124,36 @@ describe("upgrading a database from before versions", () => {
 		expect((await get("/recurring")).body[0]).toMatchObject({ id: "r_1", version: 1 });
 	});
 });
+
+describe("upgrading a database from before sent and issued were apart", () => {
+	const upgrade = async (rows: string) => {
+		closeDatabase();
+		env.DATABASE_URL = join(temporaryFolder(), "app.db");
+		const old = new Database(env.DATABASE_URL);
+		migrate(drizzle(old), { migrationsFolder: migrationsUntil(5) });
+		old.exec(rows);
+		old.close();
+		await prepareDatabase();
+	};
+
+	it("keeps the sent moments and events, in order", async () => {
+		await upgrade(`
+			insert into clients (id, name) values ('c_1', 'Acme');
+			insert into invoices (id, number, client_id, description, status, payment_terms, created_at, payment_due, subtotal, total, sent_at, sent_on)
+				values ('i_1', 'INV-1', 'c_1', 'One', 'pending', 14, '2026-06-01', '2026-06-15', 1000, 1000, 5, '2026-06-01');
+			insert into events (id, type, invoice_id, created_at) values ('e_1', 'invoice_created', 'i_1', 5), ('e_2', 'invoice_issued', 'i_1', 5);
+		`);
+		expect(await invoice("i_1")).toMatchObject({ sentAt: 5, version: 1 });
+		expect((await get("/events")).body.data.map((e: { id: string }) => e.id)).toEqual(["e_2", "e_1"]);
+	});
+
+	it("keeps the tax a workspace already had, whatever its currency", async () => {
+		await upgrade(`insert into settings (key, value) values ('business', '{"displayName":"Kiwi","currency":"NZD"}')`);
+		expect((await get("/settings")).body.invoicing).toMatchObject({ taxLabel: "GST", taxRate: 10, nextNumber: 1 });
+		await upgrade(`insert into settings (key, value) values ('business', '{"currency":"EUR"}'), ('invoicing', '{"taxLabel":"VAT","nextNumber":7}')`);
+		expect((await get("/settings")).body.invoicing).toMatchObject({ taxLabel: "VAT", taxRate: 10, nextNumber: 7 });
+		await upgrade("");
+		await patch("/settings", { business: { currency: "EUR" } });
+		expect((await get("/settings")).body.invoicing).toMatchObject({ taxLabel: "Tax", taxRate: 0 });
+	});
+});

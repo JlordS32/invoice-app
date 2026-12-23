@@ -36,6 +36,7 @@ export const eventsService = {
 	},
 
 	nameInvoice: eventsRepository.nameInvoice,
+	latestOf: eventsRepository.latestOf,
 
 	record(
 		type: EventType,

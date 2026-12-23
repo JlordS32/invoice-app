@@ -8,9 +8,9 @@ import { errors } from "@/utils/errors";
 import { newInvoiceId } from "@/utils/id";
 import { fromCents } from "@/utils/money";
 import { assertIdle } from "./invoices.activity";
-import { checkedTotals, itemRows } from "./invoices.amounts";
-import { issueInvoice, settleInvoice } from "./invoices.lifecycle";
-import { invoiceDetail, loadInvoice, lockedError, subjectOf } from "./invoices.load";
+import { checkedTotals, isSameWork, itemRows } from "./invoices.amounts";
+import { markSent, settleInvoice } from "./invoices.lifecycle";
+import { assertVersion, invoiceDetail, loadInvoice, lockedError, subjectOf } from "./invoices.load";
 import { toSummary } from "./invoices.mapper";
 import { listInvoices } from "./invoices.query";
 import { invoicesRepository, type InvoiceRecord } from "./invoices.repository";
@@ -60,10 +60,15 @@ const edit = (record: InvoiceRecord, requested: Edit): void => {
 	const { items, ...columns } = change;
 	const next = { ...invoice, ...columns };
 	if (next.paymentDue < next.createdAt) throw errors.invalidDateRange({ field: "paymentDue" });
-	const rows = items && itemRows(items);
+	const sent = items && itemRows(items);
+	const rows = sent && !isSameWork(sent, record.items) ? sent : undefined;
+	const isRepriced =
+		rows !== undefined ||
+		next.discountPercent !== invoice.discountPercent ||
+		next.taxRate !== invoice.taxRate;
 	invoicesRepository.update(id, {
 		...columns,
-		...checkedTotals(rows ?? record.items, next.discountPercent, next.taxRate),
+		...(isRepriced && checkedTotals(rows ?? record.items, next.discountPercent, next.taxRate)),
 		reminderStage: next.paymentDue === invoice.paymentDue ? invoice.reminderStage : null,
 	});
 	if (rows) invoicesRepository.replaceItems(id, rows);
@@ -99,7 +104,7 @@ export const invoicesService = {
 		});
 	},
 
-	create({ client, clientId, issue, ...fields }: InvoiceFields): InvoiceDetail {
+	create({ client, clientId, markSent: isSent, ...fields }: InvoiceFields): InvoiceDetail {
 		return inTransaction(() => {
 			const { invoicing } = settingsService.get();
 			const owner = client ? clientsService.create(client) : clientsService.row(clientId ?? "");
@@ -110,15 +115,14 @@ export const invoicesService = {
 				discountPercent: fields.discountPercent ?? 0,
 				notes: fields.notes === undefined ? invoicing.notes || null : fields.notes,
 			});
-			return issue ? issueInvoice(id) : invoiceDetail(id);
+			return isSent ? markSent(id) : invoiceDetail(id);
 		});
 	},
 
 	update(id: string, { archived, version, ...change }: InvoiceChange): InvoiceDetail {
 		return inTransaction(() => {
 			const record = loadInvoice(id);
-			if (version !== record.invoice.version)
-				throw errors.invoiceChanged({ id, version: record.invoice.version });
+			assertVersion(record, version);
 			if (Object.keys(change).length > 0) edit(record, change);
 			if (archived !== undefined) this.setArchived(id, archived);
 			return invoiceDetail(id);

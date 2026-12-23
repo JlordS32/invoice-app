@@ -29,6 +29,14 @@ describe("settings", () => {
 		expect((await get("/system")).body.setupComplete).toBe(true);
 	});
 
+	it("starts without a tax name or rate outside Australia", async () => {
+		const tax = async (currency: string) => (await patch("/settings", { business: { currency } })).body.invoicing;
+		expect(await tax("USD")).toMatchObject({ taxLabel: "Tax", taxRate: 0 });
+		expect(await tax("AUD")).toMatchObject({ taxLabel: "GST", taxRate: 10 });
+		await patch("/settings", { invoicing: { taxLabel: "VAT", taxRate: 20 } });
+		expect(await tax("GBP")).toMatchObject({ taxLabel: "VAT", taxRate: 20 });
+	});
+
 	it.each([
 		[{ business: { email: "nope" } }, "business.email"],
 		[{ business: { timezone: "Nowhere/City" } }, "business.timezone"],
@@ -76,7 +84,7 @@ describe("settings", () => {
 
 	it("locks the currency once an invoice is issued", async () => {
 		configure({ business: { currency: "NZD" } });
-		await makeInvoice({ issue: false });
+		await makeInvoice({ markSent: false });
 		configure({ business: { currency: "USD" } });
 		expect((await makeInvoice()).currency).toBe("USD");
 		expectError(await patch("/settings", { business: { currency: "AUD" } }), 409, "currency_locked");

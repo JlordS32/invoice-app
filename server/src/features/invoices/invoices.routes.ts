@@ -2,7 +2,7 @@ import { Router, type RequestHandler, type Response } from "express";
 import { parseInput, validate } from "@/middlewares/validate";
 import { batchHandlers } from "@/utils/batch";
 import { renderPdf, remindClient, sendInvoice } from "./invoices.delivery";
-import { issueInvoice, voidInvoice } from "./invoices.lifecycle";
+import { issueInvoice, markSent, voidInvoice } from "./invoices.lifecycle";
 import { invoicesService } from "./invoices.service";
 import {
 	emailInputSchema,
@@ -42,6 +42,10 @@ invoicesRouter.delete("/invoices/:id", (req, res) => {
 
 invoicesRouter.post("/invoices/:id/issue", (req, res) => {
 	res.json(issueInvoice(req.params.id));
+});
+
+invoicesRouter.post("/invoices/:id/mark-sent", (req, res) => {
+	res.json(markSent(req.params.id));
 });
 
 invoicesRouter.post("/invoices/:id/void", (req, res) => {

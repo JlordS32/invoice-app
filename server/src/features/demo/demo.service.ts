@@ -1,16 +1,16 @@
 import type { InvoiceDetail } from "@shared/contract";
 import { inTransaction } from "@/db/client";
+import { isWorkspaceEmpty } from "@/db/workspace";
 import { clientsService } from "@/features/clients";
 import {
 	invoicesService,
-	markEmailed,
 	markReminded,
+	recordEmailed,
 	voidInvoice,
 } from "@/features/invoices";
 import { paymentsService } from "@/features/payments";
 import { recurringService } from "@/features/recurring";
 import { settingsService, today } from "@/features/settings";
-import { isWorkspaceEmpty } from "@/features/system";
 import { addDays, DAY_MS } from "@/utils/calendar";
 import { at, clock } from "@/utils/clock";
 import { errors } from "@/utils/errors";
@@ -29,6 +29,7 @@ const addPayment = (invoice: InvoiceDetail, { share, method }: DemoPayment) =>
 		amount: fromCents(Math.round(toCents(invoice.total) * share)),
 		date: today(),
 		method,
+		version: invoicesService.get(invoice.id).version,
 	});
 
 const addInvoice = (sample: DemoInvoice, clientId: string, now: number): void => {
@@ -43,12 +44,11 @@ const addInvoice = (sample: DemoInvoice, clientId: string, now: number): void =>
 			paymentTerms: sample.terms,
 			discountPercent: sample.discountPercent,
 			items: sample.items,
-			issue: !sample.draft,
 		});
 	});
 	if (sample.draft) return;
 	const to = invoice.client.email ? [invoice.client.email] : [];
-	after(0, () => markEmailed(invoice.id, to));
+	after(0, () => recordEmailed(invoice.id, to));
 	if (sample.voided) after(2, () => voidInvoice(invoice.id));
 	for (const payment of sample.payments ?? [])
 		after(payment.afterDays, () => addPayment(invoice, payment));

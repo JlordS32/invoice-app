@@ -58,6 +58,7 @@ export const errors = {
 	tooLarge: make(413, "too_large", "That is too large to accept."),
 	unsupportedType: make(415, "unsupported_type", "Send the file as application/octet-stream."),
 	unauthorized: make(401, "unauthorized", "Please sign in."),
+	signInBusy: make(429, "too_many_attempts", "Too many people are signing in.", "Try again in a moment."),
 	wrongPassword: make(401, "wrong_password", "That password isn't right."),
 	tooManyAttempts: make(429, "too_many_attempts", "Too many attempts.", "Wait 15 minutes, then try again."),
 	proxyNeedsPassword: make(403, "proxy_needs_password", "Invoice App needs a password before it can be opened through a proxy.", "Set APP_PASSWORD in the .env file, then restart."),

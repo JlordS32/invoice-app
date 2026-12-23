@@ -55,7 +55,7 @@ describe("report worked out by hand", () => {
 		await pay(part.id, 400, "2026-06-01");
 		await makeInvoice({ createdAt: "2026-05-20", paymentDue: "2026-06-01", items: lines(70) }, beta.id);
 		await makeInvoice({ createdAt: "2026-06-01", paymentDue: "2026-06-15", items: lines(30.5) }, beta.id);
-		await makeInvoice({ createdAt: "2026-06-01", issue: false, items: lines(999) }, beta.id);
+		await makeInvoice({ createdAt: "2026-06-01", markSent: false, items: lines(999) }, beta.id);
 		const voided = await makeInvoice({ createdAt: "2026-06-01", items: lines(5000) }, beta.id);
 		await post(`/invoices/${voided.id}/void`);
 		await patchLatest(`/invoices/${late.id}`, { archived: true });

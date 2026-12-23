@@ -2,6 +2,11 @@
   "name": "invoice-app",
   "private": true,
   "version": "0.9.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JlordS32/invoice-app.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev:api\" \"npm run dev:web\"",

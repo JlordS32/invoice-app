@@ -12,6 +12,11 @@ export const loadInvoice = (id: string): InvoiceRecord => {
 	return record;
 };
 
+export const assertVersion = ({ invoice }: InvoiceRecord, version: number): void => {
+	if (version !== invoice.version)
+		throw errors.invoiceChanged({ id: invoice.id, version: invoice.version });
+};
+
 export const lockedError = ({ invoice, payments }: InvoiceRecord): HttpError => {
 	const details = { id: invoice.id, status: invoice.status };
 	if (invoice.status === "void") return errors.invoiceLocked("void", details);

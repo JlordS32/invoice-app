@@ -3,11 +3,11 @@ import { join } from "node:path";
 import type { SystemInfo } from "@shared/contract";
 import { Router } from "express";
 import { rootDir } from "@/config/paths";
+import { isWorkspaceEmpty } from "@/db/workspace";
 import { backupsService } from "@/features/backups";
 import { emailService } from "@/features/email";
 import { pdfService } from "@/features/pdf";
 import { settingsService, today } from "@/features/settings";
-import { isWorkspaceEmpty } from "./system.repository";
 
 const { version } = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as {
 	version: string;

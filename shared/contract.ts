@@ -80,6 +80,7 @@ export interface PaymentInput {
   date: string;
   method: PaymentMethod;
   note?: string | null;
+  version: number;
 }
 
 export interface Party {
@@ -140,10 +141,10 @@ export interface InvoiceInput {
   discountPercent?: number;
   notes?: string | null;
   items: LineItemInput[];
-  issue?: boolean;
+  markSent?: boolean;
 }
 
-export type InvoicePatch = Partial<Omit<InvoiceInput, "issue" | "client">> & {
+export type InvoicePatch = Partial<Omit<InvoiceInput, "markSent" | "client">> & {
   version: number;
   archived?: boolean;
 };
@@ -154,6 +155,12 @@ export interface EmailInput {
   subject: string;
   body: string;
   attachPdf: boolean;
+  version: number;
+}
+
+export interface EmailResult {
+  invoice: InvoiceDetail;
+  refused: string[];
 }
 
 export type BatchFailReason = "not_found" | "forbidden" | "conflict" | "internal";
@@ -167,6 +174,7 @@ export type EventType =
   | "invoice_created"
   | "invoice_edited"
   | "invoice_issued"
+  | "invoice_marked_sent"
   | "invoice_emailed"
   | "reminder_sent"
   | "payment_received"

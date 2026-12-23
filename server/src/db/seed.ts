@@ -4,13 +4,14 @@ import { demoService } from "@/features/demo";
 import { HttpError } from "@/utils/http-error";
 
 const seed = async (): Promise<void> => {
-	await prepareDatabase();
 	try {
+		await prepareDatabase();
 		demoService.fill();
 		console.log("[demo] The sample data is ready.");
 	} catch (err) {
-		if (!(err instanceof HttpError)) throw err;
-		console.error(`[demo] ${err.message} Set DATABASE_URL to a new file to try it.`);
+		const reason = err instanceof Error ? err.message : String(err);
+		const hint = err instanceof HttpError ? " Set DATABASE_URL to a new file to try it." : "";
+		console.error(`[demo] ${reason}${hint}`);
 		process.exitCode = 1;
 	} finally {
 		closeDatabase();

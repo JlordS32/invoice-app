@@ -56,11 +56,11 @@ describe("pdf", () => {
 		expectError(await get("/invoices/nope/pdf"), 404, "invoice_not_found");
 	});
 
-	it.skipIf(process.platform === "win32")("starts the browser without the passwords", async () => {
+	it.skipIf(process.platform === "win32")("starts the browser without the passwords or a debug port", async () => {
 		const folder = temporaryFolder();
 		const seen = join(folder, "environment.txt");
 		env.CHROME_PATH = join(folder, "browser.sh");
-		writeFileSync(env.CHROME_PATH, `#!/bin/sh\nenv > "${seen}"\nexit 1\n`, { mode: 0o755 });
+		writeFileSync(env.CHROME_PATH, `#!/bin/sh\nenv > "${seen}"\necho "$@" >> "${seen}"\nexit 1\n`, { mode: 0o755 });
 		vi.stubEnv("SMTP_URL", "smtp://user:hunter22@host");
 		vi.stubEnv("APP_PASSWORD", "correct horse");
 		vi.stubEnv("KEPT", "yes");
@@ -69,6 +69,8 @@ describe("pdf", () => {
 		vi.unstubAllEnvs();
 		const environment = readFileSync(seen, "utf8");
 		expect(environment).toContain("KEPT=yes");
+		expect(environment).toContain("--remote-debugging-pipe");
+		expect(environment).not.toContain("--remote-debugging-port");
 		expect(environment).not.toMatch(/hunter22|correct horse|SMTP_URL|APP_PASSWORD/);
 	});
 

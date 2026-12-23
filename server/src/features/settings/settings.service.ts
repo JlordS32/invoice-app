@@ -1,9 +1,15 @@
-import type { InvoicingSettings, Settings } from "@shared/contract";
+import type { Currency, InvoicingSettings, Settings } from "@shared/contract";
 import { inTransaction } from "@/db/client";
 import { errors } from "@/utils/errors";
 import { defaultSettings } from "./settings.defaults";
 import { settingsRepository } from "./settings.repository";
-import { BEFORE_DEMO_KEY, CLAIMED_KEY, DEMO_KEY } from "./settings.stored";
+import {
+	BEFORE_DEMO_KEY,
+	CLAIMED_KEY,
+	DEMO_KEY,
+	SENDING_KEY,
+	type UnfinishedSend,
+} from "./settings.stored";
 import type { SettingsChange } from "./settings.validation";
 
 const SECTIONS = ["business", "banking", "invoicing", "email", "template"] as const;
@@ -17,7 +23,17 @@ export const formatNumber = (invoicing: InvoicingSettings, value: number): strin
 const claimedNumbers = (): string[] =>
 	(settingsRepository.read(CLAIMED_KEY) as string[] | undefined) ?? [];
 
+const unfinishedSends = (): UnfinishedSend[] =>
+	(settingsRepository.read(SENDING_KEY) as UnfinishedSend[] | undefined) ?? [];
+
+const endSending = (number: string): void => {
+	const sends = unfinishedSends();
+	const others = sends.filter((send) => send.number !== number);
+	if (others.length < sends.length) settingsRepository.write(SENDING_KEY, others);
+};
+
 const dropClaim = (number: string): void => {
+	endSending(number);
 	const claimed = claimedNumbers();
 	if (claimed.includes(number))
 		settingsRepository.write(CLAIMED_KEY, claimed.filter((other) => other !== number));
@@ -41,7 +57,7 @@ const numbering = ({ invoicing: { prefix, padding, nextNumber } }: Settings) => 
 
 export const settingsService = {
 	get(): Settings {
-		const settings = defaultSettings();
+		const settings = defaultSettings(stored("business").currency as Currency | undefined);
 		for (const section of SECTIONS) Object.assign(settings[section], stored(section));
 		return settings;
 	},
@@ -91,9 +107,14 @@ export const settingsService = {
 		this.setNextNumber(firstFree(invoicing, Math.max(invoicing.nextNumber, value + 1)));
 	},
 
-	claimNumber(value: number, number: string): () => void {
+	unfinishedSends,
+
+	endSending,
+
+	claimNumber(value: number, number: string, invoiceId: string): () => void {
 		this.useNumber(value, number);
 		settingsRepository.write(CLAIMED_KEY, [...claimedNumbers(), number]);
+		settingsRepository.write(SENDING_KEY, [...unfinishedSends(), { number, invoiceId }]);
 		const after = JSON.stringify(numbering(this.get()));
 		return () => {
 			dropClaim(number);

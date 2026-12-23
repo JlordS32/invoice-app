@@ -62,6 +62,7 @@ const print = async (executablePath: string, invoice: InvoiceDetail): Promise<Bu
 		browser = await puppeteer.launch({
 			executablePath,
 			headless: true,
+			pipe: true,
 			env: browserEnvironment(),
 			timeout: TIMEOUT_MS,
 			handleSIGINT: false,

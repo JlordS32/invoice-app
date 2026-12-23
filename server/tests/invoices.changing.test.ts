@@ -8,7 +8,7 @@ beforeEach(() => {
 
 describe("changing", () => {
 	it("lets drafts change client, lines and dates", async () => {
-		const draft = await makeInvoice({ issue: false });
+		const draft = await makeInvoice({ markSent: false });
 		const other = await makeClient({ name: "Other" });
 		const res = await patchLatest(`/invoices/${draft.id}`, {
 			clientId: other.id,
@@ -34,7 +34,7 @@ describe("changing", () => {
 	});
 
 	it("deletes drafts only", async () => {
-		const draft = await makeInvoice({ issue: false });
+		const draft = await makeInvoice({ markSent: false });
 		const issued = await makeInvoice();
 		expect((await remove(`/invoices/${draft.id}`)).status).toBe(204);
 		expectError(await get(`/invoices/${draft.id}`), 404, "invoice_not_found");
@@ -51,7 +51,7 @@ describe("changing", () => {
 		await remove(`/invoices/${id}/payments/${payments[0].id}`);
 		expect((await post(`/invoices/${id}/void`)).body).toMatchObject({ status: "void", amountDue: 0, number: "INV-0001" });
 		expectError(await patchLatest(`/invoices/${id}`, { description: "x" }), 409, "invoice_locked");
-		const draft = await makeInvoice({ issue: false });
+		const draft = await makeInvoice({ markSent: false });
 		expectError(await post(`/invoices/${draft.id}/void`), 409, "invoice_not_voidable");
 	});
 

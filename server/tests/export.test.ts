@@ -41,7 +41,7 @@ describe("exports", () => {
 	it("takes the filters of the lists", async () => {
 		const acme = await makeClient();
 		const old = await makeClient({ name: "Old; Co", email: "old@example.com" });
-		await makeInvoice({ description: "Draft", issue: false, createdAt: "2026-05-01" }, acme.id);
+		await makeInvoice({ description: "Draft", markSent: false, createdAt: "2026-05-01" }, acme.id);
 		const voided = await makeInvoice({ description: "Voided", createdAt: "2026-05-02" }, acme.id);
 		await post(`/invoices/${voided.id}/void`);
 		const paid = await makeInvoice({ description: "Paid" }, old.id);

@@ -83,7 +83,7 @@ describe("search and strict input", () => {
 		const bodies: [string, object][] = [
 			["/clients", { name: "A", colour: "red" }],
 			["/clients", { name: "A", address: { planet: "Mars" } }],
-			[`/invoices/${id}/payments`, { amount: 1, date: TODAY, method: "bank", tip: 1 }],
+			[`/invoices/${id}/payments`, { amount: 1, date: TODAY, method: "bank", version: 1, tip: 1 }],
 			["/recurring", { clientId: "c", description: "a", frequency: "monthly", nextDate: TODAY, paymentTerms: 1, taxRate: 0, discountPercent: 0, items: [work], id: "x" }],
 		];
 		for (const [path, body] of bodies) {

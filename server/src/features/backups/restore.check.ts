@@ -4,20 +4,22 @@ import { areStoredSettings } from "@/features/settings";
 import { errors } from "@/utils/errors";
 import { HttpError } from "@/utils/http-error";
 import { isDatabase } from "./backups.header";
+import { hasGoodRecords } from "./restore.records";
 
 const REQUIRED_TABLES = ["clients", "invoices", "invoice_items"];
 
-const shapeOf = (sqlite: Database.Database): string =>
-	JSON.stringify(
-		sqlite
-			.prepare(
-				`select m.type, m.name, c.name as column_name, c.type as column_type
-				 from sqlite_master m left join pragma_table_info(m.name) c
-				 where m.name not like 'sqlite\\_%' escape '\\' and m.type <> 'index'
-				 order by m.name, c.name`,
-			)
-			.all(),
-	);
+const plainSql = (statement: string): string =>
+	statement.replace(/["`]/g, "").replace(/\s+/g, " ").trim();
+
+const shapeOf = (sqlite: Database.Database): string => {
+	const rows = sqlite
+		.prepare(
+			`select type, name, tbl_name as owner, coalesce(sql, '') as statement
+			 from sqlite_master where name not like 'sqlite\\_stat%' escape '\\' order by type, name`,
+		)
+		.all() as { type: string; name: string; owner: string; statement: string }[];
+	return JSON.stringify(rows.map((row) => ({ ...row, statement: plainSql(row.statement) })));
+};
 
 const currentShape = (): string => {
 	const fresh = new Database(":memory:");
@@ -54,7 +56,8 @@ export const checkAndUpgrade = (path: string): void => {
 		if (!isSound(copy)) throw errors.notABackup();
 		if (isFromNewerVersion(copy)) throw errors.backupTooNew();
 		runMigrations(copy);
-		if (shapeOf(copy) !== currentShape() || !hasGoodSettings(copy)) throw errors.notABackup();
+		if (shapeOf(copy) !== currentShape()) throw errors.notABackup();
+		if (!hasGoodSettings(copy) || !hasGoodRecords(copy)) throw errors.notABackup();
 	} catch (err) {
 		throw err instanceof HttpError ? err : errors.notABackup();
 	} finally {

@@ -32,7 +32,7 @@ const fields = z.strictObject({
 	discountPercent: percent("Discount").optional(),
 	notes: optionalText("Notes", NOTES_LENGTH).optional(),
 	items: lineItems,
-	issue: z.boolean("Issue must be true or false.").optional(),
+	markSent: z.boolean("Marked as sent must be true or false.").optional(),
 });
 
 const inOrder = (v: { createdAt?: string; paymentDue?: string }) =>
@@ -55,7 +55,7 @@ export const invoiceInputSchema = fields
 	.refine(inOrder, dateOrderIssue);
 
 export const invoicePatchSchema = fields
-	.omit({ client: true, issue: true })
+	.omit({ client: true, markSent: true })
 	.extend({ archived: z.boolean("Archived must be true or false.") })
 	.partial()
 	.extend({ version })
@@ -93,9 +93,10 @@ export const emailInputSchema = z.strictObject({
 	subject: text("Subject", 300),
 	body: looseText("Message", 20_000).min(1, "Write a message."),
 	attachPdf: z.boolean("Attach PDF must be true or false."),
+	version,
 });
 
 export type InvoiceFields = z.output<typeof invoiceInputSchema>;
 export type InvoiceChange = z.output<typeof invoicePatchSchema>;
 export type InvoiceFilter = z.output<typeof invoiceListSchema>;
-export type EmailMessage = z.output<typeof emailInputSchema>;
+export type EmailFields = z.output<typeof emailInputSchema>;

@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { countRows } from "@/db/count";
 import { events, LEGACY_OVERDUE_EVENT, type EventInsert, type EventRow } from "@/db/schema";
@@ -32,6 +32,16 @@ export const eventsRepository = {
 
 	nameInvoice(invoiceId: string, invoiceNumber: string): void {
 		db.update(events).set({ invoiceNumber }).where(eq(events.invoiceId, invoiceId)).run();
+	},
+
+	latestOf(invoiceId: string, types: EventRow["type"][]): EventRow["type"] | undefined {
+		return db
+			.select({ type: events.type })
+			.from(events)
+			.where(and(eq(events.invoiceId, invoiceId), inArray(events.type, types)))
+			.orderBy(desc(events.createdAt), desc(sql`rowid`))
+			.limit(1)
+			.get()?.type;
 	},
 
 	insert(row: EventInsert): void {

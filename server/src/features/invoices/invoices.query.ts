@@ -28,8 +28,18 @@ const order: Record<InvoiceFilter["sort"], SQL> = {
 const snapshotField = (field: "name" | "email") =>
 	sql`json_extract(${invoices.clientSnapshot}, ${`$.${field}`})`;
 
+const AMOUNT = /^\d+(\.\d*)?$/;
+
+const totalText = sql`printf('%d.%02d', ${invoices.total} / 100, ${invoices.total} % 100)`;
+
+const matchesTotal = (text: string): SQL | undefined => {
+	const amount = text.replace(/[$,\s]/g, "");
+	return AMOUNT.test(amount) ? sql`instr(${totalText}, ${amount}) = 1` : undefined;
+};
+
 const matches = (text: string) =>
 	or(
+		matchesTotal(text),
 		contains(invoices.number, text),
 		contains(invoices.description, text),
 		contains(clients.name, text),

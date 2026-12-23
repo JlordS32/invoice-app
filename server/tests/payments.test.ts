@@ -19,7 +19,7 @@ describe("payments", () => {
 		const reopened = await remove(`/invoices/${id}/payments/${second.body.payments[0].id}`);
 		expect(reopened.body).toMatchObject({ status: "partial", amountPaid: 40.01, paidOn: null });
 		const types = (await get(`/events?invoiceId=${id}`)).body.data.map((e: { type: string }) => e.type);
-		expect(types).toEqual(["payment_removed", "invoice_paid", "payment_received", "payment_received", "invoice_issued", "invoice_created"]);
+		expect(types).toEqual(["payment_removed", "invoice_paid", "payment_received", "payment_received", "invoice_marked_sent", "invoice_issued", "invoice_created"]);
 	});
 
 	it("calls a late part payment overdue", async () => {
@@ -45,7 +45,7 @@ describe("payments", () => {
 	});
 
 	it("refuses drafts, void invoices and unknown payments", async () => {
-		const draft = await makeInvoice({ issue: false });
+		const draft = await makeInvoice({ markSent: false });
 		expectError(await pay(draft.id, 5), 409, "invoice_not_payable");
 		const issued = await makeInvoice();
 		expectError(await remove(`/invoices/${issued.id}/payments/nope`), 404, "payment_not_found");

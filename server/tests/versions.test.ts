@@ -1,7 +1,7 @@
 import type { InvoiceDetail } from "@shared/contract";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { recurringService } from "@/features/recurring";
-import { configure, EMAIL, expectError, get, makeClient, makeInvoice, NOW, patch, pay, post, remove, setNow } from "./helpers";
+import { configure, EMAIL, expectError, get, makeClient, makeInvoice, NOW, patch, pay, post, postLatest, remove, setNow } from "./helpers";
 import { startSmtp, type FakeSmtp } from "./smtp";
 
 let smtp: FakeSmtp;
@@ -18,7 +18,7 @@ const read = async (id: string): Promise<InvoiceDetail> => (await get(`/invoices
 
 describe("the version of an invoice", () => {
 	it("rises with every change", async () => {
-		const { id, version, client } = await makeInvoice({ issue: false });
+		const { id, version, client } = await makeInvoice({ markSent: false });
 		expect(version).toBe(1);
 		let last = version;
 		const rises = async (change: () => PromiseLike<{ status: number }>) => {
@@ -33,8 +33,8 @@ describe("the version of an invoice", () => {
 		await rises(() => patch(`/clients/${other.id}`, { name: "Renamed" }));
 		await rises(() => patch(`/invoices/${id}`, { version: last, clientId: client.id }));
 		await rises(() => post(`/invoices/${id}/issue`));
-		await rises(() => post(`/invoices/${id}/send`, EMAIL));
-		await rises(() => post(`/invoices/${id}/remind`, EMAIL));
+		await rises(() => postLatest(`/invoices/${id}/send`, EMAIL));
+		await rises(() => postLatest(`/invoices/${id}/remind`, EMAIL));
 		await rises(() => patch(`/invoices/${id}`, { version: last, archived: true }));
 		await rises(() => post("/invoices:batchUnarchive", { ids: [id] }));
 		await rises(() => pay(id, 10));
@@ -44,7 +44,7 @@ describe("the version of an invoice", () => {
 	});
 
 	it("stays the same when nothing about it changes", async () => {
-		const { id, version, client } = await makeInvoice({ issue: false });
+		const { id, version, client } = await makeInvoice({ markSent: false });
 		await patch(`/clients/${client.id}`, { notes: "Only for me" });
 		await patch(`/invoices/${id}`, { version });
 		await post("/invoices:batchUnarchive", { ids: [id] });

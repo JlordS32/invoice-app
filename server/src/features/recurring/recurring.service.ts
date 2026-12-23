@@ -9,7 +9,7 @@ import { clock } from "@/utils/clock";
 import { errors } from "@/utils/errors";
 import { newRecurringId } from "@/utils/id";
 import { log } from "@/utils/log";
-import { fromCents } from "@/utils/money";
+import { fromCents, lineCents, totalsOf } from "@/utils/money";
 import { fieldError } from "@/utils/validation-error";
 import { recurringRepository, type RecurringRecord } from "./recurring.repository";
 import { dueDates } from "./recurring.schedule";
@@ -22,6 +22,13 @@ const toStored = (items: LineItemInput[]): StoredItem[] =>
 
 const toInput = (items: StoredItem[]): LineItemInput[] =>
 	items.map((item) => ({ ...item, price: fromCents(item.price) }));
+
+const currentTotal = ({ items, discountPercent, taxRate }: RecurringRow): number =>
+	totalsOf(
+		items.map(({ quantity, price }) => lineCents(quantity, price)),
+		discountPercent,
+		taxRate,
+	).total;
 
 const toDto = ({ recurring: row, clientName }: RecurringRecord): RecurringDto => ({
 	id: row.id,
@@ -38,7 +45,7 @@ const toDto = ({ recurring: row, clientName }: RecurringRecord): RecurringDto =>
 	taxRate: row.taxRate,
 	discountPercent: row.discountPercent,
 	items: toInput(row.items),
-	total: fromCents(row.total),
+	total: fromCents(currentTotal(row)),
 	lastInvoiceId: row.lastInvoiceId,
 });
 

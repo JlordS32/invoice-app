@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import { env } from "@/config/env";
 import { errors } from "@/utils/errors";
 import { hostName, isLoopback, isWildcard } from "@/utils/host";
@@ -45,10 +45,15 @@ const isAllowedHost = (host: string): boolean => {
 export const checkHost: RequestHandler = (req, _res, next) =>
 	next(isAllowedHost(req.headers.host ?? "") ? undefined : errors.hostNotAllowed());
 
-const isProxyHeader = (name: string) => name === "forwarded" || name.startsWith("x-forwarded-");
+const PROXY_HEADERS = ["forwarded", "x-real-ip", "via"];
+
+const isProxyHeader = (name: string) =>
+	PROXY_HEADERS.includes(name) || name.startsWith("x-forwarded-");
+
+export const isProxied = (req: Request): boolean => Object.keys(req.headers).some(isProxyHeader);
 
 export const checkProxy: RequestHandler = (req, _res, next) => {
-	const isOpenProxy = !env.APP_PASSWORD && Object.keys(req.headers).some(isProxyHeader);
+	const isOpenProxy = !env.APP_PASSWORD && isProxied(req);
 	next(isOpenProxy ? errors.proxyNeedsPassword() : undefined);
 };
 

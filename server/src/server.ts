@@ -5,7 +5,7 @@ import { env } from "@/config/env";
 import { ownOrigin, runtime } from "@/config/runtime";
 import { closeDatabase } from "@/db/client";
 import { prepareDatabase } from "@/features/backups";
-import { finishSending, isAnythingSending } from "@/features/invoices";
+import { finishSending, isAnythingSending, reportUnfinishedSends } from "@/features/invoices";
 import { startJobs } from "@/jobs";
 import { isLoopback } from "@/utils/host";
 import { log } from "@/utils/log";
@@ -28,6 +28,7 @@ const explain = (err: unknown): string => {
 
 const start = async (): Promise<void> => {
 	await prepareDatabase();
+	reportUnfinishedSends();
 	const server = await listen();
 	runtime.port = (server.address() as AddressInfo).port;
 	const stopJobs = startJobs();

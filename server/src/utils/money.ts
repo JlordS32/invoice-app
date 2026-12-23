@@ -57,7 +57,8 @@ export const totalsOf = (
 	taxRate: number,
 ): Totals => {
 	const subtotal = lines.reduce((sum, line) => sum + line, 0);
-	const discountAmount = percentOf(subtotal, discountPercent);
+	const charged = lines.reduce((sum, line) => sum + Math.max(line, 0), 0);
+	const discountAmount = percentOf(charged, discountPercent);
 	const taxAmount = percentOf(subtotal - discountAmount, taxRate);
 	return {
 		subtotal,

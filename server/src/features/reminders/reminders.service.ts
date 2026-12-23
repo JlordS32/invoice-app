@@ -13,12 +13,19 @@ const LAST_HOUR = 20;
 const failedOn = new Map<string, string>();
 let running = false;
 
+const waitingSince = ({
+	paymentDue,
+	sentOn,
+	emailedAt,
+}: Pick<ReminderCandidate, "paymentDue" | "sentOn" | "emailedAt">): string =>
+	[paymentDue, sentOn ?? "", emailedAt === null ? "" : dayOf(emailedAt)].sort().at(-1) ?? paymentDue;
+
 export const dueStage = (
-	invoice: Pick<ReminderCandidate, "paymentDue" | "reminderStage">,
+	invoice: Pick<ReminderCandidate, "paymentDue" | "sentOn" | "emailedAt" | "reminderStage">,
 	reminderDays: number[],
 	day: string,
 ): number | null => {
-	const late = daysBetween(invoice.paymentDue, day);
+	const late = daysBetween(waitingSince(invoice), day);
 	const stage = Math.max(0, ...reminderDays.filter((days) => days <= late));
 	return stage > (invoice.reminderStage ?? 0) ? stage : null;
 };
@@ -39,6 +46,7 @@ const remind = async (
 			subject: settings.reminderSubject,
 			body: settings.reminderBody,
 			attachPdf: settings.attachPdf && pdfService.isAvailable(),
+			version: invoice.version,
 		});
 	} catch (err) {
 		if (!mayHaveArrived(err)) remindersRepository.release(invoice.id, stage, invoice.reminderStage);
@@ -61,7 +69,9 @@ export const remindersService = {
 		running = true;
 		try {
 			const day = today();
-			for (const invoice of remindersRepository.overdue(day)) {
+			for (const { id } of remindersRepository.overdue(day)) {
+				const [invoice] = remindersRepository.overdue(day, id);
+				if (!invoice) continue;
 				const { email: settings } = settingsService.get();
 				if (!canRun(settings)) return;
 				const { email } = invoice;

@@ -1,5 +1,5 @@
 import type { LineItemInput } from "@shared/contract";
-import type { InvoiceItemInsert } from "@/db/schema";
+import type { InvoiceItemInsert, InvoiceItemRow } from "@/db/schema";
 import { errors } from "@/utils/errors";
 import { lineCents, MAX_INVOICE_CENTS, toCents, totalsOf, type Totals } from "@/utils/money";
 
@@ -14,6 +14,13 @@ export const itemRows = (items: LineItemInput[]): ItemRow[] =>
 		position,
 	}));
 
+export const isSameWork = (rows: ItemRow[], saved: InvoiceItemRow[]): boolean =>
+	rows.length === saved.length &&
+	rows.every(({ name, quantity, price }, i) => {
+		const other = saved[i];
+		return name === other?.name && quantity === other.quantity && price === other.price;
+	});
+
 export const checkedTotals = (
 	lines: { total: number }[],
 	discountPercent: number,
@@ -23,6 +30,6 @@ export const checkedTotals = (
 	const totals = totalsOf(amounts, discountPercent, taxRate);
 	if ([...amounts, totals.subtotal].some((cents) => Math.abs(cents) > MAX_INVOICE_CENTS))
 		throw errors.invoiceTooLarge({ field: "items" });
-	if (totals.subtotal < 0) throw errors.invoiceBelowZero({ field: "items" });
+	if (totals.subtotal - totals.discountAmount < 0) throw errors.invoiceBelowZero({ field: "items" });
 	return totals;
 };

@@ -22,7 +22,7 @@ export const events = sqliteTable(
 	(t) => [
 		check(
 			"events_type_check",
-			sql`${t.type} in ('invoice_created','invoice_edited','invoice_issued','invoice_emailed','reminder_sent','payment_received','payment_removed','invoice_paid','invoice_voided','email_failed','invoice_overdue')`,
+			sql`${t.type} in ('invoice_created','invoice_edited','invoice_issued','invoice_marked_sent','invoice_emailed','reminder_sent','payment_received','payment_removed','invoice_paid','invoice_voided','email_failed','invoice_overdue')`,
 		),
 		index("events_created_idx").on(t.createdAt),
 		index("events_invoice_idx").on(t.invoiceId),

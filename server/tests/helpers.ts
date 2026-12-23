@@ -30,7 +30,7 @@ export const get = (path: string) => request(app).get(API + path);
 
 export const versionOf = async (path: string): Promise<number> => {
 	const [, kind, id] = path.split("/");
-	if (kind === "invoices") return (await get(path)).body.version;
+	if (kind === "invoices") return (await get(`/invoices/${id}`)).body.version ?? 1;
 	const repeats = (await get("/recurring")).body as { id: string; version: number }[];
 	return repeats.find((repeat) => repeat.id === id)?.version ?? 1;
 };
@@ -39,6 +39,8 @@ export const post = (path: string, body: object = {}) => request(app).post(API +
 export const patch = (path: string, body: object) => request(app).patch(API + path).send(body);
 export const patchLatest = async (path: string, body: object) =>
 	patch(path, { ...body, version: await versionOf(path) });
+export const postLatest = async (path: string, body: object = {}) =>
+	post(path, { ...body, version: await versionOf(path) });
 export const remove = (path: string) => request(app).delete(API + path);
 
 export const expectError = (
@@ -74,13 +76,13 @@ export const makeInvoice = async (
 	clientId?: string,
 ): Promise<InvoiceDetail> => {
 	const owner = clientId ?? (await makeClient()).id;
-	const res = await post("/invoices", invoiceInput(owner, { issue: true, ...overrides }));
+	const res = await post("/invoices", invoiceInput(owner, { markSent: true, ...overrides }));
 	expect(res.body).toHaveProperty("id");
 	return res.body;
 };
 
 export const pay = (invoiceId: string, amount: number, date = TODAY) =>
-	post(`/invoices/${invoiceId}/payments`, { amount, date, method: "bank" });
+	postLatest(`/invoices/${invoiceId}/payments`, { amount, date, method: "bank" });
 
 export const EMAIL = {
 	to: "acme@example.com",
