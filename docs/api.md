@@ -63,6 +63,28 @@ All paths start with `/api/v1`. Bodies are JSON unless the table says otherwise.
 - **Currency** cannot change once an invoice has been issued: 409 `currency_locked`.
 - **Repeat invoices** only ever make drafts, one for each date that has passed.
 
+- **Email text:** the server fills in the placeholders. `to` and `cc` take several addresses with commas between them.
+- **A repeat** dated today or earlier makes its draft at once.
+
+## The report
+
+- `statuses` holds the money still owed for pending, partial and overdue, and the full total for the rest.
+- `daily` covers the same months as `monthly`.
+- `activeClients` counts clients with an issued invoice in those months. `invoiceCount` counts everything.
+
 ## Errors
 
 Every error uses `ApiErrorBody`. Branch on `code`, show `userMessage`, and put `hint` next to it. `validation_error` has `details.issues`, a list of `ApiIssue`.
+
+| Code | When |
+| --- | --- |
+| `unauthorized`, `wrong_password`, `too_many_attempts` | Signing in |
+| `invoice_locked`, `client_locked` | The invoice, or its client, can no longer change |
+| `invoice_not_draft`, `invoice_not_payable`, `invoice_not_remindable`, `invoice_not_sendable`, `invoice_not_voidable`, `invoice_not_deletable` | The status does not allow it |
+| `invoice_has_payments` | Voiding with payments recorded |
+| `invoice_busy` | The invoice is being emailed right now |
+| `invoice_too_large` | The total is above the limit |
+| `client_in_use` | Deleting a client that has invoices |
+| `demo_mode`, `not_demo`, `workspace_not_empty`, `workspace_busy` | Sample data and restore |
+| `invalid_backup`, `backup_too_new` | Restoring a file |
+| `pdf_unavailable`, `pdf_page_missing`, `pdf_failed` | Making a PDF |

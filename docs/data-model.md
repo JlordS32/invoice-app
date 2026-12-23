@@ -1,0 +1,89 @@
+# Data model
+
+One SQLite file. The tables are defined in `server/src/db/schema/` and the migrations are in `server/drizzle/`.
+
+## Conventions
+
+- Money is whole cents in an integer column. The API turns it into a number with two decimals.
+- Days are `YYYY-MM-DD` text in the business time zone. Moments are Unix milliseconds.
+- Ids are random text with a prefix: `i_` invoice, `c_` client, `p_` payment, `r_` repeat invoice, `e_` event. Older invoices keep their old id.
+
+## Tables
+
+### clients
+
+Name, email, phone, tax number, notes, address and `archived`. A client with invoices or repeat invoices cannot be deleted.
+
+### invoices
+
+| Column | Notes |
+| --- | --- |
+| `number` | Empty for a draft. Unique. |
+| `status` | `draft`, `pending`, `paid` or `void`. The API works out `overdue` and `partial`. |
+| `subtotal`, `discount_amount`, `tax_amount`, `total` | Cents, saved each time the lines change. |
+| `discount_percent`, `tax_rate` | Percentages with up to 3 decimals. |
+| `amount_paid` | The sum of the payments, saved with each payment. |
+| `currency`, `tax_label` | Empty for a draft, which uses the settings. Filled when issued. |
+| `client_snapshot`, `sender_snapshot` | JSON copies from the day it was issued. Empty for a draft. |
+| `sent_at`, `sent_on` | The moment and the day it was issued. |
+| `emailed_at`, `last_reminder_at` | The last time each happened. |
+| `reminder_stage` | The largest reminder day already handled. Cleared when the due date changes. |
+| `paid_on` | The latest payment date, once nothing is owed. |
+
+### invoice_items
+
+The lines. `quantity` is a decimal with up to 3 places. `price` and `total` are cents. They go when their draft goes.
+
+### payments
+
+Amount in cents, date, method and note. An invoice with payments cannot be deleted or voided.
+
+### recurring
+
+Repeat invoices. `items` is JSON with prices in cents. `anchor_day` remembers the day of the month, so a repeat that starts on 31 January continues on 28 February and 31 March.
+
+### events
+
+What happened, newest last. `invoice_number` and `client_name` are copies, so an event still makes sense after its invoice or client is deleted. Nothing links the ids to the other tables.
+
+### settings
+
+One row for each section of the settings, as JSON. Only changed values are stored, and defaults fill in the rest. While sample data is loaded, `demo` is true and `before_demo` holds the earlier settings.
+
+### sessions
+
+A hash of each sign-in and when it ends. The hash depends on the password, so a new password ends every sign-in.
+
+## Sums
+
+`server/src/utils/money.ts` does every sum in whole numbers:
+
+1. Line: quantity x price, rounded half up to the cent.
+2. Subtotal: the sum of the lines.
+3. Discount: a percentage of the subtotal, rounded half up.
+4. Tax: a percentage of what is left, rounded half up.
+5. Total: subtotal - discount + tax.
+
+An invoice can be at most 1,000,000,000.00.
+
+An invoice with a total of zero counts as paid when it is issued.
+
+## Reports
+
+- Invoiced and tax use the issue date and the full amount. Drafts and void invoices never count. Archived ones do.
+- Collected uses the payment dates.
+- Amounts by status are what is still owed for pending, part paid and overdue invoices, and the total for the others. So those three add up to the outstanding amount.
+- Days to pay runs from the day the invoice was issued to the day it was fully paid. When the payment is dated before the invoice was issued in the app, it runs from the issue date on the invoice.
+- Paid on time is the share of paid invoices whose last payment was on or before the due date.
+- Active clients have at least one issued invoice in the months shown.
+- `daily` covers the same months as `monthly`, up to today.
+
+## Upgrade from the first version
+
+`0003_workspace.sql` upgrades a database from the separate API project. The app copies the file first.
+
+- Amounts become cents. Stored totals are kept as they were, with a tax rate of 0.
+- A stored `overdue` becomes `pending`. Issued invoices get their old id as number.
+- Each paid invoice gets one payment, dated by its `payment_received` event. Without that event it gets the due date, or today if the due date is still to come. Paid invoices with a zero total get no payment.
+- The client copy is filled from the client. The old version never stored a sender name, so those invoices show the business name from the settings with the address that was stored.
+- `invoice_sent` events become `invoice_issued`. `invoice_overdue` events stay in the table, but the API does not list them because overdue is worked out.

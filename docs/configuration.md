@@ -1,0 +1,114 @@
+# Configuration
+
+Invoice App works without any configuration. To change something, copy `.env.example` to `.env` in the folder you start it from, fill in what you need and restart. An empty value means the default. Values already set in the system win over the file.
+
+Business details, bank details, invoice numbers, tax, email texts and the invoice design are not here. They are in Settings, inside the app.
+
+## Variables
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | The address to listen on. The default means only this computer can open the app. |
+| `PORT` | `8787` | The port to listen on. |
+| `DATABASE_URL` | `./data/invoice-app.db` | The database file, relative to the folder you start from. |
+| `APP_PASSWORD` | none | The password to open the app. At least 8 characters. |
+| `ALLOWED_HOSTS` | none | Extra names the app may be opened under, with commas between them. |
+| `TRUST_PROXY` | `loopback` | The addresses of reverse proxies to trust, with commas between them. |
+| `SMTP_URL` | none | The mail server, with user name and password. |
+| `MAIL_FROM` | none | The sender, such as `Park Studio <hello@example.com>`. |
+| `CHROME_PATH` | found automatically | The browser that makes PDFs. |
+| `WEB_ORIGIN` | the app itself | Where the PDF maker opens the print page. During development it is `http://localhost:5173`. |
+| `NODE_ENV` | set automatically | Changes only the style of the request log. |
+
+A wrong value stops the app at start with a message that says what to fix.
+
+## Email
+
+Set both `SMTP_URL` and `MAIL_FROM`, restart, then send a test from Settings.
+
+The address has the form `smtps://user:password@host:465` or `smtp://user:password@host:587`. Characters such as `@`, `:`, `/`, `#`, `%` and spaces in the user name or password must be encoded: `@` becomes `%40`. A Gmail user name is a full address, so it always needs `%40`.
+
+| Provider | `SMTP_URL` |
+| --- | --- |
+| Gmail | `smtps://you%40gmail.com:apppassword@smtp.gmail.com:465` |
+| iCloud | `smtp://you%40icloud.com:apppassword@smtp.mail.me.com:587` |
+| Fastmail | `smtps://you%40fastmail.com:apppassword@smtp.fastmail.com:465` |
+| Your own domain | Ask your mail host for the SMTP server, port, user name and password. |
+
+Gmail does not accept your normal password:
+
+1. Turn on 2-Step Verification for your Google account.
+2. Open https://myaccount.google.com/apppasswords and make an app password called Invoice App.
+3. Use its 16 letters, without the spaces, as the password.
+4. Set `MAIL_FROM` to the same Gmail address.
+
+iCloud and Fastmail also need an app password from their account pages. Some Microsoft accounts no longer accept passwords for SMTP. Use another provider for those.
+
+On port 587 the app insists on an encrypted connection before it sends the password. Add `?ignoreTLS=true` only for a mail server on your own network that has no encryption.
+
+The password stays in `.env`. The app never shows it, never writes it to the log and never puts it in a backup.
+
+Reminders are off until you turn them on in Settings. They run when the app starts and then every hour, between 8 am and 8 pm in the business time zone, so the app has to be running. Each invoice gets at most one reminder for each reminder day. After a long break it gets one, not several. The first time you turn them on, every invoice already past a reminder day gets one. If one fails, the app tries again the next day.
+
+## Password and other computers
+
+With the default `HOST` only this computer can reach the app, so a password is optional.
+
+To open it from your phone or another computer:
+
+```
+HOST=0.0.0.0
+APP_PASSWORD=a long password only you know
+ALLOWED_HOSTS=192.168.1.20
+```
+
+`ALLOWED_HOSTS` holds the address you type in the browser, without `http://` and without the port. The app refuses to start on an open address without a password.
+
+You stay signed in for 30 days, also after a restart. Changing `APP_PASSWORD` signs everyone out. After 10 wrong passwords from one address, that address waits 15 minutes.
+
+Traffic on `http://` is not encrypted. Outside your own network, use a reverse proxy with HTTPS.
+
+## Reverse proxy
+
+Keep `HOST=127.0.0.1` when the proxy is on the same computer. **Always set `APP_PASSWORD`**, because the app cannot tell that a proxy has opened it to others.
+
+```
+APP_PASSWORD=a long password only you know
+ALLOWED_HOSTS=invoices.example.com
+```
+
+An example for Caddy, which sets up HTTPS and the headers itself:
+
+```
+invoices.example.com {
+	reverse_proxy 127.0.0.1:8787
+}
+```
+
+An example for nginx:
+
+```
+location / {
+	proxy_pass http://127.0.0.1:8787;
+	proxy_set_header Host $host;
+	proxy_set_header X-Forwarded-Proto $scheme;
+	proxy_set_header X-Forwarded-For $remote_addr;
+	client_max_body_size 100m;
+	proxy_read_timeout 120s;
+}
+```
+
+`X-Forwarded-Proto` lets the app mark its cookie as HTTPS only. If the proxy runs on another computer, set `TRUST_PROXY` to its address.
+
+## PDF
+
+The app uses a browser you already have: Chrome, Edge or Chromium. If it is in an unusual place, set `CHROME_PATH` to the program itself. On Linux, run the app as a normal user, because Chrome does not start as root.
+
+## Backups
+
+- The app makes one copy each day it runs, in the `backups` folder next to the database, and keeps the last 14.
+- It also keeps a copy before it upgrades an old database and before each restore. It keeps the last 14 of each.
+- Settings has a button to download a copy and a button to restore one. A restore needs no restart. You can go back with the `before-restore` copy.
+- The copies are on the same disk as the database. Download one now and then and keep it somewhere else.
+- Copies hold all your records without encryption. They never hold sign-ins or the values in `.env`.
+- To move from the separate API project, stop it, then copy its `data/invoice-app.db` here before the first start. The app upgrades it.

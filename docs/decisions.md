@@ -22,13 +22,13 @@ Lighter footprint, no generated client step. Schema is just TS - inferred types 
 
 ## 4. Stored status is `paid | pending | draft`; `overdue` is derived
 
-**Date:** 2026-05-19. **Status:** accepted.
+**Date:** 2026-05-19. **Status:** replaced by 11.
 
 Storing an `overdue` row requires a daily cron + locking around timezone changes. Computing at read is O(1) per row and consistent. The CHECK still allows `overdue` so we have a future escape hatch.
 
 ## 5. Money as REAL, not INTEGER cents
 
-**Date:** 2026-05-19. **Status:** accepted for MVP.
+**Date:** 2026-05-19. **Status:** replaced by 12.
 
 Floats are good enough for two-decimal AUD invoices in the design data. Swap to INTEGER cents (or use SQLite numeric helpers) when we add tax math, multi-currency, or anything compounding.
 
@@ -40,19 +40,19 @@ Mirrors the frontend feature-based layout. Forces SQL out of HTTP handlers and l
 
 ## 7. zod schemas live with the feature, not in a shared package
 
-**Date:** 2026-05-19. **Status:** accepted for now.
+**Date:** 2026-05-19. **Status:** replaced by 13.
 
 Avoids spinning up a monorepo. If the frontend ends up duplicating schemas heavily, the next move is publishing `@invoice-app/schemas` as a workspace package.
 
 ## 8. `card-validator` for card validation, no PSP
 
-**Date:** 2026-05-19. **Status:** accepted.
+**Date:** 2026-05-19. **Status:** removed on 2026-12-23. The app records payments, it does not take cards.
 
 Synchronous, no PII stored. Good enough to gate the UI. When we wire real payments, route through Stripe/Braintree directly - the frontend already knows how to call this endpoint, swap the handler.
 
 ## 9. No auth in phase 1
 
-**Date:** 2026-05-19. **Status:** accepted.
+**Date:** 2026-05-19. **Status:** replaced by 14.
 
 User stated "small application". Adding auth now would block delivery. CORS is restricted to the dev origin; for any public deployment, add auth before opening the firewall.
 
@@ -60,4 +60,70 @@ User stated "small application". Adding auth now would block delivery. CORS is r
 
 **Date:** 2026-05-19. **Status:** accepted.
 
-Deleting a client with invoices is almost always a mistake. Surface it as a 409-equivalent and let the UI prompt the user. (Not yet exposed - `DELETE /clients/:id` is intentionally unimplemented.)
+Deleting a client with invoices is almost always a mistake. Surface it as a 409-equivalent and let the UI prompt the user. `DELETE /clients/:id` returns 409 `client_in_use`.
+
+## 11. Four stored statuses, the rest is worked out
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+`draft`, `pending`, `paid` and `void` are facts, so they are stored. `overdue` and `partial` depend on today and on the payments, so the API works them out in the business time zone.
+
+## 12. Money as whole cents
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Tax, discounts and part payments add up, and floats lose cents. One module does the sums with integers and rounds half up. Prices with more than two decimals are rejected instead of rounded, so nobody is surprised by a total.
+
+## 13. One package with one contract
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+The app and the API live in one repo and share `shared/contract.ts`. The zod checks stay on the server, next to their feature.
+
+## 14. This computer only, or a password
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+The app is for one business, so there are no accounts. It listens on this computer only. On any other address it refuses to start without `APP_PASSWORD`. Host and origin checks stop other websites from using it through the browser.
+
+## 15. Issued invoices are never deleted
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+An issued number has to stay on record. Drafts have no number and can go. Issued invoices are voided instead, and keep a copy of the client and sender details from that day.
+
+## 16. Send first, then save
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Sending a draft also issues it. The API works out how the issued invoice will look, makes the PDF from that, sends the email, and only then saves. So a failed email leaves the draft as it was. While the email is on its way, the invoice is locked and its number is held. If another invoice is issued in that moment and the email fails, the held number can stay unused.
+
+## 17. PDFs come from the print page
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+A browser that is already installed opens the same print page the app shows. That gives one design to look after. Cost: no PDF without Chrome or Edge. The browser gets a token for one invoice that ends after two minutes and only reads.
+
+## 18. Mail settings stay in `.env`
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+The mail password is never in the database, so it is never in a backup or a download.
+
+## 19. Reminders are marked before they are sent
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+If the app stops in the middle, a client might miss one reminder. The other way round, a client could get the same one twice, which is worse. A failed reminder is unmarked and tried again the next day.
+
+## 20. Repeat invoices make drafts
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Nothing goes to a client without a look first. A date that is today or earlier makes its draft as soon as the repeat invoice is saved. After a long break only the last 12 dates get a draft.
+
+## 21. Inline styles are allowed, inline scripts are not
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+The menus and messages in the app add their own style elements, so the content security policy allows inline styles. Scripts can only come from the app itself.
