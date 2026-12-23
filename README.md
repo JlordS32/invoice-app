@@ -64,7 +64,7 @@ Open http://localhost:8787. Choose **Look around with sample data** to try it, o
 - **Repeat invoices.** The app prepares the draft on the day. You check it and send it.
 - **Reminders.** Send one yourself, or let the app do it 3, 7 and 14 days after the due date.
 - **Tax time.** Sales and tax by quarter, by invoice date or by payment date, and CSV files for your accountant.
-- **Search from anywhere.** Press <kbd>/</kbd> to find a client or an invoice.
+- **Search from anywhere.** Press <kbd>Ctrl</kbd> <kbd>K</kbd> to find a client or an invoice.
 
 <p align="center">
   <img src="docs/images/phone.webp" width="820" alt="The overview, an invoice and the new invoice form on a phone">
