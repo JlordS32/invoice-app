@@ -23,7 +23,7 @@ export const makePrivate = (path: string): void => {
 	chmodSync(path, PRIVATE_FILE);
 };
 
-const prepareFolder = (file: string): void => {
+export const prepareFolder = (file: string): void => {
 	const folder = dirname(file);
 	mkdirSync(folder, { recursive: true, mode: PRIVATE_FOLDER });
 	if (file === databasePath(DEFAULT_DATABASE_URL)) chmodSync(folder, PRIVATE_FOLDER);

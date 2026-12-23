@@ -1,7 +1,7 @@
 export type CsvValue = string | number | null;
 
 const BYTE_ORDER_MARK = "\uFEFF";
-const FORMULA = /^[\s\0]*[=+\-@\t\r]/;
+const FORMULA = /^[\s\0]*[=+\-@\t\r\uFF1D\uFF0B\uFF0D\uFF20]/;
 const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
 const PHONE_NUMBER = /^\+\d[\d ().-]*$/;
 const NEEDS_QUOTES = /[",;\r\n']/;

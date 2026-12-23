@@ -21,7 +21,7 @@ Name, email, phone, tax number, notes, address and `archived`. A client with inv
 | `version` | Starts at 1 and rises with every change. An edit with an old version is refused. |
 | `number` | Empty for a draft. Unique. |
 | `status` | `draft`, `pending`, `paid` or `void`. The API works out `overdue` and `partial`. |
-| `subtotal`, `discount_amount`, `tax_amount`, `total` | Cents, worked out again only when the lines, the discount or the tax rate change. |
+| `subtotal`, `discount_amount`, `deductions`, `tax_amount`, `total` | Cents. `subtotal` is the sum of the lines above zero, `deductions` what the lines below zero take off, worked out again only when the lines, the discount or the tax rate change. |
 | `discount_percent`, `tax_rate` | Percentages with up to 3 decimals. |
 | `amount_paid` | The sum of the payments, saved with each payment. |
 | `currency`, `tax_label` | Empty for a draft, which uses the settings. Filled when issued. |
@@ -50,7 +50,7 @@ What happened, newest last. `invoice_number` and `client_name` are copies, so an
 
 ### settings
 
-One row for each section of the settings, as JSON. Only changed values are stored, and defaults fill in the rest. `claimed_numbers` holds invoice numbers that were saved for an email but have no invoice, so they are never used again. `unfinished_sends` names the invoice and number of each email on its way. What is left there at the next start was cut off, and becomes an event. The default tax is GST at 10% for AUD, and Tax at 0% for other currencies. While sample data is loaded, `demo` is true and `before_demo` holds the earlier settings.
+One row for each section of the settings, as JSON. Only changed values are stored, and defaults fill in the rest. `claimed_numbers` holds invoice numbers that were saved for an email but have no invoice, and numbers that were used before a restore, so they are never used again. `unfinished_sends` names the invoice and number of each email on its way. What is left there at the next start was cut off, and becomes an event. The default tax is GST at 10% for AUD, and Tax at 0% for other currencies. While sample data is loaded, `demo` is true and `before_demo` holds the earlier settings.
 
 ### sessions
 
@@ -61,12 +61,13 @@ A hash of each sign-in and when it ends. The hash depends on the password, so a 
 `server/src/utils/money.ts` does every sum in whole numbers:
 
 1. Line: quantity x price, rounded half up to the cent.
-2. Subtotal: the sum of all lines.
-3. Discount: a percentage of the lines above zero, rounded half up.
-4. Tax: a percentage of the subtotal minus the discount, rounded half up.
-5. Total: subtotal - discount + tax.
+2. Subtotal: the sum of the lines above zero.
+3. Discount: a percentage of the subtotal, rounded half up.
+4. Deductions: the sum of the lines below zero, as a positive amount.
+5. Tax: a percentage of subtotal - discount - deductions, rounded half up.
+6. Total: subtotal - discount - deductions + tax.
 
-Lines below zero round the same way as lines above it. They come off in full, after the discount and before the tax. So enter a deposit as its amount before tax. With 10% tax, a client who paid 110 gets a line of -100. The subtotal minus the discount cannot be below zero.
+Lines below zero round the same way as lines above it. They come off in full, after the discount and before the tax. So enter a deposit as its amount before tax. With 10% tax, a client who paid 110 gets a line of -100. The subtotal minus the discount and the deductions cannot be below zero.
 
 The total of a repeat invoice is worked out each time it is shown.
 
@@ -80,7 +81,7 @@ An invoice with a total of zero counts as paid when it is issued.
 - Collected uses the payment dates.
 - Amounts by status are what is still owed for pending, part paid and overdue invoices, and the total for the others. So those three add up to the outstanding amount.
 - Days to pay runs from the issue date on the invoice to the day it was fully paid.
-- The tax share of a payment is the tax of everything received so far, rounded, minus the same sum before that payment. All shares of a paid invoice add up to its tax.
+- The tax share of a payment is the tax of everything received so far, rounded, minus the same sum before that payment. All shares of a paid invoice add up to its tax. An invoice with a total of zero has no share.
 - Paid on time is the share of paid invoices whose last payment was on or before the due date.
 - Active clients have at least one issued invoice in the months shown.
 - `daily` covers the same months as `monthly`, up to today.
@@ -102,3 +103,13 @@ An invoice with a total of zero counts as paid when it is issued.
 ## Upgrade to sent and issued
 
 `0005_sent.sql` adds the event type `invoice_marked_sent`. Invoices keep their `sent_at` and their totals. A workspace with a business section also gets its tax name and rate written down where they were still the defaults, because the defaults now depend on the currency.
+
+## Upgrade to deductions
+
+`0006_deductions.sql` adds `deductions` to invoices, filled from the lines below zero, and adds the same amount to `subtotal`. Totals, tax and discounts stay as they were.
+
+## Files next to the database
+
+- `invoice-app.db.lock` stays empty. The running app holds a lock on it, so a second copy cannot start. The lock ends with the app, also after a crash. The file itself may stay.
+- `invoice-app.db-wal` and `invoice-app.db-shm` belong to SQLite while the app runs.
+- `tmp-` with 43 random characters and `.db` is a copy in progress. The next start removes what is left of one, and nothing else.

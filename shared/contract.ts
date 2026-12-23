@@ -1,6 +1,6 @@
 export const API_BASE = "/api/v1";
 
-export const CURRENCIES = ["AUD", "NZD", "USD", "EUR", "GBP", "CAD", "SGD", "PHP"] as const;
+export const CURRENCIES = ["AUD", "NZD", "USD", "EUR", "GBP", "CAD", "SGD", "PHP", "CHF", "SEK", "NOK", "DKK", "HKD", "ZAR", "INR", "BRL", "MXN", "PLN"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
 export type InvoiceStatus = "draft" | "pending" | "partial" | "overdue" | "paid" | "void";
@@ -111,6 +111,7 @@ export interface InvoiceSummary {
   discountPercent: number;
   subtotal: number;
   discountAmount: number;
+  deductions: number;
   taxAmount: number;
   total: number;
   amountPaid: number;
@@ -125,6 +126,7 @@ export interface InvoiceSummary {
 
 export interface InvoiceDetail extends InvoiceSummary {
   notes: string | null;
+  clientEmail: string | null;
   sender: Sender;
   items: LineItem[];
   payments: PaymentDto[];
@@ -155,6 +157,10 @@ export interface EmailInput {
   subject: string;
   body: string;
   attachPdf: boolean;
+  version: number;
+}
+
+export interface VersionInput {
   version: number;
 }
 

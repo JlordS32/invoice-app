@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { configure, expectError, get, invoiceInput, makeClient, makeInvoice, NOW, patch, post, setNow, TODAY } from "./helpers";
+import { configure, expectError, get, invoiceInput, makeClient, makeInvoice, NOW, patch, post, postLatest, setNow, TODAY } from "./helpers";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -87,10 +87,10 @@ describe("issuing", () => {
 	it("gives numbers in order and only once", async () => {
 		const first = await makeInvoice();
 		const draft = await makeInvoice({ markSent: false }, first.client.id);
-		const issued = (await post(`/invoices/${draft.id}/issue`)).body;
+		const issued = (await postLatest(`/invoices/${draft.id}/issue`)).body;
 		expect([first.number, issued.number]).toEqual(["INV-0001", "INV-0002"]);
 		expect(issued.sentAt).toBeNull();
-		expectError(await post(`/invoices/${draft.id}/issue`), 409, "invoice_not_draft");
+		expectError(await postLatest(`/invoices/${draft.id}/issue`), 409, "invoice_not_draft");
 
 		configure({ invoicing: { nextNumber: 1 } });
 		expect((await get("/settings")).body.invoicing.nextNumber).toBe(3);

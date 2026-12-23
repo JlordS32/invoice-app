@@ -56,22 +56,28 @@ describe("pdf", () => {
 		expectError(await get("/invoices/nope/pdf"), 404, "invoice_not_found");
 	});
 
-	it.skipIf(process.platform === "win32")("starts the browser without the passwords or a debug port", async () => {
+	it.skipIf(process.platform === "win32")("starts the browser with only what it needs and no debug port", async () => {
 		const folder = temporaryFolder();
 		const seen = join(folder, "environment.txt");
 		env.CHROME_PATH = join(folder, "browser.sh");
 		writeFileSync(env.CHROME_PATH, `#!/bin/sh\nenv > "${seen}"\necho "$@" >> "${seen}"\nexit 1\n`, { mode: 0o755 });
 		vi.stubEnv("SMTP_URL", "smtp://user:hunter22@host");
 		vi.stubEnv("APP_PASSWORD", "correct horse");
-		vi.stubEnv("KEPT", "yes");
+		vi.stubEnv("AWS_SECRET_ACCESS_KEY", "cloud-key");
+		vi.stubEnv("LC_TIME", "en_AU.UTF-8");
 		const { id } = await makeInvoice();
-		expectError(await get(`/invoices/${id}/pdf`), 500, "pdf_failed");
+		vi.spyOn(process, "getuid").mockReturnValue(0);
+		const asRoot = await get(`/invoices/${id}/pdf`);
+		expectError(asRoot, 500, "pdf_failed");
+		if (process.platform === "linux") expect(asRoot.body.error.hint).toMatch(/normal user/);
+		vi.spyOn(process, "getuid").mockReturnValue(1000);
+		expect((await get(`/invoices/${id}/pdf`)).body.error.hint).not.toMatch(/normal user/);
 		vi.unstubAllEnvs();
 		const environment = readFileSync(seen, "utf8");
-		expect(environment).toContain("KEPT=yes");
+		expect(environment).toContain("LC_TIME=en_AU.UTF-8");
 		expect(environment).toContain("--remote-debugging-pipe");
 		expect(environment).not.toContain("--remote-debugging-port");
-		expect(environment).not.toMatch(/hunter22|correct horse|SMTP_URL|APP_PASSWORD/);
+		expect(environment).not.toMatch(/hunter22|correct horse|cloud-key|SMTP_URL|APP_PASSWORD/);
 	});
 
 	it("names the file after the number", () => {

@@ -125,16 +125,33 @@ describe("upgrading a database from before versions", () => {
 	});
 });
 
+const upgradeFrom = async (migrations: number, rows: string) => {
+	closeDatabase();
+	env.DATABASE_URL = join(temporaryFolder(), "app.db");
+	const old = new Database(env.DATABASE_URL);
+	migrate(drizzle(old), { migrationsFolder: migrationsUntil(migrations) });
+	old.exec(rows);
+	old.close();
+	await prepareDatabase();
+};
+
+describe("upgrading a database from before deductions", () => {
+	it("splits the subtotal and leaves the total alone", async () => {
+		await upgradeFrom(6, `
+			insert into clients (id, name) values ('c_1', 'Acme');
+			insert into invoices (id, client_id, description, status, payment_terms, created_at, payment_due, tax_rate, discount_percent, subtotal, discount_amount, tax_amount, total) values
+				('i_1', 'c_1', 'Deposit', 'draft', 14, '2026-06-01', '2026-06-15', 10, 10, 80000, 8000, 7200, 79200),
+				('i_2', 'c_1', 'Plain', 'draft', 14, '2026-06-01', '2026-06-15', 0, 0, 1000, 0, 0, 1000);
+			insert into invoice_items (invoice_id, name, quantity, price, total, position) values
+				('i_1', 'Work', 1, 100000, 100000, 0), ('i_1', 'Deposit', 1, -15000, -15000, 1), ('i_1', 'More', 1, -5000, -5000, 2), ('i_2', 'Work', 1, 1000, 1000, 0);
+		`);
+		expect(await invoice("i_1")).toMatchObject({ version: 1, subtotal: 1000, discountAmount: 80, deductions: 200, taxAmount: 72, total: 792 });
+		expect(await invoice("i_2")).toMatchObject({ subtotal: 10, deductions: 0, total: 10 });
+	});
+});
+
 describe("upgrading a database from before sent and issued were apart", () => {
-	const upgrade = async (rows: string) => {
-		closeDatabase();
-		env.DATABASE_URL = join(temporaryFolder(), "app.db");
-		const old = new Database(env.DATABASE_URL);
-		migrate(drizzle(old), { migrationsFolder: migrationsUntil(5) });
-		old.exec(rows);
-		old.close();
-		await prepareDatabase();
-	};
+	const upgrade = (rows: string) => upgradeFrom(5, rows);
 
 	it("keeps the sent moments and events, in order", async () => {
 		await upgrade(`

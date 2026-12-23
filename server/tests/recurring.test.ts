@@ -1,6 +1,7 @@
 import type { RecurringInput } from "@shared/contract";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recurringService } from "@/features/recurring";
+import { dueDates } from "@/features/recurring/recurring.schedule";
 import { configure, expectError, get, makeClient, patchLatest, post, remove, setNow } from "./helpers";
 
 const noon = (day: string) => setNow(`${day}T02:00:00Z`);
@@ -61,14 +62,35 @@ describe("repeat invoices", () => {
 		expect((await get("/recurring")).body[0]).toMatchObject({ description: "New", nextDate: "2026-03-31" });
 	});
 
-	it("makes at most the last 12 after a long break", async () => {
+	it("makes one for every date after a long break, quickly", async () => {
 		await post("/recurring", input({ frequency: "weekly", nextDate: "2026-01-16" }));
-		runOn("2026-12-31");
-		const made = await dates();
-		expect(made).toHaveLength(12);
-		expect(made.at(-1)).toBe("2026-12-25");
-		runOn("2026-12-31");
-		expect(await dates()).toHaveLength(12);
+		const start = performance.now();
+		runOn("2033-08-26");
+		expect(performance.now() - start).toBeLessThan(10_000);
+		const made = (await get("/invoices?sort=oldest&limit=1000")).body.data.map((i: { createdAt: string }) => i.createdAt);
+		expect(made).toHaveLength(398);
+		expect([made[0], made[1], made.at(-1)]).toEqual(["2026-01-16", "2026-01-23", "2033-08-26"]);
+		runOn("2033-08-26");
+		expect((await get("/invoices")).body.total).toBe(398);
+	});
+
+	it("refuses more than 400 at once instead of skipping some", async () => {
+		const res = await post("/recurring", input({ frequency: "weekly", nextDate: "2015-01-01" }));
+		expectError(res, 400, "too_many_repeats");
+		expect(res.body.error.userMessage).toContain("577 drafts");
+		expect((await get("/recurring")).body).toEqual([]);
+		await post("/recurring", input({ frequency: "weekly", nextDate: "2026-01-16" }));
+		const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+		runOn("2036-01-01");
+		expect(String(log.mock.calls[0]?.[1])).toMatch(/at most 400/);
+		log.mockRestore();
+		expect(await dates()).toEqual([]);
+		expect((await get("/recurring")).body[0]).toMatchObject({ nextDate: "2026-01-16", active: true });
+	});
+
+	it("always comes to an end, even with a broken day of the month", () => {
+		const row = { nextDate: "2026-01-31", endDate: null, frequency: "monthly", anchorDay: 0 } as const;
+		expect(dueDates(row, "2026-06-01")).toEqual({ dates: ["2026-01-31"], nextDate: "2026-01-31", isFinished: true });
 	});
 
 	it.each([

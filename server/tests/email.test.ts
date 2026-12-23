@@ -122,12 +122,12 @@ describe("reminding", () => {
 		expectError(await postLatest(`/invoices/${id}/remind`, EMAIL), 409, "invoice_not_remindable");
 		const draft = await makeInvoice({ markSent: false });
 		expectError(await postLatest(`/invoices/${draft.id}/remind`, EMAIL), 409, "invoice_not_remindable");
-		await post(`/invoices/${(await makeInvoice()).id}/void`);
+		await postLatest(`/invoices/${(await makeInvoice()).id}/void`);
 	});
 
 	it("never emails a void invoice", async () => {
 		const { id } = await makeInvoice();
-		await post(`/invoices/${id}/void`);
+		await postLatest(`/invoices/${id}/void`);
 		expectError(await postLatest(`/invoices/${id}/send`, EMAIL), 409, "invoice_not_sendable");
 		expect(smtp.received).toEqual([]);
 	});

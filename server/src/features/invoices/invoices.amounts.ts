@@ -30,6 +30,6 @@ export const checkedTotals = (
 	const totals = totalsOf(amounts, discountPercent, taxRate);
 	if ([...amounts, totals.subtotal].some((cents) => Math.abs(cents) > MAX_INVOICE_CENTS))
 		throw errors.invoiceTooLarge({ field: "items" });
-	if (totals.subtotal - totals.discountAmount < 0) throw errors.invoiceBelowZero({ field: "items" });
+	if (totals.subtotal - totals.discountAmount - totals.deductions < 0) throw errors.invoiceBelowZero({ field: "items" });
 	return totals;
 };

@@ -1,4 +1,4 @@
-import { eq, ne } from "drizzle-orm";
+import { eq, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/db/client";
 import { invoices, settings } from "@/db/schema";
 
@@ -29,6 +29,15 @@ export const settingsRepository = {
 			.where(eq(invoices.number, number))
 			.get();
 		return row !== undefined;
+	},
+
+	invoiceNumbers(): string[] {
+		return db
+			.select({ number: invoices.number })
+			.from(invoices)
+			.where(isNotNull(invoices.number))
+			.all()
+			.map(({ number }) => number ?? "");
 	},
 
 	hasIssuedInvoice(): boolean {

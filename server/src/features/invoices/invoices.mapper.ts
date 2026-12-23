@@ -54,6 +54,7 @@ export const toSummary = (
 	discountPercent: invoice.discountPercent,
 	subtotal: fromCents(invoice.subtotal),
 	discountAmount: fromCents(invoice.discountAmount),
+	deductions: fromCents(invoice.deductions),
 	taxAmount: fromCents(invoice.taxAmount),
 	total: fromCents(invoice.total),
 	amountPaid: fromCents(invoice.amountPaid),
@@ -71,6 +72,7 @@ const toPayment = (row: PaymentRow): PaymentDto => ({ ...row, amount: fromCents(
 export const toDetail = (record: InvoiceRecord, context: MapperContext): InvoiceDetail => ({
 	...toSummary(record, context),
 	notes: record.invoice.notes,
+	clientEmail: record.client.email,
 	sender: issuedSender(record.invoice.senderSnapshot, context.settings),
 	items: record.items.map(({ id, name, quantity, price, total }) => ({
 		id,

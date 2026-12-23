@@ -1,9 +1,10 @@
-import type { Server } from "node:http";
+import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { buildApp } from "@/app";
 import { env } from "@/config/env";
 import { ownOrigin, runtime } from "@/config/runtime";
 import { closeDatabase } from "@/db/client";
+import { lockDatabase } from "@/db/lock";
 import { prepareDatabase } from "@/features/backups";
 import { finishSending, isAnythingSending, reportUnfinishedSends } from "@/features/invoices";
 import { startJobs } from "@/jobs";
@@ -13,12 +14,21 @@ import { log } from "@/utils/log";
 const SHUTDOWN_LIMIT_MS = 10_000;
 const SHUTDOWN_CHECK_MS = 500;
 
-const listen = (): Promise<Server> =>
+const notReady: RequestListener = (_req, res) => {
+	res.writeHead(503, { "Retry-After": "1" }).end();
+};
+
+const claimPort = (): Promise<Server> =>
 	new Promise((resolve, reject) => {
-		const server = buildApp().listen(env.PORT, env.HOST);
-		server.once("listening", () => resolve(server));
+		const server = createServer(notReady);
 		server.once("error", reject);
+		server.listen(env.PORT, env.HOST, () => resolve(server));
 	});
+
+const answerWith = (server: Server, app: RequestListener): void => {
+	server.off("request", notReady);
+	server.on("request", app);
+};
 
 const explain = (err: unknown): string => {
 	if ((err as NodeJS.ErrnoException)?.code === "EADDRINUSE")
@@ -27,10 +37,12 @@ const explain = (err: unknown): string => {
 };
 
 const start = async (): Promise<void> => {
+	lockDatabase();
+	const server = await claimPort();
+	runtime.port = (server.address() as AddressInfo).port;
 	await prepareDatabase();
 	reportUnfinishedSends();
-	const server = await listen();
-	runtime.port = (server.address() as AddressInfo).port;
+	answerWith(server, buildApp());
 	const stopJobs = startJobs();
 	log.info(`[server] Invoice App is on ${isLoopback(env.HOST) ? `http://localhost:${runtime.port}` : ownOrigin()}`);
 

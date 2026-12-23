@@ -107,6 +107,10 @@ export const settingsService = {
 		this.setNextNumber(firstFree(invoicing, Math.max(invoicing.nextNumber, value + 1)));
 	},
 
+	usedNumbers(): string[] {
+		return this.isDemo() ? [] : [...settingsRepository.invoiceNumbers(), ...claimedNumbers()];
+	},
+
 	unfinishedSends,
 
 	endSending,

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { configure, expectError, get, makeClient, makeInvoice, NOW, patchLatest, pay, post, remove, setNow, TODAY } from "./helpers";
+import { configure, expectError, get, makeClient, makeInvoice, NOW, patchLatest, pay, post, postLatest, remove, setNow, TODAY } from "./helpers";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -46,13 +46,13 @@ describe("changing", () => {
 	it("voids issued invoices without payments", async () => {
 		const { id } = await makeInvoice();
 		await pay(id, 10);
-		expectError(await post(`/invoices/${id}/void`), 409, "invoice_has_payments");
+		expectError(await postLatest(`/invoices/${id}/void`), 409, "invoice_has_payments");
 		const { payments } = (await get(`/invoices/${id}`)).body;
 		await remove(`/invoices/${id}/payments/${payments[0].id}`);
-		expect((await post(`/invoices/${id}/void`)).body).toMatchObject({ status: "void", amountDue: 0, number: "INV-0001" });
+		expect((await postLatest(`/invoices/${id}/void`)).body).toMatchObject({ status: "void", amountDue: 0, number: "INV-0001" });
 		expectError(await patchLatest(`/invoices/${id}`, { description: "x" }), 409, "invoice_locked");
 		const draft = await makeInvoice({ markSent: false });
-		expectError(await post(`/invoices/${draft.id}/void`), 409, "invoice_not_voidable");
+		expectError(await postLatest(`/invoices/${draft.id}/void`), 409, "invoice_not_voidable");
 	});
 
 	it("copies an invoice into a draft dated today", async () => {

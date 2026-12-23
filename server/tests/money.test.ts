@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decimalsOf, fromCents, lineCents, percentOf, toCents, totalsOf } from "@/utils/money";
+import { decimalsOf, fromCents, lineCents, percentOf, toCents, shareOf, totalsOf } from "@/utils/money";
 
 describe("money", () => {
 	it("rounds half cents up, even where floats fall short", () => {
@@ -35,6 +35,7 @@ describe("money", () => {
 		expect(totalsOf([9_999, 1], 10, 10)).toEqual({
 			subtotal: 10_000,
 			discountAmount: 1_000,
+			deductions: 0,
 			taxAmount: 900,
 			total: 9_900,
 		});
@@ -43,11 +44,17 @@ describe("money", () => {
 
 	it("takes the discount from the lines above zero only", () => {
 		expect(totalsOf([100_000, -20_000], 10, 10)).toEqual({
-			subtotal: 80_000,
+			subtotal: 100_000,
 			discountAmount: 10_000,
+			deductions: 20_000,
 			taxAmount: 7_000,
 			total: 77_000,
 		});
+	});
+
+	it("gives no share of a zero total", () => {
+		expect(shareOf(0, 500, 0)).toBe(0);
+		expect(shareOf(1_000, 5_500, 11_000)).toBe(500);
 	});
 
 	it("counts decimals", () => {

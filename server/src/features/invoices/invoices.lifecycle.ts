@@ -7,7 +7,7 @@ import { settingsService, today } from "@/features/settings";
 import { clock } from "@/utils/clock";
 import { errors } from "@/utils/errors";
 import { assertIdle } from "./invoices.activity";
-import { invoiceDetail, loadInvoice, lockedError, subjectOf } from "./invoices.load";
+import { assertVersion, invoiceDetail, loadInvoice, lockedError, subjectOf } from "./invoices.load";
 import { senderOf } from "./invoices.mapper";
 import { invoicesRepository, type InvoiceRecord } from "./invoices.repository";
 
@@ -86,10 +86,11 @@ export const claimIssue = (record: InvoiceRecord): ClaimedPlan =>
 		};
 	});
 
-export const issueInvoice = (id: string): InvoiceDetail =>
+export const issueInvoice = (id: string, version: number): InvoiceDetail =>
 	inTransaction(() => {
 		const record = loadInvoice(id);
 		assertIdle(id);
+		assertVersion(record, version);
 		if (record.invoice.status !== "draft") throw errors.invoiceNotDraft({ id });
 		issueDraft(record);
 		return invoiceDetail(id);
@@ -99,10 +100,11 @@ const isEditedSinceSent = (id: string): boolean =>
 	eventsService.latestOf(id, ["invoice_edited", "invoice_emailed", "invoice_marked_sent"]) ===
 	"invoice_edited";
 
-export const markSent = (id: string): InvoiceDetail =>
+export const markSent = (id: string, version: number): InvoiceDetail =>
 	inTransaction(() => {
 		const record = loadInvoice(id);
 		assertIdle(id);
+		assertVersion(record, version);
 		if (record.invoice.status === "void") throw errors.invoiceNotSendable({ id });
 		if (record.invoice.sentAt !== null && !isEditedSinceSent(id)) return invoiceDetail(id);
 		const issued = record.invoice.status === "draft" ? issueDraft(record) : record;
@@ -111,10 +113,11 @@ export const markSent = (id: string): InvoiceDetail =>
 		return invoiceDetail(id);
 	});
 
-export const voidInvoice = (id: string): InvoiceDetail =>
+export const voidInvoice = (id: string, version: number): InvoiceDetail =>
 	inTransaction(() => {
 		const record = loadInvoice(id);
 		assertIdle(id);
+		assertVersion(record, version);
 		const { status, total } = record.invoice;
 		if (status === "draft") throw errors.invoiceNotVoidable({ id });
 		if (status === "void") throw lockedError(record);

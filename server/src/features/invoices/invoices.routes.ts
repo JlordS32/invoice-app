@@ -9,6 +9,7 @@ import {
 	invoiceInputSchema,
 	invoiceListSchema,
 	invoicePatchSchema,
+	versionInputSchema,
 } from "./invoices.validation";
 
 export const invoicesRouter = Router();
@@ -40,16 +41,16 @@ invoicesRouter.delete("/invoices/:id", (req, res) => {
 	res.status(204).end();
 });
 
-invoicesRouter.post("/invoices/:id/issue", (req, res) => {
-	res.json(issueInvoice(req.params.id));
+invoicesRouter.post("/invoices/:id/issue", validate(versionInputSchema), (req, res) => {
+	res.json(issueInvoice(String(req.params.id), req.body.version));
 });
 
-invoicesRouter.post("/invoices/:id/mark-sent", (req, res) => {
-	res.json(markSent(req.params.id));
+invoicesRouter.post("/invoices/:id/mark-sent", validate(versionInputSchema), (req, res) => {
+	res.json(markSent(String(req.params.id), req.body.version));
 });
 
-invoicesRouter.post("/invoices/:id/void", (req, res) => {
-	res.json(voidInvoice(req.params.id));
+invoicesRouter.post("/invoices/:id/void", validate(versionInputSchema), (req, res) => {
+	res.json(voidInvoice(String(req.params.id), req.body.version));
 });
 
 invoicesRouter.post("/invoices/:id/duplicate", (req, res) => {

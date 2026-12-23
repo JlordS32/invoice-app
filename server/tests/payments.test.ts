@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { configure, expectError, get, makeInvoice, NOW, pay, post, remove, setNow, TODAY } from "./helpers";
+import { configure, expectError, get, makeInvoice, NOW, pay, post, postLatest, remove, setNow, TODAY } from "./helpers";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -49,7 +49,7 @@ describe("payments", () => {
 		expectError(await pay(draft.id, 5), 409, "invoice_not_payable");
 		const issued = await makeInvoice();
 		expectError(await remove(`/invoices/${issued.id}/payments/nope`), 404, "payment_not_found");
-		await post(`/invoices/${issued.id}/void`);
+		await postLatest(`/invoices/${issued.id}/void`);
 		expectError(await pay(issued.id, 5), 409, "invoice_not_payable");
 		expectError(await pay("nope", 5), 404, "invoice_not_found");
 	});

@@ -24,12 +24,14 @@ const OLDEST_DAYS = 690;
 
 const daysAgo = (now: number, days: number) => now - days * DAY_MS;
 
+const versionOf = (id: string): number => invoicesService.get(id).version;
+
 const addPayment = (invoice: InvoiceDetail, { share, method }: DemoPayment) =>
 	paymentsService.record(invoice.id, {
 		amount: fromCents(Math.round(toCents(invoice.total) * share)),
 		date: today(),
 		method,
-		version: invoicesService.get(invoice.id).version,
+		version: versionOf(invoice.id),
 	});
 
 const addInvoice = (sample: DemoInvoice, clientId: string, now: number): void => {
@@ -49,7 +51,7 @@ const addInvoice = (sample: DemoInvoice, clientId: string, now: number): void =>
 	if (sample.draft) return;
 	const to = invoice.client.email ? [invoice.client.email] : [];
 	after(0, () => recordEmailed(invoice.id, to));
-	if (sample.voided) after(2, () => voidInvoice(invoice.id));
+	if (sample.voided) after(2, () => voidInvoice(invoice.id, versionOf(invoice.id)));
 	for (const payment of sample.payments ?? [])
 		after(payment.afterDays, () => addPayment(invoice, payment));
 	if (sample.remindedAfterDays !== undefined)

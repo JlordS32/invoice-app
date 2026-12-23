@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/config/env";
 import { closeDatabase, sqlite } from "@/db/client";
 import { backupsService, prepareDatabase } from "@/features/backups";
+import { newToken } from "@/utils/id";
 import { API, app, configure, expectError, get, makeClient, makeInvoice, NOW, post, setNow } from "./helpers";
 import { changed, download, restore } from "./backup-files";
 import { makeOldDatabase, temporaryFolder } from "./old-database";
@@ -71,13 +72,19 @@ describe("copies that went wrong", () => {
 
 	it("are cleaned up at the next start", async () => {
 		mkdirSync(join(folder, "backups"), { recursive: true });
-		place("tmp-abc.db", "half");
-		place("tmp-abc.db-journal", "half");
-		writeFileSync(join(folder, "tmp-abc.db"), "half");
+		const temporary = `tmp-${newToken()}.db`;
+		for (const suffix of ["", "-journal", "-wal", "-shm", ".aside"]) {
+			place(temporary + suffix, "half");
+			writeFileSync(join(folder, temporary + suffix), "half");
+		}
+		for (const name of ["tmp-notes.db", "tmp-abc.db-journal"]) {
+			place(name, "mine");
+			writeFileSync(join(folder, name), "mine");
+		}
 		closeDatabase();
 		await prepareDatabase();
-		expect(readdirSync(join(folder, "backups"))).toEqual([]);
-		expect(leftovers()).toEqual([]);
+		expect(readdirSync(join(folder, "backups")).sort()).toEqual(["tmp-abc.db-journal", "tmp-notes.db"]);
+		expect(leftovers().sort()).toEqual(["tmp-abc.db-journal", "tmp-notes.db"]);
 	});
 });
 

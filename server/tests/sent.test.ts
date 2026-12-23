@@ -4,7 +4,7 @@ import { sqlite } from "@/db/client";
 import { reportUnfinishedSends } from "@/features/invoices";
 import { remindersService } from "@/features/reminders";
 import { settingsService } from "@/features/settings";
-import { configure, EMAIL, expectError, get, makeInvoice, NOW, patchLatest, pay, post, postLatest, setNow, TODAY } from "./helpers";
+import { configure, EMAIL, expectError, get, makeInvoice, NOW, patch, patchLatest, pay, post, postLatest, setNow, TODAY } from "./helpers";
 import { plainText, startSmtp, type FakeSmtp } from "./smtp";
 
 let smtp: FakeSmtp;
@@ -28,22 +28,22 @@ const types = async (id: string) => (await events(id)).map(({ type }) => type);
 describe("issued and sent", () => {
 	it("are two different things", async () => {
 		const { id } = await makeInvoice({ markSent: false });
-		const issued = (await post(`/invoices/${id}/issue`)).body;
+		const issued = (await postLatest(`/invoices/${id}/issue`)).body;
 		expect(issued).toMatchObject({ number: "INV-0001", status: "pending", sentAt: null, emailedAt: null });
 		setNow(NOW + 1_000);
-		expect((await post(`/invoices/${id}/mark-sent`)).body).toMatchObject({ number: "INV-0001", sentAt: NOW + 1_000, emailedAt: null });
+		expect((await postLatest(`/invoices/${id}/mark-sent`)).body).toMatchObject({ number: "INV-0001", sentAt: NOW + 1_000, emailedAt: null });
 		expect(await types(id)).toEqual(["invoice_marked_sent", "invoice_issued", "invoice_created"]);
 	});
 
 	it("marks once, issues a draft first, and refuses a void invoice", async () => {
 		const { id } = await makeInvoice({ markSent: false });
-		const marked = (await post(`/invoices/${id}/mark-sent`)).body;
+		const marked = (await postLatest(`/invoices/${id}/mark-sent`)).body;
 		expect(marked).toMatchObject({ number: "INV-0001", sentAt: NOW });
 		setNow(NOW + 1_000);
-		expect((await post(`/invoices/${id}/mark-sent`)).body).toEqual(marked);
-		await post(`/invoices/${id}/void`);
-		expectError(await post(`/invoices/${id}/mark-sent`), 409, "invoice_not_sendable");
-		expectError(await post("/invoices/nope/mark-sent"), 404, "invoice_not_found");
+		expect((await postLatest(`/invoices/${id}/mark-sent`)).body).toEqual(marked);
+		await postLatest(`/invoices/${id}/void`);
+		expectError(await postLatest(`/invoices/${id}/mark-sent`), 409, "invoice_not_sendable");
+		expectError(await postLatest("/invoices/nope/mark-sent"), 404, "invoice_not_found");
 	});
 
 	it("records a second sending after an edit", async () => {
@@ -51,9 +51,15 @@ describe("issued and sent", () => {
 		setNow(NOW + 1_000);
 		await patchLatest(`/invoices/${id}`, { notes: "Fixed" });
 		setNow(NOW + 2_000);
-		expect((await post(`/invoices/${id}/mark-sent`)).body.sentAt).toBe(NOW);
-		await post(`/invoices/${id}/mark-sent`);
+		expect((await postLatest(`/invoices/${id}/mark-sent`)).body.sentAt).toBe(NOW);
+		await postLatest(`/invoices/${id}/mark-sent`);
 		expect((await types(id)).slice(0, 2)).toEqual(["invoice_marked_sent", "invoice_edited"]);
+	});
+
+	it("shows the current email next to the one from the issue day", async () => {
+		const { id, client } = await makeInvoice();
+		await patch(`/clients/${client.id}`, { email: "new@example.com" });
+		expect(await read(id)).toMatchObject({ client: { email: "acme@example.com" }, clientEmail: "new@example.com" });
 	});
 
 	it("keeps the first moment when it is emailed later", async () => {
@@ -65,7 +71,7 @@ describe("issued and sent", () => {
 
 	it("counts issued invoices in the report and for the client, sent or not", async () => {
 		const { id, client } = await makeInvoice({ markSent: false });
-		await post(`/invoices/${id}/issue`);
+		await postLatest(`/invoices/${id}/issue`);
 		const report = (await get("/reports/summary")).body;
 		expect(report).toMatchObject({ outstanding: { amount: 100, count: 1 }, activeClients: 1 });
 		expect(report.quarters[0].invoiced).toBe(100);
@@ -83,6 +89,10 @@ describe("an old version", () => {
 		expectError(await post(`/invoices/${id}/payments`, { ...payment, version }), 409, "invoice_changed");
 		expectError(await post(`/invoices/${id}/payments`, payment), 400, "validation_error");
 		expectError(await post(`/invoices/${id}/send`, EMAIL), 400, "validation_error");
+		for (const path of ["issue", "mark-sent", "void"]) {
+			expectError(await post(`/invoices/${id}/${path}`, { version }), 409, "invoice_changed");
+			expectError(await post(`/invoices/${id}/${path}`), 400, "validation_error");
+		}
 		expect(smtp.received).toEqual([]);
 		expect(await read(id)).toEqual(before);
 	});
@@ -117,9 +127,9 @@ describe("automatic reminders", () => {
 
 	it("skip an invoice that was never sent", async () => {
 		const { id } = await makeInvoice({ markSent: false, paymentDue: "2026-06-02" });
-		await post(`/invoices/${id}/issue`);
+		await postLatest(`/invoices/${id}/issue`);
 		expect(await runOn("2026-06-30")).toBe(0);
-		await post(`/invoices/${id}/mark-sent`);
+		await postLatest(`/invoices/${id}/mark-sent`);
 		expect(await runOn("2026-07-02")).toBe(0);
 		expect(await runOn("2026-07-03")).toBe(1);
 	});

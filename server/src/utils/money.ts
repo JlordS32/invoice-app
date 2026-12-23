@@ -42,11 +42,12 @@ export const percentOf = (cents: number, percent: number): number =>
 	divideHalfUp(BigInt(cents) * BigInt(scaled(percent, RATE_DECIMALS)), RATE_SCALE);
 
 export const shareOf = (cents: number, part: number, whole: number): number =>
-	divideHalfUp(BigInt(cents) * BigInt(part), BigInt(whole));
+	whole === 0 ? 0 : divideHalfUp(BigInt(cents) * BigInt(part), BigInt(whole));
 
 export interface Totals {
 	subtotal: number;
 	discountAmount: number;
+	deductions: number;
 	taxAmount: number;
 	total: number;
 }
@@ -56,14 +57,16 @@ export const totalsOf = (
 	discountPercent: number,
 	taxRate: number,
 ): Totals => {
-	const subtotal = lines.reduce((sum, line) => sum + line, 0);
-	const charged = lines.reduce((sum, line) => sum + Math.max(line, 0), 0);
-	const discountAmount = percentOf(charged, discountPercent);
-	const taxAmount = percentOf(subtotal - discountAmount, taxRate);
+	const subtotal = lines.reduce((sum, line) => sum + Math.max(line, 0), 0);
+	const deductions = lines.reduce((sum, line) => sum + Math.max(-line, 0), 0);
+	const discountAmount = percentOf(subtotal, discountPercent);
+	const taxable = subtotal - discountAmount - deductions;
+	const taxAmount = percentOf(taxable, taxRate);
 	return {
 		subtotal,
 		discountAmount,
+		deductions,
 		taxAmount,
-		total: subtotal - discountAmount + taxAmount,
+		total: taxable + taxAmount,
 	};
 };

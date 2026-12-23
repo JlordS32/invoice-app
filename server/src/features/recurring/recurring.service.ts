@@ -15,6 +15,7 @@ import { recurringRepository, type RecurringRecord } from "./recurring.repositor
 import { dueDates } from "./recurring.schedule";
 import type { RecurringChange, RecurringFields } from "./recurring.validation";
 
+const MAX_DRAFTS_AT_ONCE = 400;
 const DRAFT_MESSAGE = "Made by a repeat invoice";
 
 const toStored = (items: LineItemInput[]): StoredItem[] =>
@@ -65,8 +66,10 @@ const checkEnd = (row: { active: boolean; nextDate: string; endDate: string | nu
 
 const makeDrafts = (row: RecurringRow): void => {
 	const { dates, nextDate, isFinished } = dueDates(row, today());
-	if (nextDate === row.nextDate) return;
+	if (dates.length === 0) return;
 	const missing = dates.filter((date) => !invoicesService.hasRepeat(row.id, date));
+	if (missing.length > MAX_DRAFTS_AT_ONCE)
+		throw errors.tooManyRepeats(missing.length, MAX_DRAFTS_AT_ONCE);
 	const created = missing.map((createdAt) =>
 		invoicesService.createDraft(
 			{

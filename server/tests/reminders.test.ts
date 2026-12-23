@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dueStage, remindersService } from "@/features/reminders";
-import { configure, EMAIL, get, makeClient, makeInvoice, patchLatest, pay, post, postLatest, setNow } from "./helpers";
+import { configure, EMAIL, get, makeClient, makeInvoice, patchLatest, pay, postLatest, setNow } from "./helpers";
 import { startSmtp, type FakeSmtp } from "./smtp";
 
 let smtp: FakeSmtp;
@@ -83,7 +83,7 @@ describe("automatic reminders", () => {
 		const paid = await makeInvoice(dueOnTheTenth);
 		await pay(paid.id, 100, "2026-06-01");
 		const voided = await makeInvoice(dueOnTheTenth);
-		await post(`/invoices/${voided.id}/void`);
+		await postLatest(`/invoices/${voided.id}/void`);
 		const archived = await makeInvoice(dueOnTheTenth);
 		await patchLatest(`/invoices/${archived.id}`, { archived: true });
 		const silent = await makeClient({ email: null });

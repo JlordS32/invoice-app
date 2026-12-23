@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sqlite } from "@/db/client";
 import { finishSending } from "@/features/invoices";
 import { remindersService } from "@/features/reminders";
-import { configure, EMAIL, expectError, get, makeInvoice, NOW, patch, post, postLatest, setNow } from "./helpers";
+import { configure, EMAIL, expectError, get, makeInvoice, NOW, patch, postLatest, setNow } from "./helpers";
 import { startSmtp, type FakeSmtp } from "./smtp";
 
 let smtp: FakeSmtp;
@@ -93,7 +93,7 @@ describe("numbers and the mail server", () => {
 		expect((await get(`/invoices/${draft.id}`)).body.number).toBeNull();
 		await patch("/settings", { invoicing: { nextNumber: 1 } });
 		expect(await nextNumber()).toBe(2);
-		expect((await post(`/invoices/${draft.id}/issue`)).body.number).toBe("INV-0002");
+		expect((await postLatest(`/invoices/${draft.id}/issue`)).body.number).toBe("INV-0002");
 	});
 
 	it("does not repeat a reminder that may have arrived", async () => {

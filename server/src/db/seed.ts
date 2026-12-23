@@ -1,10 +1,12 @@
 import { closeDatabase } from "@/db/client";
+import { lockDatabase } from "@/db/lock";
 import { prepareDatabase } from "@/features/backups";
 import { demoService } from "@/features/demo";
 import { HttpError } from "@/utils/http-error";
 
 const seed = async (): Promise<void> => {
 	try {
+		lockDatabase();
 		await prepareDatabase();
 		demoService.fill();
 		console.log("[demo] The sample data is ready.");

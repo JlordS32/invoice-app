@@ -1,5 +1,6 @@
 import type { InvoiceDetail, InvoiceSummary, LineItemInput, Page } from "@shared/contract";
 import { inTransaction } from "@/db/client";
+import type { InvoiceRow } from "@/db/schema";
 import { clientsService } from "@/features/clients";
 import { eventsService } from "@/features/events";
 import { settingsService, today } from "@/features/settings";
@@ -41,17 +42,17 @@ const checkClient = ({ invoice }: InvoiceRecord, clientId: string) => {
 
 type Edit = Omit<InvoiceChange, "archived" | "version">;
 
-const withDueDate = (change: Edit, issuedOn: string): Edit =>
-	change.paymentTerms === undefined || change.paymentDue !== undefined
+const withDueDate = (change: Edit, { createdAt, paymentTerms }: InvoiceRow): Edit => {
+	const issuedOn = change.createdAt ?? createdAt;
+	const isMoved = change.paymentTerms !== undefined || issuedOn !== createdAt;
+	return !isMoved || change.paymentDue !== undefined
 		? change
-		: {
-				...change,
-				paymentDue: addDays(change.createdAt ?? issuedOn, change.paymentTerms),
-			};
+		: { ...change, paymentDue: addDays(issuedOn, change.paymentTerms ?? paymentTerms) };
+};
 
 const edit = (record: InvoiceRecord, requested: Edit): void => {
 	const { invoice } = record;
-	const change = withDueDate(requested, invoice.createdAt);
+	const change = withDueDate(requested, invoice);
 	const { id } = invoice;
 	assertIdle(id);
 	if (!canEdit(record)) throw lockedError(record);
@@ -115,7 +116,7 @@ export const invoicesService = {
 				discountPercent: fields.discountPercent ?? 0,
 				notes: fields.notes === undefined ? invoicing.notes || null : fields.notes,
 			});
-			return isSent ? markSent(id) : invoiceDetail(id);
+			return isSent ? markSent(id, loadInvoice(id).invoice.version) : invoiceDetail(id);
 		});
 	},
 

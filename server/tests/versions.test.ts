@@ -32,7 +32,7 @@ describe("the version of an invoice", () => {
 		await rises(() => patch(`/invoices/${id}`, { version: last, clientId: other.id }));
 		await rises(() => patch(`/clients/${other.id}`, { name: "Renamed" }));
 		await rises(() => patch(`/invoices/${id}`, { version: last, clientId: client.id }));
-		await rises(() => post(`/invoices/${id}/issue`));
+		await rises(() => postLatest(`/invoices/${id}/issue`));
 		await rises(() => postLatest(`/invoices/${id}/send`, EMAIL));
 		await rises(() => postLatest(`/invoices/${id}/remind`, EMAIL));
 		await rises(() => patch(`/invoices/${id}`, { version: last, archived: true }));
@@ -40,7 +40,7 @@ describe("the version of an invoice", () => {
 		await rises(() => pay(id, 10));
 		const [payment] = (await read(id)).payments;
 		await rises(() => remove(`/invoices/${id}/payments/${payment?.id}`));
-		await rises(() => post(`/invoices/${id}/void`));
+		await rises(() => postLatest(`/invoices/${id}/void`));
 	});
 
 	it("stays the same when nothing about it changes", async () => {

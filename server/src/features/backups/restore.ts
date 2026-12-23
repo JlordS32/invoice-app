@@ -1,10 +1,10 @@
-import { createWriteStream, renameSync } from "node:fs";
+import { createWriteStream, existsSync, rmSync, statSync } from "node:fs";
 import { Transform, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { closeDatabase, databaseFile, db, makePrivate, openDatabase } from "@/db/client";
-import { sessions } from "@/db/schema";
+import { closeDatabase, databaseFile, makePrivate, openDatabase } from "@/db/client";
 import { isAnythingSending } from "@/features/invoices";
 import { errors } from "@/utils/errors";
+import { replaceFile } from "@/utils/replace-file";
 import {
 	copyDatabase,
 	exclusively,
@@ -13,6 +13,7 @@ import {
 	temporaryPath,
 } from "./backups.files";
 import { backupsService } from "./backups.service";
+import { carryOver } from "./restore.carry";
 import { checkAndUpgrade } from "./restore.check";
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -29,24 +30,22 @@ const atMost = (limit: number): Transform => {
 	});
 };
 
-const swapIn = (incoming: string, current: string): void => {
-	const kept = db.select().from(sessions).all();
-	const aside = `${incoming}.aside`;
+const closeFiles = (current: string): void => {
 	closeDatabase();
-	renameSync(current, aside);
+	const log = `${current}-wal`;
+	if (existsSync(log) && statSync(log).size > 0) throw errors.databaseOpenElsewhere();
+	rmSync(log, { force: true });
+	rmSync(`${current}-shm`, { force: true });
+};
+
+const swapIn = (incoming: string, current: string): void => {
+	carryOver(incoming);
 	try {
-		renameSync(incoming, current);
+		closeFiles(current);
+		replaceFile(incoming, current);
+	} finally {
 		openDatabase();
-		db.delete(sessions).run();
-		if (kept.length > 0) db.insert(sessions).values(kept).run();
-	} catch (err) {
-		closeDatabase();
-		removeDatabase(current);
-		renameSync(aside, current);
-		openDatabase();
-		throw err;
 	}
-	removeDatabase(aside);
 };
 
 const assertIdle = (): void => {

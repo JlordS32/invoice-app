@@ -1,6 +1,6 @@
 import type { ReportSummary } from "@shared/contract";
 import { beforeEach, describe, expect, it } from "vitest";
-import { configure, expectError, get, makeClient, makeInvoice, patchLatest, pay, post, setNow, TODAY } from "./helpers";
+import { configure, expectError, get, makeClient, makeInvoice, patchLatest, pay, postLatest, setNow, TODAY } from "./helpers";
 
 const noon = (day: string) => setNow(`${day}T02:00:00Z`);
 const summary = async (months = 6): Promise<ReportSummary> =>
@@ -57,7 +57,7 @@ describe("report worked out by hand", () => {
 		await makeInvoice({ createdAt: "2026-06-01", paymentDue: "2026-06-15", items: lines(30.5) }, beta.id);
 		await makeInvoice({ createdAt: "2026-06-01", markSent: false, items: lines(999) }, beta.id);
 		const voided = await makeInvoice({ createdAt: "2026-06-01", items: lines(5000) }, beta.id);
-		await post(`/invoices/${voided.id}/void`);
+		await postLatest(`/invoices/${voided.id}/void`);
 		await patchLatest(`/invoices/${late.id}`, { archived: true });
 		noon(TODAY);
 	});

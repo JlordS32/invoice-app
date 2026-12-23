@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { BackupInfo } from "@shared/contract";
 import Database from "better-sqlite3";
@@ -8,6 +8,7 @@ import { clock } from "@/utils/clock";
 import { errors } from "@/utils/errors";
 import { newToken } from "@/utils/id";
 import { oneAtATime } from "@/utils/queue";
+import { replaceFile } from "@/utils/replace-file";
 import { isCompleteDatabase } from "./backups.header";
 
 export type BackupKind = "daily" | "before-upgrade" | "before-restore";
@@ -26,7 +27,7 @@ export const dataFolder = (): string => {
 	return dirname(file);
 };
 
-const backupFolder = (): string => {
+export const backupFolder = (): string => {
 	const folder = join(dataFolder(), FOLDER);
 	mkdirSync(folder, { recursive: true, mode: PRIVATE_FOLDER });
 	chmodSync(folder, PRIVATE_FOLDER);
@@ -68,14 +69,6 @@ const signEveryoneOut = (path: string): void => {
 	}
 };
 
-export const removeLeftovers = (): void => {
-	if (!databaseFile()) return;
-	for (const folder of [dataFolder(), backupFolder()])
-		for (const name of readdirSync(folder))
-			if (name.startsWith(TEMPORARY_PREFIX) && name.includes(EXTENSION))
-				rmSync(join(folder, name), { force: true });
-};
-
 export const copyDatabase = (path: string): Promise<void> =>
 	exclusively(async () => {
 		makePrivate(path);
@@ -99,7 +92,7 @@ const keep = async (kind: BackupKind, findPath: (folder: string) => string): Pro
 	const temporary = temporaryPath(folder);
 	await copyDatabase(temporary);
 	const path = findPath(folder);
-	renameSync(temporary, path);
+	replaceFile(temporary, path);
 	for (const { name } of listBackups(kind).slice(KEEP)) rmSync(join(folder, name));
 	return path;
 };

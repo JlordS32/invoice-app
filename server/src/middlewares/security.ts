@@ -45,7 +45,14 @@ const isAllowedHost = (host: string): boolean => {
 export const checkHost: RequestHandler = (req, _res, next) =>
 	next(isAllowedHost(req.headers.host ?? "") ? undefined : errors.hostNotAllowed());
 
-const PROXY_HEADERS = ["forwarded", "x-real-ip", "via"];
+const PROXY_HEADERS = [
+	"forwarded",
+	"via",
+	"x-real-ip",
+	"x-client-ip",
+	"cf-connecting-ip",
+	"true-client-ip",
+];
 
 const isProxyHeader = (name: string) =>
 	PROXY_HEADERS.includes(name) || name.startsWith("x-forwarded-");
@@ -57,11 +64,16 @@ export const checkProxy: RequestHandler = (req, _res, next) => {
 	next(isOpenProxy ? errors.proxyNeedsPassword() : undefined);
 };
 
-const isOwnOrigin = (origin: string, host: string | undefined): boolean => {
+const DEFAULT_PORTS: Record<string, string> = { "http:": "80", "https:": "443" };
+
+const isOwnOrigin = (origin: string, host = ""): boolean => {
 	if (!URL.canParse(origin)) return false;
 	const url = new URL(origin);
-	if (url.host === host?.toLowerCase()) return true;
-	return !isLoopback(url.hostname) && env.ALLOWED_HOSTS.includes(hostName(url.hostname));
+	if (url.host === host.toLowerCase()) return true;
+	const name = hostName(url.hostname);
+	const port = /:(\d+)$/.exec(host)?.[1];
+	if (port && name === hostName(host)) return port === (url.port || DEFAULT_PORTS[url.protocol]);
+	return !isLoopback(name) && env.ALLOWED_HOSTS.includes(name);
 };
 
 export const checkSite: RequestHandler = (req, _res, next) => {

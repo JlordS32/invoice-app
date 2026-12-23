@@ -6,7 +6,8 @@ import { isFromNewerVersion, needsUpgrade, runMigrations } from "@/db/migrate";
 import { isWorkspaceEmpty } from "@/db/workspace";
 import { today } from "@/features/settings";
 import { log } from "@/utils/log";
-import { keepDaily, keepSafetyCopy, listBackups, removeLeftovers } from "./backups.files";
+import { keepDaily, keepSafetyCopy, listBackups } from "./backups.files";
+import { recoverDatabase, removeLeftovers } from "./backups.leftovers";
 
 let copying: Promise<unknown> | null = null;
 
@@ -25,6 +26,7 @@ const refuseNewer = (): void => {
 };
 
 export const prepareDatabase = async (): Promise<void> => {
+	recoverDatabase();
 	refuseNewer();
 	openDatabase();
 	removeLeftovers();

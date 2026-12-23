@@ -96,6 +96,8 @@ export const emailInputSchema = z.strictObject({
 	version,
 });
 
+export const versionInputSchema = z.strictObject({ version });
+
 export type InvoiceFields = z.output<typeof invoiceInputSchema>;
 export type InvoiceChange = z.output<typeof invoicePatchSchema>;
 export type InvoiceFilter = z.output<typeof invoiceListSchema>;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { sqlite } from "@/db/client";
-import { configure, expectError, get, invoiceInput, makeClient, makeInvoice, NOW, patchLatest, post, setNow } from "./helpers";
+import { configure, expectError, get, invoiceInput, makeClient, makeInvoice, NOW, patchLatest, post, postLatest, setNow } from "./helpers";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -13,7 +13,7 @@ const deposit = (price: number) => ({ name: "Less deposit already paid", quantit
 describe("a discount with a deposit", () => {
 	it("leaves the deposit whole, also in repeats and copies", async () => {
 		const items = [work, deposit(-200)];
-		const totals = { subtotal: 800, discountAmount: 100, taxAmount: 70, total: 770 };
+		const totals = { subtotal: 1000, discountAmount: 100, deductions: 200, taxAmount: 70, total: 770 };
 		const invoice = await makeInvoice({ discountPercent: 10, taxRate: 10, items });
 		expect(invoice).toMatchObject(totals);
 		expect((await post(`/invoices/${invoice.id}/duplicate`)).body).toMatchObject(totals);
@@ -41,7 +41,7 @@ describe("saved totals", () => {
 		const kept = await patchLatest(`/invoices/${id}`, { description: "New", notes: "Hi", items: same, discountPercent: 10, taxRate: 10 });
 		expect(kept.body).toMatchObject({ description: "New", discountAmount: 80, total: 792 });
 		expect(kept.body.items).toEqual(items);
-		expect((await post(`/invoices/${id}/issue`)).body.total).toBe(792);
+		expect((await postLatest(`/invoices/${id}/issue`)).body.total).toBe(792);
 		expect((await patchLatest(`/invoices/${id}`, { taxRate: 0 })).body).toMatchObject({ discountAmount: 100, total: 700 });
 	});
 });

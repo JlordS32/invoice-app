@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { configure, expectError, get, makeClient, makeInvoice, NOW, patch, patchLatest, pay, post, remove, setNow } from "./helpers";
+import { configure, expectError, get, makeClient, makeInvoice, NOW, patch, patchLatest, pay, post, postLatest, remove, setNow } from "./helpers";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -78,7 +78,7 @@ describe("clients", () => {
 		await makeInvoice({}, client.id);
 		await makeInvoice({ markSent: false, createdAt: "2026-06-09" }, client.id);
 		const voided = await makeInvoice({}, client.id);
-		await post(`/invoices/${voided.id}/void`);
+		await postLatest(`/invoices/${voided.id}/void`);
 		await pay(first.id, 30.5);
 		expect((await get(`/clients/${client.id}`)).body.stats).toEqual({
 			invoiceCount: 4,

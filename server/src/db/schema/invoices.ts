@@ -33,6 +33,7 @@ export const invoices = sqliteTable(
 		discountPercent: real("discount_percent").notNull().default(0),
 		subtotal: integer("subtotal").notNull(),
 		discountAmount: integer("discount_amount").notNull().default(0),
+		deductions: integer("deductions").notNull().default(0),
 		taxAmount: integer("tax_amount").notNull().default(0),
 		total: integer("total").notNull(),
 		amountPaid: integer("amount_paid").notNull().default(0),

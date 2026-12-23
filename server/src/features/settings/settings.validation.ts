@@ -6,7 +6,7 @@ import { isLogo } from "./settings.logo";
 
 const MAX_REMINDERS = 10;
 const MAX_REMINDER_DAY = 365;
-const MAX_NUMBER = 999_999_999;
+export const MAX_NUMBER = 999_999_999;
 const MAX_PADDING = 10;
 const WEBSITE = /^(https?:\/\/)?[^\s:/?#]+(:\d+)?([/?#]\S*)?$/i;
 const PREFIX = /^[\p{L}\p{N} ._/#-]*$/u;

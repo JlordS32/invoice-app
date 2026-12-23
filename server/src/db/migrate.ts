@@ -4,17 +4,18 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import { migrationsDir } from "@/config/paths";
 
-const MIGRATIONS_TABLE = "__drizzle_migrations";
+export const MIGRATIONS_TABLE = "__drizzle_migrations";
 
 export const hasTable = (sqlite: Database.Database, name: string): boolean =>
 	sqlite
 		.prepare("select 1 from sqlite_master where type = 'table' and name = ?")
 		.get(name) !== undefined;
 
-const latestKnown = (): number =>
-	Math.max(...readMigrationFiles({ migrationsFolder: migrationsDir }).map((m) => m.folderMillis));
+export const knownMigrations = () => readMigrationFiles({ migrationsFolder: migrationsDir });
 
-const latestApplied = (sqlite: Database.Database): number => {
+const latestKnown = (): number => Math.max(...knownMigrations().map((m) => m.folderMillis));
+
+export const latestApplied = (sqlite: Database.Database): number => {
 	if (!hasTable(sqlite, MIGRATIONS_TABLE)) return 0;
 	const row = sqlite
 		.prepare(`select max(created_at) as latest from ${MIGRATIONS_TABLE}`)
@@ -22,7 +23,7 @@ const latestApplied = (sqlite: Database.Database): number => {
 	return Number(row.latest ?? 0);
 };
 
-export const isManaged = (sqlite: Database.Database): boolean => latestApplied(sqlite) > 0;
+const isManaged = (sqlite: Database.Database): boolean => latestApplied(sqlite) > 0;
 
 export const isFromNewerVersion = (sqlite: Database.Database): boolean =>
 	latestApplied(sqlite) > latestKnown();

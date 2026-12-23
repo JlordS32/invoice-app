@@ -2,8 +2,6 @@ import type { Frequency } from "@shared/contract";
 import type { RecurringRow } from "@/db/schema";
 import { addDays, addMonths } from "@/utils/calendar";
 
-export const MAX_CATCH_UP = 12;
-
 const DAYS: Partial<Record<Frequency, number>> = { weekly: 7, fortnightly: 14 };
 const MONTHS: Partial<Record<Frequency, number>> = { monthly: 1, quarterly: 3, yearly: 12 };
 
@@ -27,7 +25,9 @@ export const dueDates = (
 	let nextDate = row.nextDate;
 	while (nextDate <= today && isWithin(nextDate)) {
 		dates.push(nextDate);
-		nextDate = dateAfter(nextDate, row.frequency, row.anchorDay);
+		const following = dateAfter(nextDate, row.frequency, row.anchorDay);
+		if (following <= nextDate) return { dates, nextDate, isFinished: true };
+		nextDate = following;
 	}
-	return { dates: dates.slice(-MAX_CATCH_UP), nextDate, isFinished: !isWithin(nextDate) };
+	return { dates, nextDate, isFinished: !isWithin(nextDate) };
 };

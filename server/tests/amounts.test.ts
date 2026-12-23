@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { configure, expectError, get, invoiceInput, makeClient, makeInvoice, NOW, patchLatest, pay, post, setNow, TODAY } from "./helpers";
+import { configure, expectError, get, invoiceInput, makeClient, makeInvoice, NOW, patchLatest, pay, post, postLatest, setNow, TODAY } from "./helpers";
 
 beforeEach(() => {
 	setNow(NOW);
@@ -12,7 +12,7 @@ const deposit = (price: number) => ({ name: "Less deposit already paid", quantit
 describe("lines below zero", () => {
 	it("come off before the tax", async () => {
 		const invoice = await makeInvoice({ taxRate: 10, items: [work, deposit(-250.5)] });
-		expect(invoice).toMatchObject({ subtotal: 749.5, taxAmount: 74.95, total: 824.45, status: "pending" });
+		expect(invoice).toMatchObject({ subtotal: 1000, deductions: 250.5, taxAmount: 74.95, total: 824.45, status: "pending" });
 		expect(invoice.items[1]).toMatchObject({ price: -250.5, total: -250.5 });
 		expect((await post(`/invoices/${invoice.id}/duplicate`)).body.total).toBe(824.45);
 	});
@@ -53,7 +53,7 @@ describe("a locked invoice", () => {
 		await pay(part.id, 10);
 		expect(await hintOf(part.id)).toMatch(/remove the payment, change the invoice, then record the payment again.*duplicate/i);
 		const voided = await makeInvoice();
-		await post(`/invoices/${voided.id}/void`);
+		await postLatest(`/invoices/${voided.id}/void`);
 		expect(await hintOf(voided.id)).toMatch(/void/);
 	});
 });
@@ -66,6 +66,14 @@ describe("payment terms", () => {
 		expect(both.body.paymentDue).toBe("2026-06-24");
 		const own = await patchLatest(`/invoices/${id}`, { paymentTerms: 14, paymentDue: "2026-07-01" });
 		expect(own.body.paymentDue).toBe("2026-07-01");
+	});
+
+	it("move the due date along when only the issue date changes", async () => {
+		const { id } = await makeInvoice();
+		const moved = await patchLatest(`/invoices/${id}`, { createdAt: "2026-07-10" });
+		expect(moved.body).toMatchObject({ createdAt: "2026-07-10", paymentTerms: 29, paymentDue: "2026-08-08" });
+		await patchLatest(`/invoices/${id}`, { paymentDue: "2026-09-01" });
+		expect((await patchLatest(`/invoices/${id}`, { createdAt: "2026-07-10" })).body.paymentDue).toBe("2026-09-01");
 	});
 });
 

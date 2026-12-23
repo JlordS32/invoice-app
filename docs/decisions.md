@@ -122,7 +122,7 @@ If the app stops in the middle, a client might miss one reminder. The other way 
 
 **Date:** 2026-12-23. **Status:** accepted.
 
-Nothing goes to a client without a look first. A date that is today or earlier makes its draft as soon as the repeat invoice is saved. After a long break only the last 12 dates get a draft.
+Nothing goes to a client without a look first. A date that is today or earlier makes its draft as soon as the repeat invoice is saved. After a long break every missed date gets a draft, because a skipped one is work that is never billed. A limit of 400 at once only guards against a mistyped date: then it makes none and says so. A schedule whose next date does not move forward stops.
 
 ## 21. Inline styles are allowed, inline scripts are not
 
@@ -152,7 +152,7 @@ For tax on a cash basis, a payment holds the same share of tax as its invoice. T
 
 **Date:** 2026-12-23. **Status:** accepted.
 
-`ALLOWED_HOSTS` with another name, or a request with `Forwarded`, `X-Forwarded-`, `X-Real-IP` or `Via` headers, means that others may reach the app. Both need `APP_PASSWORD`. Decision 30 covers many wrong passwords.
+`ALLOWED_HOSTS` with another name, or a request with a proxy header such as `Forwarded`, `X-Forwarded-`, `X-Real-IP`, `Via` or `CF-Connecting-IP`, means that others may reach the app. Both need `APP_PASSWORD`. Decision 30 covers many wrong passwords.
 
 ## 26. Issued is not sent
 
@@ -178,7 +178,7 @@ An older app could damage records it does not know. It checks the version before
 
 **Date:** 2026-12-23. **Status:** accepted.
 
-A changed table can hide a rule that breaks the app later, such as a check that refuses every payment. After the upgrade, the full definition of each table and index must equal the one the app makes. The stored JSON must be readable too. Cost: a database someone changed by hand cannot be restored.
+A changed table can hide a rule that breaks the app later, such as a check that refuses every payment. So the full definition of each table and index must equal the one that version of the app made. This comes first, because checking a file with SQLite already runs the rules inside it. After the upgrade, the dates, amounts and stored JSON must make sense too. Cost: a database someone changed by hand cannot be restored.
 
 ## 30. Sign-ins wait in line after many tries
 
@@ -194,8 +194,32 @@ A limit for the proxy's own address would lock the owner out with the attacker. 
 
 The app talks to the browser through a pipe. With a port, any program on the computer could take over the browser while it held the invoice.
 
-## 26. better-sqlite3 stays on version 12
+## 32. better-sqlite3 stays on version 12
 
 **Date:** 2026-12-23. **Status:** accepted.
 
 Version 13 makes `npm install` look for Visual Studio on Windows, also when it has a ready-made file. Version 12 downloads one, so nobody needs a compiler. Move to 13 only when the Windows check passes with it.
+
+## 33. One copy for each database
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Two copies could make the same drafts and emails, and a second start could upgrade or tidy up files the first one was using. So the app takes a lock and the port before it changes anything. The lock is an open SQLite transaction on a small file next to the database. The system ends it when the app stops or crashes, on Windows, macOS and Linux, so there is no old lock file to remove by hand. `npm run demo` takes the same lock.
+
+## 34. A restore replaces the database in one step
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+The old way moved the database aside first, and a crash in between left an empty app. Now the restored file is finished and written to disk first, with the current sign-ins and used numbers in it. Then the database is closed and replaced with one rename, so there is always a whole one. At the start, the app still puts back a database an earlier version left aside.
+
+## 35. Numbers stay used after a restore
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Clients may already have the invoices that a restore takes away. Using their numbers again would give two invoices the same number. So the restored database remembers every number used before it.
+
+## 36. Totals and billed amounts apart in the export
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+The export lists drafts and void invoices, so adding up `Total` gives too much. Changing `Total` would hide what is on the invoice. `Billed` and `Billed tax` are for adding up, and stay empty where nothing was billed.

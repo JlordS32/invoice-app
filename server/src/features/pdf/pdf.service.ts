@@ -7,17 +7,19 @@ import { log } from "@/utils/log";
 import { oneAtATime } from "@/utils/queue";
 import { PRINT_HEADER, printAccess } from "./pdf.access";
 import { findBrowser } from "./pdf.browser";
+import { browserEnvironment } from "./pdf.environment";
 
 const TIMEOUT_MS = 30_000;
 const READY = '[data-print-ready="true"]';
 const FAILED = '[data-print-error="true"]';
 
-const SECRETS = ["SMTP_URL", "APP_PASSWORD"];
-
 const queued = oneAtATime();
 
-const browserEnvironment = (): NodeJS.ProcessEnv =>
-	Object.fromEntries(Object.entries(process.env).filter(([name]) => !SECRETS.includes(name.toUpperCase())));
+const failure = (err: unknown, isStarted: boolean): HttpError => {
+	if (err instanceof HttpError) return err;
+	const isLinuxRoot = process.platform === "linux" && process.getuid?.() === 0;
+	return !isStarted && isLinuxRoot ? errors.pdfAsRoot() : errors.pdfFailed();
+};
 
 const stopBrowser = async (browser: Browser): Promise<void> => {
 	const kill = setTimeout(() => browser.process()?.kill("SIGKILL"), 5_000);
@@ -72,7 +74,7 @@ const print = async (executablePath: string, invoice: InvoiceDetail): Promise<Bu
 		return await withDeadline(printPage(browser, invoice, token));
 	} catch (err) {
 		log.error("pdf", err instanceof Error ? err.message : err);
-		throw err instanceof HttpError ? err : errors.pdfFailed();
+		throw failure(err, browser !== undefined);
 	} finally {
 		printAccess.close(token);
 		if (browser) await stopBrowser(browser);
