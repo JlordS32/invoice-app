@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- macOS is checked once a week instead of on every change
+
 ## 0.9.0
 
 The first version meant for other people. The app and its API are now one project that starts with one command.
