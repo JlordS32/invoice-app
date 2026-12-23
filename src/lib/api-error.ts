@@ -1,21 +1,5 @@
+import type { ApiErrorBody, ApiIssue } from "@shared/contract";
 import { toast } from "sonner";
-
-export interface ValidationIssue {
-  path: string;
-  label?: string;
-  code: string;
-  message: string;
-}
-
-export interface ApiErrorBody {
-  error: {
-    code: string;
-    message: string;
-    userMessage?: string;
-    hint?: string;
-    details: Record<string, unknown> | null;
-  };
-}
 
 const GENERIC_MESSAGE = "Something went wrong.";
 
@@ -38,11 +22,11 @@ export class ApiError extends Error {
 
   fieldErrors(): Record<string, string> {
     if (this.code !== "validation_error" || !this.details) return {};
-    const issues = (this.details.issues as ValidationIssue[] | undefined) ?? [];
+    const issues = (this.details.issues as ApiIssue[] | undefined) ?? [];
     return Object.fromEntries(
       issues.map((i) => [
         i.path,
-        i.label ? `${i.label}: ${i.message}` : i.message,
+        i.message,
       ]),
     );
   }

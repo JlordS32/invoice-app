@@ -21,7 +21,6 @@ function writeToStorage<T>(key: string, value: T): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Quota or serialization errors are swallowed; UI state is still consistent
   }
 }
 
@@ -30,7 +29,6 @@ export function removeFromLocalStorage(key: string): void {
   try {
     window.localStorage.removeItem(key);
   } catch {
-    // Ignore - nothing actionable from here
   }
 }
 
