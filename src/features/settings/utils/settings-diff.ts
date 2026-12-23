@@ -1,153 +1,66 @@
+import type { SettingsPatch } from "@shared/contract";
 import type { SaveDiff } from "@/components/data-table";
-import type { SettingsDraft } from "../types/settings";
+import { FIELD_LABELS, SECTION_TITLES, type DraftSection } from "../constants/labels";
+import type { SettingsDraft } from "../types/form";
 
-type Scalar = string | number | boolean | null;
+interface FieldChange {
+  section: DraftSection;
+  field: string;
+  before: unknown;
+  after: unknown;
+}
 
-type FieldDictionary = Record<string, string | Record<string, string>>;
+const EMPTY = "(empty)";
 
-const PROFILE_LABELS: FieldDictionary = {
-  name: "Your name",
-  email: "Your email",
-};
+const isSame = (a: unknown, b: unknown) =>
+  Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b);
 
-const BUSINESS_LABELS: FieldDictionary = {
-  displayName: "Display name",
-  legalEntity: "Legal entity",
-  taxId: "ABN",
-  email: "Email",
-  phone: "Phone",
-  website: "Website",
-  address: "Address",
-  currency: "Default currency",
-  gstRegistered: "GST registered",
-};
+export const listChanges = (saved: SettingsDraft, draft: SettingsDraft): FieldChange[] =>
+  (Object.keys(FIELD_LABELS) as DraftSection[]).flatMap((section) => {
+    const before = saved[section] as unknown as Record<string, unknown>;
+    const after = draft[section] as unknown as Record<string, unknown>;
+    return Object.keys(FIELD_LABELS[section])
+      .filter((field) => !isSame(before[field], after[field]))
+      .map((field) => ({ section, field, before: before[field], after: after[field] }));
+  });
 
-const BANKING_PRIMARY_LABELS: Record<string, string> = {
-  accountName: "Account holder",
-  bankName: "Bank name",
-  accountNumber: "Account number",
-  bsb: "BSB",
-  swift: "SWIFT / BIC",
-  currency: "Bank currency",
-  payIdType: "PayID type",
-  payId: "PayID",
-};
-
-const BANKING_TAX_LABELS: Record<string, string> = {
-  defaultTaxRate: "Default tax rate",
-  lateFeePercent: "Late fee",
-  gracePeriodDays: "Grace period",
-};
-
-const BANKING_LABELS: FieldDictionary = {
-  primary: BANKING_PRIMARY_LABELS,
-  taxAndFees: BANKING_TAX_LABELS,
-};
-
-const DEFAULTS_LABELS: FieldDictionary = {
-  numberFormat: "Number format",
-  nextNumber: "Next number",
-  defaultTerms: "Default terms",
-  reminderCadence: "Reminder cadence",
-  defaultNotes: "Default notes",
-};
-
-const EMAIL_LABELS: FieldDictionary = {
-  primaryProvider: "Primary sender",
-  replyTo: "Reply-to",
-  attachPdf: "Attach invoice as PDF",
-  bccSelf: "BCC myself",
-  trackOpens: "Track when a client opens",
-  subject: "Email subject",
-  body: "Email body",
-  signature: "Email signature",
-};
-
-const SECTION_LABELS: Record<keyof SettingsDraft, string> = {
-  profile: "Profile",
-  business: "Business",
-  banking: "Banking",
-  defaults: "Invoicing defaults",
-  email: "Email",
-};
-
-const SECTION_DICTIONARIES: Record<keyof SettingsDraft, FieldDictionary> = {
-  profile: PROFILE_LABELS,
-  business: BUSINESS_LABELS,
-  banking: BANKING_LABELS,
-  defaults: DEFAULTS_LABELS,
-  email: EMAIL_LABELS,
-};
-
-function formatScalar(value: Scalar): string {
+const printValue = (field: string, value: unknown): string => {
+  if (field === "logo") return value ? "Image" : "None";
   if (typeof value === "boolean") return value ? "On" : "Off";
-  if (value === null || value === undefined) return "(empty)";
-  if (typeof value === "string") return value.length === 0 ? "(empty)" : value;
-  return String(value);
-}
-
-function isScalar(value: unknown): value is Scalar {
-  return (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  );
-}
-
-function diffSection(
-  section: string,
-  before: Record<string, unknown>,
-  after: Record<string, unknown>,
-  labels: FieldDictionary,
-  out: SaveDiff[],
-): void {
-  for (const key of Object.keys(labels)) {
-    const labelEntry = labels[key];
-    const prev = before?.[key];
-    const next = after?.[key];
-
-    if (typeof labelEntry === "string") {
-      if (!isScalar(prev) || !isScalar(next)) continue;
-      if (prev === next) continue;
-      out.push({
-        section,
-        label: labelEntry,
-        before: formatScalar(prev),
-        after: formatScalar(next),
-      });
-    } else {
-      const prevObj = (prev ?? {}) as Record<string, unknown>;
-      const nextObj = (next ?? {}) as Record<string, unknown>;
-      for (const subKey of Object.keys(labelEntry)) {
-        const subPrev = prevObj[subKey];
-        const subNext = nextObj[subKey];
-        if (!isScalar(subPrev) || !isScalar(subNext)) continue;
-        if (subPrev === subNext) continue;
-        out.push({
-          section,
-          label: labelEntry[subKey],
-          before: formatScalar(subPrev),
-          after: formatScalar(subNext),
-        });
-      }
-    }
+  if (Array.isArray(value)) return value.length > 0 ? value.join(", ") : EMPTY;
+  if (typeof value === "number") return Number.isNaN(value) ? EMPTY : String(value);
+  if (value !== null && typeof value === "object") {
+    return Object.values(value).filter(Boolean).join(", ") || EMPTY;
   }
-}
+  return String(value ?? "") || EMPTY;
+};
 
-export function buildSettingsDiffs(
-  persisted: SettingsDraft,
+export const toSaveDiffs = (changes: FieldChange[], labels = FIELD_LABELS): SaveDiff[] =>
+  changes.map(({ section, field, before, after }) => ({
+    section: SECTION_TITLES[section],
+    label: (labels[section] as Record<string, string>)[field],
+    before: printValue(field, before),
+    after: field === "logo" && before && after ? "New image" : printValue(field, after),
+  }));
+
+export const toSettingsPatch = (changes: FieldChange[]): SettingsPatch => {
+  const patch: Record<string, Record<string, unknown>> = {};
+  for (const { section, field, after } of changes) {
+    patch[section] = { ...patch[section], [field]: after };
+  }
+  return patch as SettingsPatch;
+};
+
+export const rebaseDraft = (
+  base: SettingsDraft,
   draft: SettingsDraft,
-): SaveDiff[] {
-  const diffs: SaveDiff[] = [];
-  for (const sectionKey of Object.keys(SECTION_LABELS) as Array<keyof SettingsDraft>) {
-    diffSection(
-      SECTION_LABELS[sectionKey],
-      persisted[sectionKey] as unknown as Record<string, unknown>,
-      draft[sectionKey] as unknown as Record<string, unknown>,
-      SECTION_DICTIONARIES[sectionKey],
-      diffs,
-    );
-  }
-  return diffs;
-}
+  latest: SettingsDraft,
+): SettingsDraft => {
+  const edits = toSettingsPatch(listChanges(base, draft));
+  return {
+    business: { ...latest.business, ...edits.business },
+    banking: { ...latest.banking, ...edits.banking },
+    invoicing: { ...latest.invoicing, ...edits.invoicing },
+    email: { ...latest.email, ...edits.email },
+  } as SettingsDraft;
+};

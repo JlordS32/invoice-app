@@ -1,0 +1,98 @@
+:root {
+    --brand-iris: #6F4EF2;
+    --accent: var(--brand-iris);
+    --accent-soft: color-mix(in oklab, var(--brand-iris) 14%, transparent);
+    --accent-ink: #5B3BDB;
+    --primary-text: #6242E0;
+    --danger-solid: #C93A3A;
+    --avatar: #3F4267;
+    --accent-foreground: #FFFFFF;
+
+    --bg-0: #F4F4F7;
+    --bg-1: #FFFFFF;
+    --bg-2: #FAFAFC;
+    --bg-3: #F0F0F4;
+
+    --ink: #0C0E16;
+    --ink-2: #494E6E;
+    --ink-3: #5F6685;
+    --ink-4: #B5BAD0;
+
+    --border: #E8E8EE;
+    --border-strong: #D9D9E2;
+    --hairline: #EEEEF2;
+
+    --status-paid: #33D69F;
+    --status-paid-bg: rgba(51, 214, 159, 0.10);
+    --status-paid-fg: #14795A;
+    --status-pending: #FF8F00;
+    --status-pending-bg: rgba(255, 143, 0, 0.10);
+    --status-pending-fg: #8F5200;
+    --status-overdue: #EC5757;
+    --status-overdue-bg: rgba(236, 87, 87, 0.10);
+    --status-overdue-fg: #B03434;
+    --status-draft: #373B53;
+    --status-draft-bg: rgba(55, 59, 83, 0.08);
+    --status-draft-fg: #373B53;
+    --status-partial: #2F7FD6;
+    --status-partial-bg: rgba(47, 127, 214, 0.10);
+    --status-partial-fg: #1F5FA8;
+    --status-void: #8A90A8;
+    --status-void-bg: rgba(95, 102, 133, 0.10);
+    --status-void-fg: #555B78;
+    --chart-collected: #6F4EF2;
+    --chart-invoiced: #C2700A;
+
+    --background: var(--bg-0);
+    --foreground: var(--ink);
+    --card: var(--bg-1);
+    --card-foreground: var(--ink);
+    --popover: var(--bg-1);
+    --popover-foreground: var(--ink);
+
+    --primary: var(--brand-iris);
+    --primary-foreground: #FFFFFF;
+    --secondary: var(--bg-2);
+    --secondary-foreground: var(--ink);
+    --muted: var(--bg-2);
+    --muted-foreground: var(--ink-3);
+
+    --surface: var(--bg-1);
+    --surface-sunken: var(--bg-2);
+    --surface-hover: var(--bg-3);
+
+    --destructive: var(--status-overdue);
+    --input: var(--border-strong);
+    --ring: var(--brand-iris);
+
+    --brand: var(--brand-iris);
+    --brand-foreground: #FFFFFF;
+
+    --chart-1: var(--brand-iris);
+    --chart-2: var(--status-pending);
+    --chart-3: var(--status-paid);
+    --chart-4: var(--status-overdue);
+    --chart-5: var(--status-draft);
+
+    --radius: 10px;
+    --sidebar-w: 0px;
+
+    --sidebar: #14162B;
+    --sidebar-foreground: #FFFFFF;
+    --sidebar-primary: var(--brand-iris);
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: rgba(255, 255, 255, 0.08);
+    --sidebar-accent-foreground: #FFFFFF;
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --sidebar-ring: var(--brand-iris);
+}
+
+@media (width >= 64rem) {
+    :root:has([data-sidebar="open"]) {
+        --sidebar-w: 240px;
+    }
+
+    :root:has([data-sidebar="collapsed"]) {
+        --sidebar-w: 72px;
+    }
+}

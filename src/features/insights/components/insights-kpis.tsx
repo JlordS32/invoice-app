@@ -1,87 +1,29 @@
-import { cn } from "@/lib/utils";
+import type { ReportSummary } from "@shared/contract";
+import { KpiRow, type KpiItem } from "@/components/data-table";
 import { fmtMoney } from "@/lib/format";
-import type { InsightsMetrics } from "../hooks/use-insights-metrics";
 
-interface InsightsKpisProps {
-  metrics: InsightsMetrics;
-}
+const NOT_ENOUGH = "Not enough data yet";
 
-interface KpiItem {
-  label: string;
-  value: string;
-  hint: string;
-  trend?: number;
-}
+const days = (value: number) => `${value} ${value === 1 ? "day" : "days"}`;
+const oneDecimal = (value: number) => Math.round(value * 10) / 10;
 
-const AVG_PAYMENT_TIME_LABEL = "11.4d";
-const COLLECTION_RATE_LABEL = "92%";
-const REVENUE_TREND = 18;
-const AVG_PAYMENT_TREND = -2;
-const COLLECTION_RATE_TREND = 4;
+export function InsightsKpis({ report, period }: { report: ReportSummary; period: string }) {
+  const { monthly, currency, averageDaysToPay, paidOnTimePercent } = report;
+  const sum = (key: "invoiced" | "collected") => monthly.reduce((total, m) => total + m[key], 0);
 
-const buildItems = (metrics: InsightsMetrics): KpiItem[] => [
-  {
-    label: "REVENUE",
-    value: fmtMoney(metrics.paidRevenue),
-    hint: "vs. previous 6 months",
-    trend: REVENUE_TREND,
-  },
-  {
-    label: "AVG. PAYMENT TIME",
-    value: AVG_PAYMENT_TIME_LABEL,
-    hint: "Faster collection",
-    trend: AVG_PAYMENT_TREND,
-  },
-  {
-    label: "COLLECTION RATE",
-    value: COLLECTION_RATE_LABEL,
-    hint: "Paid / sent invoices",
-    trend: COLLECTION_RATE_TREND,
-  },
-  {
-    label: "ACTIVE CLIENTS",
-    value: String(metrics.activeClients),
-    hint: "Billed this period",
-  },
-];
-
-export function InsightsKpis({ metrics }: InsightsKpisProps) {
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {buildItems(metrics).map((item) => (
-        <KpiCard key={item.label} item={item} />
-      ))}
-    </div>
-  );
-}
-
-function KpiCard({ item }: { item: KpiItem }) {
-  return (
-    <div className="flex flex-col gap-1.5 rounded-[14px] border border-border bg-card px-5 py-[18px]">
-      <div className="font-mono text-[11px] tracking-wider text-muted-foreground">
-        {item.label}
-      </div>
-      <div className="mt-1 text-[26px] font-medium leading-none tracking-tight tabular-nums">
-        {item.value}
-      </div>
-      <div className="mt-0.5 flex items-baseline gap-2 text-xs">
-        {item.trend != null && <Delta value={item.trend} />}
-        <span className="text-muted-foreground">{item.hint}</span>
-      </div>
-    </div>
-  );
-}
-
-function Delta({ value }: { value: number }) {
-  const up = value >= 0;
-  return (
-    <span
-      className={cn(
-        "font-mono text-[11px] font-medium tracking-wide",
-        up ? "text-status-paid" : "text-status-overdue",
-      )}
-    >
-      {up ? "▲" : "▼"} {Math.abs(value)}%
-    </span>
-  );
+  const items: KpiItem[] = [
+    { label: "Collected", value: fmtMoney(sum("collected"), currency), sub: period },
+    { label: "Invoiced", value: fmtMoney(sum("invoiced"), currency), sub: `${period}, tax included` },
+    {
+      label: "Average time to pay",
+      value: averageDaysToPay === null ? "-" : days(oneDecimal(averageDaysToPay)),
+      sub: averageDaysToPay === null ? NOT_ENOUGH : "From invoice date to fully paid",
+    },
+    {
+      label: "Paid on time",
+      value: paidOnTimePercent === null ? "-" : `${Math.round(paidOnTimePercent)}%`,
+      sub: paidOnTimePercent === null ? NOT_ENOUGH : "Of invoices that have been paid",
+    },
+  ];
+  return <KpiRow items={items} />;
 }

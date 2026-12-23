@@ -10,13 +10,14 @@ interface HeaderStyleCardsProps {
 
 export function HeaderStyleCards({ value, accent, onChange }: HeaderStyleCardsProps) {
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div role="group" aria-label="Header style" className="grid grid-cols-3 gap-2">
       {HEADER_STYLE_OPTIONS.map((option) => {
         const isActive = value === option.id;
         return (
           <button
             key={option.id}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onChange(option.id)}
             className={cn(
               "flex cursor-pointer flex-col gap-1.5 rounded-lg border-[1.5px] bg-muted p-1.5 pb-2 transition-colors",
@@ -44,7 +45,7 @@ function HeaderPreview({ id, color }: { id: HeaderStyleId; color: string }) {
 
 function BandPreview({ color }: { color: string }) {
   return (
-    <svg viewBox="0 0 60 42" preserveAspectRatio="none" className="block size-full">
+    <svg aria-hidden viewBox="0 0 60 42" preserveAspectRatio="none" className="block size-full">
       <rect x="0" y="0" width="60" height="42" fill="var(--bg-1)" />
       <rect x="0" y="0" width="60" height="14" fill={color} />
       <rect x="6" y="4" width="16" height="2" fill="rgba(255,255,255,0.85)" rx="0.5" />
@@ -59,7 +60,7 @@ function BandPreview({ color }: { color: string }) {
 
 function RailPreview({ color }: { color: string }) {
   return (
-    <svg viewBox="0 0 60 42" preserveAspectRatio="none" className="block size-full">
+    <svg aria-hidden viewBox="0 0 60 42" preserveAspectRatio="none" className="block size-full">
       <rect x="0" y="0" width="60" height="42" fill="var(--bg-1)" />
       <rect x="0" y="0" width="3" height="42" fill={color} />
       <rect x="10" y="6" width="22" height="2" fill="var(--ink-2)" />
@@ -74,7 +75,7 @@ function RailPreview({ color }: { color: string }) {
 
 function MinimalPreview({ color }: { color: string }) {
   return (
-    <svg viewBox="0 0 60 42" preserveAspectRatio="none" className="block size-full">
+    <svg aria-hidden viewBox="0 0 60 42" preserveAspectRatio="none" className="block size-full">
       <rect x="0" y="0" width="60" height="42" fill="var(--bg-1)" />
       <circle cx="10" cy="9" r="2.5" fill={color} />
       <rect x="16" y="7.5" width="18" height="2" fill="var(--ink-2)" />

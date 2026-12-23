@@ -1,19 +1,9 @@
-import type {
-  AccentId,
-  DensityId,
-  FontId,
-  HeaderStyleId,
-  LogoPositionId,
-  NumberStyleId,
-  PaperSizeId,
-  SegmentOption,
-  SurfaceId,
-  TemplateConfig,
-} from "../types/template";
+import type { TemplateSettings } from "@shared/contract";
+import type { SegmentOption } from "@/components/form";
 
-export const TEMPLATE_LS_KEY = "ledger:template:config";
+type Options<K extends keyof TemplateSettings> = SegmentOption<TemplateSettings[K] & string>[];
 
-export const TEMPLATE_DEFAULTS: TemplateConfig = {
+export const TEMPLATE_DEFAULTS: TemplateSettings = {
   accent: "#7C5DFA",
   surface: "white",
   headerStyle: "band",
@@ -25,88 +15,71 @@ export const TEMPLATE_DEFAULTS: TemplateConfig = {
   showLogo: true,
   showBank: true,
   showNotes: true,
-  showTaxBreakdown: true,
   showSignature: false,
   showDates: true,
   paperSize: "a4",
   footerNote: "Thank you for the continued partnership.",
-  paymentReminder:
-    "Payment is due within terms above. Late payments accrue 1.5% per month after 14 days.",
 };
 
-export const ACCENT_OPTIONS: AccentId[] = [
-  "#7C5DFA",
-  "#0EA5E9",
-  "#1F9D75",
-  "#F97316",
-  "#E11D74",
-  "#111827",
+export const ACCENT_OPTIONS = [
+  { value: "#7C5DFA", name: "Purple" },
+  { value: "#0EA5E9", name: "Blue" },
+  { value: "#1F9D75", name: "Green" },
+  { value: "#F97316", name: "Orange" },
+  { value: "#E11D74", name: "Pink" },
+  { value: "#111827", name: "Black" },
 ];
 
-export const SURFACE_OPTIONS: SegmentOption<SurfaceId>[] = [
+export const SURFACE_OPTIONS: Options<"surface"> = [
   { id: "white", label: "White" },
   { id: "cream", label: "Cream" },
   { id: "pale", label: "Pale" },
 ];
 
-export const PAPER_SIZE_OPTIONS: SegmentOption<PaperSizeId>[] = [
+export const PAPER_SIZE_OPTIONS: Options<"paperSize"> = [
   { id: "a4", label: "A4" },
   { id: "letter", label: "Letter" },
   { id: "legal", label: "Legal" },
 ];
 
-export const LOGO_POSITION_OPTIONS: SegmentOption<LogoPositionId>[] = [
+export const LOGO_POSITION_OPTIONS: Options<"logoPosition"> = [
   { id: "left", label: "Left" },
-  { id: "center", label: "Center" },
+  { id: "center", label: "Centre" },
   { id: "right", label: "Right" },
 ];
 
-export const DENSITY_OPTIONS: SegmentOption<DensityId>[] = [
+export const DENSITY_OPTIONS: Options<"density"> = [
   { id: "compact", label: "Compact" },
   { id: "standard", label: "Standard" },
-  { id: "airy", label: "Airy" },
+  { id: "airy", label: "Roomy" },
 ];
 
-export const FONT_OPTIONS: SegmentOption<FontId>[] = [
+export const FONT_OPTIONS: Options<"headingFont"> = [
   { id: "inter", label: "Sans" },
   { id: "serif", label: "Serif" },
   { id: "mono", label: "Mono" },
 ];
 
-export const NUMBER_STYLE_OPTIONS: SegmentOption<NumberStyleId>[] = [
+export const NUMBER_STYLE_OPTIONS: Options<"numberStyle"> = [
   { id: "mono", label: "Mono" },
-  { id: "display", label: "Display" },
+  { id: "display", label: "Sans" },
 ];
 
-export const HEADER_STYLE_OPTIONS: SegmentOption<HeaderStyleId>[] = [
+export const HEADER_STYLE_OPTIONS: Options<"headerStyle"> = [
   { id: "band", label: "Banded" },
   { id: "rail", label: "Side rail" },
   { id: "minimal", label: "Minimal" },
 ];
 
-export const HEADING_FONT_STACK: Record<FontId, string> = {
+export const HEADING_FONT_STACK: Record<TemplateSettings["headingFont"], string> = {
   inter: '"Inter Variable", "Inter", system-ui, sans-serif',
-  serif: 'Georgia, "Times New Roman", serif',
+  serif: '"Source Serif 4 Variable", Georgia, "Times New Roman", serif',
   mono: '"JetBrains Mono Variable", ui-monospace, monospace',
 };
 
-export const BODY_FONT_STACK: Record<FontId, string> = HEADING_FONT_STACK;
+export const BODY_FONT_STACK: Record<TemplateSettings["headingFont"], string> = HEADING_FONT_STACK;
 
-export const NUMBER_FONT_STACK: Record<NumberStyleId, string> = {
+export const NUMBER_FONT_STACK: Record<TemplateSettings["numberStyle"], string> = {
   mono: '"JetBrains Mono Variable", ui-monospace, monospace',
   display: '"Inter Variable", "Inter", system-ui, sans-serif',
 };
-
-export const SURFACE_COLOR: Record<SurfaceId, string> = {
-  white: "#FFFFFF",
-  cream: "#FBF7EE",
-  pale: "#F3F2F8",
-};
-
-export const PAPER_ASPECT_RATIO: Record<PaperSizeId, string> = {
-  a4: "1 / 1.414",
-  letter: "8.5 / 11",
-  legal: "8.5 / 14",
-};
-
-export const TAX_RATE = 0.1;

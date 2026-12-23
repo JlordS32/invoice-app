@@ -1,19 +1,22 @@
-import { daysUntil } from "./format";
-import type { Invoice } from "../types/invoice";
+import type { InvoiceSummary } from "@shared/contract";
+import { daysBetween } from "@/lib/date";
+import { fmtDateShort } from "@/lib/format";
 
-export const isLate = (invoice: Invoice) =>
-  invoice.status !== "paid" && daysUntil(invoice.paymentDue) < 0;
+type DueInput = Pick<InvoiceSummary, "status" | "paymentDue" | "paidOn">;
 
-export interface DueLabelOptions {
-  longForm?: boolean;
-  prefixDue?: boolean;
-}
+const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
-export const buildDueLabel = (invoice: Invoice, opts: DueLabelOptions = {}) => {
-  if (invoice.status === "paid") return opts.longForm ? "Settled in full" : "Settled";
-  const d = daysUntil(invoice.paymentDue);
-  if (d < 0) return opts.longForm ? `${Math.abs(d)} days overdue` : `${Math.abs(d)}d overdue`;
-  if (d === 0) return "Due today";
-  if (opts.longForm) return `Due in ${d} days`;
-  return opts.prefixDue ? `Due in ${d}d` : `in ${d}d`;
+export const dueLabel = (invoice: DueInput, today: string | undefined): string => {
+  if (invoice.status === "draft") return "Not sent yet";
+  if (invoice.status === "void") return "Cancelled";
+  if (invoice.status === "paid") {
+    return invoice.paidOn ? `Paid ${fmtDateShort(invoice.paidOn)}` : "Paid";
+  }
+  if (!today) return "";
+  const left = daysBetween(today, invoice.paymentDue);
+  if (left < 0) return `${days(-left)} late`;
+  return left === 0 ? "Due today" : `Due in ${days(left)}`;
 };
+
+export const termsLabel = (terms: number): string =>
+  terms === 0 ? "Due on receipt" : `${days(terms)} to pay`;

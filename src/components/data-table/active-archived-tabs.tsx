@@ -10,10 +10,6 @@ interface ActiveArchivedTabsProps {
   archivedCount: number;
 }
 
-const COUNT_PAD = 2;
-
-const formatCount = (n: number) => n.toString().padStart(COUNT_PAD, "0");
-
 export function ActiveArchivedTabs({
   value,
   onChange,
@@ -22,9 +18,9 @@ export function ActiveArchivedTabs({
 }: ActiveArchivedTabsProps) {
   return (
     <div
-      role="tablist"
+      role="group"
       aria-label="Filter by archive state"
-      className="inline-flex items-center gap-1 rounded-full bg-muted/40 p-1"
+      className="inline-flex items-center gap-1 rounded-full self-start bg-surface-hover p-1"
     >
       <TabPill
         isActive={value === "active"}
@@ -55,11 +51,10 @@ function TabPill({ isActive, onClick, label, count, icon }: TabPillProps) {
   return (
     <button
       type="button"
-      role="tab"
-      aria-selected={isActive}
+      aria-pressed={isActive}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm pointer-coarse:min-h-11 font-medium transition-colors",
         isActive
           ? "bg-card text-foreground shadow-sm"
           : "text-muted-foreground hover:text-foreground",
@@ -68,7 +63,7 @@ function TabPill({ isActive, onClick, label, count, icon }: TabPillProps) {
       {icon}
       <span>{label}</span>
       <span className="font-mono text-xs tabular-nums text-muted-foreground">
-        {formatCount(count)}
+        {count}
       </span>
     </button>
   );

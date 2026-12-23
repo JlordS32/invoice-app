@@ -14,9 +14,9 @@ export function TemplateControlSection({
   return (
     <section className="rounded-xl border border-border bg-card p-4 shadow-card-sm">
       <header className="mb-3">
-        <div className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+        <h2 className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
           {title}
-        </div>
+        </h2>
         {hint && (
           <p className="mt-1 text-xs leading-snug text-muted-foreground">{hint}</p>
         )}
@@ -42,7 +42,7 @@ export function ControlRow({ label, stack, children }: ControlRowProps) {
     );
   }
   return (
-    <div className="grid grid-cols-[90px_minmax(0,1fr)] items-center gap-3">
+    <div className="flex flex-col gap-1.5 min-[420px]:grid min-[420px]:grid-cols-[82px_minmax(0,1fr)] min-[420px]:items-center min-[420px]:gap-2">
       <RowLabel label={label} />
       <div className="min-w-0">{children}</div>
     </div>

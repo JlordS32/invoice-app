@@ -1,60 +1,29 @@
-# invoice-app — Coding Preferences
+# Invoice App
+
+A self-hosted invoicing app for one business. The web app is in `src/`, the API is in `server/`, and the types both sides use are in `shared/contract.ts`.
 
 ## Stack
-React 19 + Vite + TypeScript + Tailwind v4 + shadcn/ui + radix-ui + lucide-react + @tanstack/react-query + zod.
-Fonts: `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono`.
+- Web: React 19, Vite, TypeScript, Tailwind 4, shadcn/ui, radix-ui, lucide-react, TanStack Query, zod
+- API: Node 22, Express 4, better-sqlite3, Drizzle, zod
+- Fonts: `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono`, `@fontsource-variable/source-serif-4`
 
-## Component Rules
-- **shadcn primitives are source of truth.** If shadcn has it (Button, Dialog, Input, Table, etc.), use it. Don't rebuild what shadcn ships.
-- **Promote shared components.** Any custom component used in 2+ places gets lifted to a shared location. No copy-paste duplication.
-- **No GOD components.** Hard cap: 200 LOC per component file. At 200, split into smaller modular pieces immediately.
+## Code
+- No comments. Names say what the code does. Explanations go in `docs/`, which is the source of all information.
+- Organise by feature: `src/features/<name>` and `server/src/features/<name>`. Outside a feature, only import from its `index.ts`.
+- 200 lines per file at most. Split before that. Only `shared/contract.ts` may be longer.
+- Use shadcn primitives before building your own. Anything used in two places moves to `src/components`.
+- Strict TypeScript, no `any`. No magic values: name them in a constants file.
+- API: routes call services, services call repositories. No SQL in routes. Check every input with zod. Throw errors from `server/src/utils/errors.ts`.
+- Change `shared/contract.ts` and `docs/api.md` first when the API changes.
+- Use `-`, never em dashes.
 
-## Architecture — Feature-Based
-Organize by domain feature, not technical type. Each feature is self-contained with its own folders:
+## Truth
+- Never show a number, status or claim that the data does not prove. No placeholder figures and no buttons that do nothing.
+- Money is whole cents on the server. One total everywhere: screen, PDF and email.
+- Calendar days use the business time zone, never UTC.
 
-```
-src/
-├── app/                    # Providers, router, root setup
-├── components/             # Cross-feature shared UI (built on shadcn)
-│   └── ui/                 # shadcn primitives
-├── features/
-│   └── invoices/
-│       ├── components/     # Feature-scoped components
-│       ├── hooks/          # Feature-scoped hooks
-│       ├── api/            # Queries, mutations, fetchers
-│       ├── types/          # Domain types/schemas
-│       ├── utils/          # Feature-scoped helpers
-│       └── index.ts        # Public API barrel
-├── lib/                    # Generic utilities (cn, formatters)
-└── pages/                  # Route-level composition
-```
-
-Outside a feature, only import from its `index.ts`.
-
-## Code Quality
-- **Self-documenting first.** Clear names > comments. Skip comments when code reads plainly.
-- **Comment the WHY for convoluted logic.** Non-obvious algorithms, workarounds, business rules → comment the reason, not the mechanics.
-- **No magic values.** Extract to constants files grouped by domain.
-- **Strict TypeScript.** No `any`. Prefer interfaces/types at module boundaries.
-- **Hooks for logic, components for UI.** Custom hooks isolate state/side effects from rendering.
-
-## Punctuation
-- Use `-` (hyphen). Never em dashes.
-
-## Workflow
-- Prefer editing existing files over creating new ones.
-- Don't create README/docs unless asked.
-- Test UI in browser before claiming done.
-
-## Big Tasks - Parallel Agent Delegation
-- Break complex work into independent chunks.
-- Delegate chunks to subagents and run them **in parallel** (single message, multiple Agent calls). Never sequentially when work is independent.
-- After each completed chunk, write a git commit (Conventional Commits style, short subject, body only when "why" is non-obvious).
-
-## Commits - Mandatory per Task
-- **Every task ends with a commit.** No batching, no "will commit later". When a task is done, stage and commit before moving on.
-- Conventional Commits style: `feat(scope): subject`, `fix(scope): subject`, `refactor(scope): subject`, `chore(scope): subject`. Subject under 70 chars, lowercase imperative.
-- Multi-line body only when the *why* is non-obvious (cite the bug, the constraint, or the decision). Skip the body for routine work.
-- Never amend a pushed commit. Never skip hooks (`--no-verify`).
-- If multiple independent tasks land in one session, each gets its own commit.
-
+## Before a change is done
+1. `npm run typecheck && npm run lint && npm test && npm run build`
+2. Try it in the browser, on a phone width too.
+3. Update `docs/` and `CHANGELOG.md`.
+4. Commit with a Conventional Commit message such as `feat(invoices): ...`. No co-author or tool lines.

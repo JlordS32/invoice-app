@@ -22,7 +22,7 @@ export function LayoutSwitcher<T extends string>({
 }: LayoutSwitcherProps<T>) {
   return (
     <div
-      role="tablist"
+      role="group"
       aria-label={ariaLabel}
       className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-card p-[3px]"
     >
@@ -33,12 +33,12 @@ export function LayoutSwitcher<T extends string>({
           <button
             key={o.id}
             type="button"
-            role="tab"
-            aria-selected={on}
+            aria-pressed={on}
+            aria-label={o.label}
             onClick={() => onChange(o.id)}
             title={o.label}
             className={cn(
-              "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+              "inline-flex h-7 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11 justify-center items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
               on
                 ? "bg-primary/10 text-primary"
                 : "text-muted-foreground hover:text-foreground",

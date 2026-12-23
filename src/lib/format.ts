@@ -1,37 +1,60 @@
-export const fmtMoney = (n: number) =>
-  "$" +
-  Number(n).toLocaleString("en-AU", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+import type { Currency } from "@shared/contract";
+import { MONTH_NAMES } from "./date";
+import { taxIdLabel } from "./region";
 
-export const fmtMoneyShort = (n: number) => {
-  const v = Number(n);
-  if (v >= 1000)
-    return "$" + (v / 1000).toLocaleString("en-AU", { maximumFractionDigits: 1 }) + "k";
-  return "$" + v.toLocaleString("en-AU", { maximumFractionDigits: 0 });
+const LOCALE = "en-AU";
+const THOUSAND = 1_000;
+const MILLION = 1_000_000;
+const HAS_TAX_LABEL = /^(abn|acn|tax|vat|gst|ein|tin|nzbn)\b/i;
+const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})/;
+
+const money = (n: number, currency: Currency, options: Intl.NumberFormatOptions) =>
+  new Intl.NumberFormat(LOCALE, {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    ...options,
+  }).format(n === 0 ? 0 : n);
+
+export const fmtMoney = (n: number, currency: Currency): string =>
+  money(n, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const fmtMoneyShort = (n: number, currency: Currency): string => {
+  const size = Math.abs(n);
+  const short = (divisor: number, maximumFractionDigits: number) =>
+    money(n / divisor, currency, { minimumFractionDigits: 0, maximumFractionDigits });
+  if (size >= MILLION - THOUSAND / 20) return `${short(MILLION, 1)}m`;
+  if (size >= THOUSAND - 0.5) return `${short(THOUSAND, 1)}k`;
+  return short(1, 0);
 };
 
-export const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+export const fmtQuantity = (n: number): string =>
+  n.toLocaleString(LOCALE, { maximumFractionDigits: 3 });
 
-export const fmtDateShort = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
-
-export const daysUntil = (iso: string) => {
-  const target = new Date(iso).getTime();
-  const now = Date.now();
-  return Math.round((target - now) / 86400000);
+export const fmtDateShort = (iso: string): string => {
+  const match = DAY_PATTERN.exec(iso);
+  const month = match ? MONTH_NAMES[Number(match[2]) - 1] : undefined;
+  return match && month ? `${match[3]} ${month}` : "-";
 };
 
-export const initials = (name: string) =>
+export const fmtDate = (iso: string): string => {
+  const short = fmtDateShort(iso);
+  return short === "-" ? short : `${short} ${iso.slice(0, 4)}`;
+};
+
+export const fmtTaxId = (taxId: string, country: string | null, currency: Currency): string => {
+  if (HAS_TAX_LABEL.test(taxId.trim())) return taxId;
+  return `${taxIdLabel(country, currency)} ${taxId}`;
+};
+
+const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;
+
+export const initials = (name: string): string =>
   name
-    .split(" ")
+    .split(/\s+/)
+    .map((word) => word.replace(NOT_LETTER_OR_DIGIT, ""))
+    .filter(Boolean)
     .slice(0, 2)
-    .map((s) => s[0])
+    .map((word) => [...word][0] ?? "")
     .join("")
-    .toUpperCase();
+    .toUpperCase() || "-";

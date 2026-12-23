@@ -1,27 +1,29 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { routes } from "@/app/router";
 import { Toaster } from "@/components/ui/sonner";
-import { AppRouter } from "@/app/router";
+import { isNotFound } from "@/lib/api-error";
+import { useTheme } from "@/lib/use-theme";
+
+const MAX_RETRIES = 1;
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
+  defaultOptions: {
+    queries: {
+      retry: (failures, error) => failures < MAX_RETRIES && !isNotFound(error),
+      staleTime: 5_000,
+    },
+  },
 });
 
-const router = createBrowserRouter([
-  {
-    path: "*",
-    element: <AppRouter />,
-  },
-]);
+const router = createBrowserRouter(routes);
 
 export default function App() {
+  const { dark } = useTheme();
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <RouterProvider router={router} />
-        <Toaster />
-      </TooltipProvider>
+      <RouterProvider router={router} />
+      <Toaster theme={dark ? "dark" : "light"} />
     </QueryClientProvider>
   );
 }

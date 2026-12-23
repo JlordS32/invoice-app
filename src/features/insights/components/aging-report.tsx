@@ -1,49 +1,38 @@
-import { cn } from "@/lib/utils";
+import type { ReportSummary } from "@shared/contract";
+import { SectionCard } from "@/components/cards/section-card";
 import { fmtMoney } from "@/lib/format";
-import { ChartCard, ChartHead } from "./chart-card";
-import type { AgingBucket } from "../utils/aging-bucket";
+import { cn } from "@/lib/utils";
+import { AGING_META } from "../constants/report-meta";
 
-interface AgingReportProps {
-  buckets: AgingBucket[];
-}
+const FULL = 100;
 
-export function AgingReport({ buckets }: AgingReportProps) {
-  const total = buckets.reduce((s, b) => s + b.amount, 0) || 1;
+export function AgingReport({ report }: { report: ReportSummary }) {
+  const { aging, currency, outstanding } = report;
+  const total = aging.reduce((sum, bucket) => sum + bucket.amount, 0);
   return (
-    <ChartCard>
-      <ChartHead
-        eyebrow="AGING REPORT"
-        right={<span className="text-xs text-muted-foreground">Outstanding by bucket</span>}
-      />
+    <SectionCard
+      eyebrow="Owed to you"
+      title={fmtMoney(outstanding.amount, currency)}
+    >
       <ul className="flex flex-col gap-4">
-        {buckets.map((bucket) => (
-          <AgingRow key={bucket.id} bucket={bucket} total={total} />
+        {aging.map((bucket) => (
+          <li key={bucket.id}>
+            <div className="flex items-baseline justify-between gap-3 text-[13px] font-medium">
+              <span>{AGING_META[bucket.id].label}</span>
+              <span className="tabular-nums">{fmtMoney(bucket.amount, currency)}</span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-hover">
+              <div
+                className={cn("h-full rounded-full", AGING_META[bucket.id].barClass)}
+                style={{ width: `${total > 0 ? (bucket.amount / total) * FULL : 0}%` }}
+              />
+            </div>
+            <div className="mt-1 text-xs text-muted-foreground">
+              {bucket.count} {bucket.count === 1 ? "invoice" : "invoices"}
+            </div>
+          </li>
         ))}
       </ul>
-    </ChartCard>
-  );
-}
-
-interface AgingRowProps {
-  bucket: AgingBucket;
-  total: number;
-}
-
-function AgingRow({ bucket, total }: AgingRowProps) {
-  const pct = (bucket.amount / total) * 100;
-  return (
-    <li className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13px] font-medium">{bucket.label}</span>
-        <span className="text-sm font-medium tabular-nums">{fmtMoney(bucket.amount)}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div
-          className={cn("h-full rounded-full transition-[width] duration-300", bucket.barClass)}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <div className="text-xs text-muted-foreground">{bucket.meta}</div>
-    </li>
+    </SectionCard>
   );
 }

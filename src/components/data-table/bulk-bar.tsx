@@ -25,14 +25,15 @@ export function BulkBar({ count, itemLabel, onClear, actions }: BulkBarProps) {
   return (
     <div
       role="region"
+      data-floating-bar
       aria-label={`${count} ${pluralise(itemLabel, count)} selected`}
-      className="fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-3 py-2 text-background shadow-lg animate-in slide-in-from-bottom-4 duration-200"
+      className="fixed bottom-6 left-1/2 z-[60] w-max flex -translate-x-1/2 items-center max-w-[calc(100vw-1rem)] gap-1.5 rounded-full bg-foreground px-3 py-2 sm:gap-2 text-background shadow-lg animate-in slide-in-from-bottom-4 duration-200"
     >
       <div className="flex items-baseline gap-2 pr-1 pl-2">
         <span className="font-mono text-sm font-semibold tabular-nums tracking-wide">
           {count}
         </span>
-        <span className="text-xs text-background/65">
+        <span className="text-xs whitespace-nowrap text-background/75">
           {pluralise(itemLabel, count)} selected
         </span>
       </div>
@@ -65,7 +66,7 @@ function BulkBarActionButton({ action }: { action: BulkBarAction }) {
       className={cn(
         "h-8 rounded-full",
         isDestructive
-          ? "bg-status-overdue text-white hover:bg-status-overdue/85"
+          ? "bg-danger-solid text-white hover:bg-danger-solid/90"
           : "bg-background/10 text-background hover:bg-background/15",
       )}
     >

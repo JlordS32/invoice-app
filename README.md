@@ -1,97 +1,132 @@
 <p align="center">
-  <img src="docs/images/banner.webp" width="860" alt="Invoice App">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/art/banner-dark.webp">
+    <img src="docs/art/banner-light.webp" width="900" alt="Invoice App. Send it. Track it. Get paid.">
+  </picture>
 </p>
 
-<h3 align="center">Send it. Track it. Get paid.</h3>
-
-<p align="center">An invoicing workspace for freelancers and small studios.</p>
+<h3 align="center">Invoicing for one business, on your own computer.</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/made%20with-React%2019-3f8ef0?style=flat-square" alt="Made with React 19">
-  <img src="https://img.shields.io/badge/language-TypeScript-6c5ce7?style=flat-square" alt="Written in TypeScript">
-  <img src="https://img.shields.io/badge/status-working%20demo-f08a2c?style=flat-square" alt="Status: working demo">
-</p>
-
-<p align="center">
-  <a href="#what-you-can-do">What you can do</a> &nbsp;&bull;&nbsp;
-  <a href="#run-it">Run it</a> &nbsp;&bull;&nbsp;
-  <a href="#before-you-use-it">Before you use it</a> &nbsp;&bull;&nbsp;
-  <a href="#built-with">Built with</a> &nbsp;&bull;&nbsp;
-  <a href="https://github.com/JlordS32/invoice-app-backend">The API</a>
+  <a href="https://github.com/JlordS32/invoice-app/actions/workflows/checks.yml"><img src="https://github.com/JlordS32/invoice-app/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-7C5DFA?style=flat-square" alt="MIT licence"></a>
+  <img src="https://img.shields.io/badge/node-22.12%20or%20newer-1F9D74?style=flat-square" alt="Node 22.12 or newer">
+  <img src="https://img.shields.io/badge/accounts-none%20needed-141829?style=flat-square" alt="No accounts needed">
 </p>
 
 <p align="center">
-  <img src="docs/images/template.webp" alt="Changing the colour, layout and paper of an invoice and watching the preview follow">
+  <a href="#start-it">Start it</a> &nbsp;&bull;&nbsp;
+  <a href="#what-it-does">What it does</a> &nbsp;&bull;&nbsp;
+  <a href="#email-and-pdfs">Email and PDFs</a> &nbsp;&bull;&nbsp;
+  <a href="#your-data">Your data</a> &nbsp;&bull;&nbsp;
+  <a href="#good-to-know">Good to know</a> &nbsp;&bull;&nbsp;
+  <a href="#for-developers">For developers</a>
 </p>
 
-<p align="center"><sub>Designing the invoice your clients receive. The names and numbers in every picture are sample data.</sub></p>
+<p align="center">
+  <img src="docs/images/hero.webp" width="900" alt="The overview page, with what is overdue, due soon and collected">
+</p>
 
-Create and track invoices, keep a client directory, see what is overdue, and design the invoice your clients receive.
+<p align="center"><sub>Every name and number in these pictures is made up.</sub></p>
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/overview.webp" alt="The overview page"><br><p align="center">What needs you today</p></td>
-    <td width="50%"><img src="docs/images/invoices.webp" alt="The invoices page"><br><p align="center">Every invoice, searchable</p></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/clients.webp" alt="The clients page"><br><p align="center">Who owes what</p></td>
-    <td><img src="docs/images/detail.webp" alt="One invoice"><br><p align="center">One invoice, start to finish</p></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/insights.webp" alt="The insights page"><br><p align="center">Where the money comes from</p></td>
-    <td><img src="docs/images/dark.webp" alt="The insights page in dark mode"><br><p align="center">And in the dark</p></td>
-  </tr>
-</table>
+Make an invoice, send it from your own email, and see who still owes you. There is no subscription and no account. Your records are one file on your computer.
 
-## What you can do
+## Start it
 
-| Page | What it is for |
-| --- | --- |
-| **Overview** | Overdue invoices, outstanding totals and quick actions |
-| **Invoices** | Search, filter, archive and export, with card, list and compact views |
-| **Clients** | Contact details, lifetime value and invoice history |
-| **Insights** | Revenue and invoice status breakdown |
-| **Template** | Change the colour, layout and fonts of the invoice, with a live preview and PDF export |
-
-Everything works in light and dark mode.
-
-## Run it
-
-Start the API first. It runs on http://localhost:8787 and comes with sample data.
-
-```bash
-git clone https://github.com/JlordS32/invoice-app-backend
-cd invoice-app-backend
-npm install
-npm run db:migrate
-npm run db:seed
-npm run dev
-```
-
-Then, in a second terminal:
+You need [Node 22.12 or newer](https://nodejs.org).
 
 ```bash
 git clone https://github.com/JlordS32/invoice-app
 cd invoice-app
 npm install
+npm run build
+npm start
+```
+
+Open http://localhost:8787. Choose **Look around with sample data** to try it, or type your business name and start.
+
+## What it does
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/invoice.webp" alt="One invoice with its payments and history"><br><p align="center"><b>One invoice, start to finish</b><br>Send, remind, take part payments, void</p></td>
+    <td width="50%"><img src="docs/images/template.webp" alt="Changing the colour and layout of the invoice"><br><p align="center"><b>Your own design</b><br>Colour, layout, fonts and logo, with a live preview</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/insights.webp" alt="Invoiced and collected by month"><br><p align="center"><b>Where the money is</b><br>By month, by client and by how late it is</p></td>
+    <td><img src="docs/images/dark.webp" alt="The invoice list in dark mode"><br><p align="center"><b>Every invoice, searchable</b><br>Filter, sort, archive and export</p></td>
+  </tr>
+</table>
+
+- **Exact money.** Discounts, tax and part payments are counted in whole cents. The screen, the PDF and the email always show the same total.
+- **Proper invoice numbers.** A draft gets its number when you issue it. A number is never used twice.
+- **Records that stay put.** An issued invoice keeps the client and business details from that day.
+- **Repeat invoices.** The app prepares the draft on the day. You check it and send it.
+- **Reminders.** Send one yourself, or let the app do it 3, 7 and 14 days after the due date.
+- **Tax time.** Sales and tax by quarter, by invoice date or by payment date, and CSV files for your accountant.
+- **Search from anywhere.** Press <kbd>Ctrl</kbd> <kbd>K</kbd> to find a client or an invoice.
+
+<p align="center">
+  <img src="docs/images/phone.webp" width="820" alt="The overview, an invoice and the new invoice form on a phone">
+</p>
+
+## Email and PDFs
+
+Without any setup you can make invoices, print them and record payments.
+
+- **PDFs** need Chrome, Edge or Chromium on the same computer. The app finds it.
+- **Email** needs a mail account. Copy `.env.example` to `.env`, fill in `SMTP_URL` and `MAIL_FROM`, and restart. The [configuration guide](docs/configuration.md#email) has the steps for Gmail, iCloud and Fastmail.
+
+## Your data
+
+- Everything is in `data/invoice-app.db`. Nothing is sent anywhere except the emails you send.
+- The app keeps a copy of the last 14 days it ran. Settings has buttons to download a backup and to restore one.
+- Invoices, clients and payments export to CSV.
+- Only your own computer can open the app. To use it on your phone, [set a password](docs/configuration.md#password-and-other-computers).
+
+## Good to know
+
+- It is made for one business, with one currency and one tax rate on each invoice.
+- Tax goes on top of your prices. It does not do tax-inclusive prices.
+- There are no quotes or credit notes. To correct a paid invoice, remove the payment, change it and record the payment again. To ask for a deposit, send it as its own invoice and take it off the final one with **Take off a deposit**.
+- It records payments. It does not take card payments or read your bank account.
+- The computer has to be on for automatic reminders.
+- It is not tax or legal advice. Check what an invoice needs where you live.
+
+## For developers
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:5173.
+This runs the app at http://localhost:5173 and the API at http://localhost:8787, and reloads when you change something.
 
-## Before you use it
-
-This is a working demo for local use. It has no login yet, so do not host it publicly with real client data. The phone layout is still in progress.
-
-## Built with
-
-| Part | What it uses |
+| Command | What it does |
 | --- | --- |
-| Screens | React 19, TypeScript and Vite |
-| Look | Tailwind CSS 4 and shadcn/ui |
-| Data | TanStack Query and Zod |
-| API | Express, SQLite and Drizzle ORM, in [its own repo](https://github.com/JlordS32/invoice-app-backend) |
+| `npm run typecheck` and `npm run lint` | Check the code |
+| `npm test` | Run the API and app tests |
+| `npm run test:e2e` | Run the main journeys in a real browser |
+| `npm run db:generate` | Write a migration after a schema change |
 
-## Docs
+It is built with React 19, Vite, Tailwind CSS 4, shadcn/ui and TanStack Query, on top of Express, SQLite and Drizzle. The code has no comments. The docs explain it:
 
-Planning and design notes are in [docs](docs/README.md).
+- [Configuration](docs/configuration.md): email, passwords, backups and reverse proxies
+- [API](docs/api.md): every endpoint, rule and error
+- [Data model](docs/data-model.md): what is stored and why
+- [Decisions](docs/decisions.md): the choices behind it
+- [Contributing](CONTRIBUTING.md) and [Changelog](CHANGELOG.md)
+
+Found a security problem? Please [report it privately](SECURITY.md).
+
+## Star history
+
+<a href="https://star-history.com/#JlordS32/invoice-app&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=JlordS32/invoice-app&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=JlordS32/invoice-app&type=Date" alt="Star history of Invoice App" width="640">
+  </picture>
+</a>
+
+## Licence
+
+[MIT](LICENSE)

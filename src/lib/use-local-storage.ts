@@ -1,71 +1,46 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Updater<T> = T | ((prev: T) => T);
 type SetValue<T> = (value: Updater<T>) => void;
 
-const isBrowser = (): boolean => typeof window !== "undefined";
-
-function readFromStorage<T>(key: string, fallback: T): T {
-  if (!isBrowser()) return fallback;
+export function readStorage<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
-    if (raw === null) return fallback;
-    return JSON.parse(raw) as T;
+    return raw === null ? fallback : (JSON.parse(raw) as T);
   } catch {
     return fallback;
   }
 }
 
-function writeToStorage<T>(key: string, value: T): void {
-  if (!isBrowser()) return;
+export function writeStorage<T>(key: string, value: T): boolean {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Quota or serialization errors are swallowed; UI state is still consistent
-  }
-}
-
-export function removeFromLocalStorage(key: string): void {
-  if (!isBrowser()) return;
-  try {
-    window.localStorage.removeItem(key);
-  } catch {
-    // Ignore - nothing actionable from here
+    return false;
   }
 }
 
 export function useLocalStorage<T>(key: string, initialValue: T): [T, SetValue<T>] {
-  const initialRef = useRef(initialValue);
-
-  const [value, setValue] = useState<T>(() => readFromStorage(key, initialRef.current));
-
-  useEffect(() => {
-    writeToStorage(key, value);
-  }, [key, value]);
+  const [fallback] = useState(initialValue);
+  const [value, setValue] = useState<T>(() => readStorage(key, initialValue));
 
   useEffect(() => {
-    if (!isBrowser()) return;
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key !== key || event.storageArea !== window.localStorage) return;
-      if (event.newValue === null) {
-        setValue(initialRef.current);
-        return;
-      }
-      try {
-        setValue(JSON.parse(event.newValue) as T);
-      } catch {
-        setValue(initialRef.current);
-      }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key) setValue(readStorage(key, fallback));
     };
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, [key]);
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [key, fallback]);
 
-  const update = useCallback<SetValue<T>>((next) => {
-    setValue((prev) =>
-      typeof next === "function" ? (next as (p: T) => T)(prev) : next,
-    );
-  }, []);
+  const update = useCallback<SetValue<T>>(
+    (next) => {
+      const resolved = typeof next === "function" ? (next as (p: T) => T)(value) : next;
+      writeStorage(key, resolved);
+      setValue(resolved);
+    },
+    [key, value],
+  );
 
   return [value, update];
 }

@@ -9,12 +9,23 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-server
+data/
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
 dist-ssr
 *.local
 
 design-ref/
 .playwright-mcp/
 *.png
+!docs/art/*.png
+!public/*.png
 
 # Editor directories and files
 .vscode/*

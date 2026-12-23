@@ -1,0 +1,53 @@
+const EVERYWHERE = ["PATH", "LANG", "LANGUAGE", "TZ", "TMPDIR", "TMP", "TEMP"];
+
+const LINUX_AND_MAC = [
+	"HOME",
+	"USER",
+	"LOGNAME",
+	"SHELL",
+	"DISPLAY",
+	"WAYLAND_DISPLAY",
+	"DBUS_SESSION_BUS_ADDRESS",
+	"FONTCONFIG_FILE",
+	"FONTCONFIG_PATH",
+	"LD_LIBRARY_PATH",
+];
+
+const WINDOWS = [
+	"SYSTEMROOT",
+	"SYSTEMDRIVE",
+	"WINDIR",
+	"COMSPEC",
+	"PATHEXT",
+	"OS",
+	"COMPUTERNAME",
+	"USERNAME",
+	"USERDOMAIN",
+	"USERPROFILE",
+	"HOMEDRIVE",
+	"HOMEPATH",
+	"APPDATA",
+	"LOCALAPPDATA",
+	"PROGRAMDATA",
+	"ALLUSERSPROFILE",
+	"PUBLIC",
+	"PROGRAMFILES",
+	"PROGRAMFILES(X86)",
+	"PROGRAMW6432",
+	"COMMONPROGRAMFILES",
+	"COMMONPROGRAMFILES(X86)",
+	"COMMONPROGRAMW6432",
+	"NUMBER_OF_PROCESSORS",
+	"PROCESSOR_ARCHITECTURE",
+];
+
+const NEEDED = new Set([...EVERYWHERE, ...LINUX_AND_MAC, ...WINDOWS]);
+const NEEDED_GROUPS = /^(LC|XDG)_/;
+
+export const browserEnvironment = (): NodeJS.ProcessEnv =>
+	Object.fromEntries(
+		Object.entries(process.env).filter(([name]) => {
+			const key = name.toUpperCase();
+			return NEEDED.has(key) || NEEDED_GROUPS.test(key);
+		}),
+	);

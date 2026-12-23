@@ -1,130 +1,117 @@
+import type { InvoiceDetail, TemplateSettings } from "@shared/contract";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { DENSITY_SPEC } from "../../utils/canvas-style";
-import type { TemplateConfig } from "../../types/template";
-
-export interface PaperStudio {
-  mark: string;
-  name: string;
-  meta: string;
-}
+import { spacingOf } from "../../utils/paper-spacing";
+import { PAPER_INK } from "../../utils/contrast";
 
 interface PaperHeaderProps {
-  cfg: TemplateConfig;
-  invoiceId: string;
-  studio: PaperStudio;
+  cfg: TemplateSettings;
+  invoice: InvoiceDetail;
+  logo: string | null;
 }
 
-const LOGO_ALIGN: Record<TemplateConfig["logoPosition"], string> = {
-  left: "justify-between",
-  right: "justify-between flex-row-reverse text-left",
-  center: "flex-col items-center text-center gap-3.5",
+const ROW_CLASS: Record<TemplateSettings["logoPosition"], string> = {
+  left: "items-end justify-between",
+  right: "flex-row-reverse items-end justify-between",
+  center: "flex-col items-center gap-3 text-center",
 };
 
-export function PaperHeader({ cfg, invoiceId, studio }: PaperHeaderProps) {
-  const density = DENSITY_SPEC[cfg.density];
+const TITLE_CLASS: Record<TemplateSettings["logoPosition"], string> = {
+  left: "text-right",
+  right: "text-left",
+  center: "text-center",
+};
+
+export function PaperHeader({ cfg, invoice, logo }: PaperHeaderProps) {
   const isBand = cfg.headerStyle === "band";
-  const padding = isBand ? density.headPadYBand : density.headPadY;
-
-  const innerStyle = {
-    padding,
-    background: isBand ? "var(--paper-accent)" : undefined,
-    color: isBand ? "#fff" : undefined,
-    borderBottom: cfg.headerStyle === "minimal" ? "1px solid #E5E5EA" : undefined,
-  } as const;
-
+  const density = spacingOf(cfg);
   return (
-    <header className="relative flex-shrink-0">
-      <div
-        className={cn(
-          "flex items-end gap-4",
-          LOGO_ALIGN[cfg.logoPosition],
-        )}
-        style={innerStyle}
-      >
-        {cfg.showLogo && <StudioLogo isBand={isBand} studio={studio} accent={cfg.accent} />}
-        <MetaBlock
-          invoiceId={invoiceId}
-          isBand={isBand}
-          align={cfg.logoPosition === "center" ? "center" : cfg.logoPosition === "right" ? "left" : "right"}
-        />
-      </div>
+    <header
+      className={cn("flex gap-6 break-inside-avoid", ROW_CLASS[cfg.logoPosition])}
+      style={{
+        padding: isBand ? density.headPadYBand : density.headPadY,
+        background: isBand ? "var(--paper-accent)" : undefined,
+        color: isBand ? "var(--paper-on-accent)" : PAPER_INK.strong,
+        borderBottom: cfg.headerStyle === "minimal" ? `1px solid ${PAPER_INK.rule}` : undefined,
+      }}
+    >
+      <Brand cfg={cfg} name={invoice.sender.name} logo={logo} isBand={isBand} />
+      <TitleBlock invoice={invoice} className={TITLE_CLASS[cfg.logoPosition]} />
     </header>
   );
 }
 
-function StudioLogo({
-  isBand,
-  studio,
-  accent,
-}: {
+interface BrandProps {
+  cfg: TemplateSettings;
+  name: string;
+  logo: string | null;
   isBand: boolean;
-  studio: PaperStudio;
-  accent: string;
-}) {
-  const badgeBg = isBand ? "rgba(255,255,255,0.22)" : accent;
+}
+
+function Brand({ cfg, name, logo, isBand }: BrandProps) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
+      {cfg.showLogo &&
+        (logo ? (
+          <img
+            src={logo}
+            alt=""
+            className={cn(
+              "max-h-14 max-w-[180px] shrink-0 object-contain",
+              isBand && "rounded-md bg-white p-1.5",
+            )}
+          />
+        ) : (
+          <InitialsMark name={name} isBand={isBand} />
+        ))}
       <div
-        className="grid size-10 place-items-center rounded-[10px] text-sm font-bold tracking-tight"
-        style={{
-          background: badgeBg,
-          backgroundColor: badgeBg,
-          color: "#fff",
-          fontFamily: "var(--paper-h-font)",
-        }}
+        className="min-w-0 text-[17px] leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]"
+        style={{ fontFamily: "var(--paper-h-font)" }}
       >
-        {studio.mark}
-      </div>
-      <div>
-        <div
-          className="text-[16px] leading-tight font-semibold tracking-tight"
-          style={{
-            fontFamily: "var(--paper-h-font)",
-            color: isBand ? "#fff" : "#18181B",
-          }}
-        >
-          {studio.name}
-        </div>
-        <div
-          className="mt-0.5 text-[10px]"
-          style={{ color: isBand ? "rgba(255,255,255,0.7)" : "#71717A" }}
-        >
-          {studio.meta}
-        </div>
+        {name}
       </div>
     </div>
   );
 }
 
-function MetaBlock({
-  invoiceId,
-  isBand,
-  align,
-}: {
-  invoiceId: string;
-  isBand: boolean;
-  align: "left" | "right" | "center";
-}) {
+function InitialsMark({ name, isBand }: { name: string; isBand: boolean }) {
+  if (!name.trim()) return null;
   return (
-    <div className={align === "right" ? "text-right" : align === "left" ? "text-left" : "text-center"}>
-      <div
-        className="mb-1 text-[9px] tracking-[0.2em] uppercase"
-        style={{
-          fontFamily: '"JetBrains Mono Variable", ui-monospace, monospace',
-          color: isBand ? "rgba(255,255,255,0.7)" : "#71717A",
-        }}
+    <div
+      aria-hidden
+      className="grid size-10 shrink-0 place-items-center rounded-[10px] text-sm font-bold"
+      style={{
+        fontFamily: "var(--paper-h-font)",
+        background: isBand ? "var(--paper-on-accent)" : "var(--paper-accent)",
+        color: isBand ? "var(--paper-accent)" : "var(--paper-on-accent)",
+      }}
+    >
+      {initials(name)}
+    </div>
+  );
+}
+
+function TitleBlock({ invoice, className }: { invoice: InvoiceDetail; className: string }) {
+  const mark = invoice.status === "paid" || invoice.status === "void" ? invoice.status : null;
+  return (
+    <div className={cn("max-w-[60%] min-w-[150px]", className)}>
+      <h1
+        className="text-[15px] leading-tight font-semibold"
+        style={{ fontFamily: "var(--paper-h-font)" }}
       >
-        Invoice
-      </div>
+        {invoice.taxRate > 0 ? "Tax invoice" : "Invoice"}
+      </h1>
       <div
-        className="text-[22px] font-semibold tracking-tight"
-        style={{
-          fontFamily: "var(--paper-num-font)",
-          color: isBand ? "#fff" : "#18181B",
-        }}
+        className="mt-1 text-[22px] leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]"
+        style={{ fontFamily: "var(--paper-num-font)" }}
       >
-        #{invoiceId}
+        {invoice.number ?? "Draft"}
       </div>
+      {mark && (
+        <div className="mt-2 inline-block rounded border-2 border-current px-2 py-0.5 text-[12px] font-bold tracking-[0.16em] uppercase">
+          {mark}
+        </div>
+      )}
     </div>
   );
 }

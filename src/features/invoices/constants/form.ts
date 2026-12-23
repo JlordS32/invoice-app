@@ -1,17 +1,13 @@
-export interface PaymentTermOption {
-  value: number;
-  label: string;
-}
-
-export const PAYMENT_TERMS: PaymentTermOption[] = [
-  { value: 1, label: "Net 1 day" },
-  { value: 7, label: "Net 7 days" },
-  { value: 14, label: "Net 14 days" },
-  { value: 30, label: "Net 30 days" },
-];
-
-export const DEFAULT_PAYMENT_TERMS = 7;
+export const DESCRIPTION_FIELD = "description";
+export const TERM_PRESETS = [0, 7, 14, 30] as const;
 export const MAX_DESCRIPTION_LENGTH = 500;
+export const MAX_ITEM_NAME_LENGTH = 500;
+export const MAX_NOTES_LENGTH = 5000;
 export const MAX_ITEMS = 100;
-export const MIN_ITEMS = 1;
 export const MAX_PAYMENT_TERMS = 365;
+export const MAX_PERCENT = 100;
+export const QUANTITY_DECIMALS = 3;
+export const PRICE_DECIMALS = 2;
+export const PERCENT_DECIMALS = 3;
+export const MAX_PRICE = 10_000_000;
+export const MAX_QUANTITY = 100_000;

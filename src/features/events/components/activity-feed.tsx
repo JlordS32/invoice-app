@@ -1,167 +1,74 @@
-import { AlertCircle, Check, Plus, Wallet } from "lucide-react";
-import type { ComponentType, ReactNode, SVGProps } from "react";
-import type { Invoice } from "@/features/invoices";
+import { Link } from "react-router-dom";
+import type { EventDto } from "@shared/contract";
+import { useSettings } from "@/features/settings";
+import { useSystem } from "@/features/system";
 import { fmtMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { EventDto, EventType } from "../types/event";
-import { relTime } from "../utils/relative-time";
-
-type LucideIcon = ComponentType<SVGProps<SVGSVGElement>>;
-
-interface TypeMeta {
-  verb: string;
-  Icon: LucideIcon;
-  dotClass: string;
-}
-
-const TYPE_META: Record<EventType, TypeMeta> = {
-  invoice_sent: {
-    verb: "Invoice sent",
-    Icon: Plus,
-    dotClass: "bg-accent-soft text-accent-ink dark:text-primary",
-  },
-  invoice_paid: {
-    verb: "Invoice paid",
-    Icon: Check,
-    dotClass: "bg-status-paid-bg text-status-paid-fg",
-  },
-  payment_received: {
-    verb: "Payment received",
-    Icon: Wallet,
-    dotClass: "bg-status-paid-bg text-status-paid-fg",
-  },
-  invoice_overdue: {
-    verb: "Invoice overdue",
-    Icon: AlertCircle,
-    dotClass: "bg-status-overdue-bg text-status-overdue-fg",
-  },
-};
+import { EVENT_META } from "../constants/event-meta";
+import { eventTime } from "../utils/event-time";
 
 interface ActivityFeedProps {
   events: EventDto[];
-  invoices?: Invoice[];
-  onOpen?: (invoiceId: string) => void;
-  empty?: ReactNode;
-  limit?: number;
+  about?: "invoice" | "client";
 }
 
-export function ActivityFeed({
-  events,
-  invoices,
-  onOpen,
-  empty,
-  limit,
-}: ActivityFeedProps) {
-  const items = typeof limit === "number" ? events.slice(0, limit) : events;
-  if (items.length === 0) return <>{empty ?? null}</>;
-  const invoiceById = new Map((invoices ?? []).map((i) => [i.id, i]));
+export function ActivityFeed({ events, about }: ActivityFeedProps) {
+  if (events.length === 0) {
+    return <p className="text-sm text-muted-foreground">Nothing has happened yet.</p>;
+  }
   return (
-    <ul className="flex flex-col gap-3.5">
-      {items.map((event) => (
-        <ActivityRow
-          key={event.id}
-          event={event}
-          invoice={event.invoiceId ? invoiceById.get(event.invoiceId) : undefined}
-          onOpen={onOpen}
-        />
+    <ol className="flex flex-col gap-4">
+      {events.map((event) => (
+        <ActivityItem key={event.id} event={event} about={about} />
       ))}
-    </ul>
+    </ol>
   );
 }
 
-interface ActivityRowProps {
-  event: EventDto;
-  invoice: Invoice | undefined;
-  onOpen?: (invoiceId: string) => void;
-}
-
-function ActivityRow({ event, invoice, onOpen }: ActivityRowProps) {
-  const meta = TYPE_META[event.type];
-  const { Icon } = meta;
-  const amount = event.amount ?? invoice?.total ?? 0;
-  const canOpen = Boolean(event.invoiceId && onOpen);
-  const handleClick = () => {
-    if (canOpen && event.invoiceId && onOpen) onOpen(event.invoiceId);
-  };
+function ActivityItem({ event, about }: { event: EventDto; about: ActivityFeedProps["about"] }) {
+  const { data: system } = useSystem();
+  const { data: settings } = useSettings();
+  const meta = EVENT_META[event.type];
+  const Icon = meta.icon;
+  const subject = about !== "invoice" && (event.invoiceNumber ?? (event.invoiceId ? "Draft" : null));
   return (
-    <li className="grid grid-cols-[28px_1fr] items-start gap-3">
-      <span
-        className={cn(
-          "mt-0.5 grid size-7 place-items-center rounded-full",
-          meta.dotClass,
-        )}
-      >
-        <Icon className="size-[11px]" />
+    <li className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-3">
+      <span className={cn("grid size-7 place-items-center rounded-full", meta.tone)} aria-hidden>
+        <Icon className="size-3.5" />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <button
-          type="button"
-          onClick={handleClick}
-          disabled={!canOpen}
-          className="group flex flex-wrap items-baseline gap-1.5 text-left disabled:cursor-default"
-        >
-          <span className="text-sm font-medium transition-colors group-enabled:group-hover:text-primary">
-            {meta.verb}
-          </span>
-          <ActivityTarget event={event} invoice={invoice} />
-          <span className="ml-auto text-[13px] font-medium tabular-nums">
-            {fmtMoney(amount)}
-          </span>
-        </button>
-        <div className="font-mono text-[11px] tracking-wide text-ink-3">
-          {relTime(new Date(event.createdAt).toISOString())}
-        </div>
+        <p className="text-sm [overflow-wrap:anywhere]">
+          <span className="font-medium">{meta.label}</span>
+          {subject && event.invoiceId && (
+            <>
+              {" "}
+              <Link
+                to={`/invoices/${event.invoiceId}`}
+                className="font-mono text-xs text-primary underline-offset-4 hover:underline"
+              >
+                {subject}
+              </Link>
+            </>
+          )}
+          {!about && event.clientName && <span className="text-ink-2"> for {event.clientName}</span>}
+        </p>
+        {event.message && (
+          <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">{event.message}</p>
+        )}
+        {system && (
+          <time
+            dateTime={new Date(event.createdAt).toISOString()}
+            className="font-mono text-[11px] text-ink-3"
+          >
+            {eventTime(event.createdAt, system.today, system.timezone)}
+          </time>
+        )}
       </div>
-    </li>
-  );
-}
-
-interface ActivityTargetProps {
-  event: EventDto;
-  invoice: Invoice | undefined;
-}
-
-function ActivityTarget({ event, invoice }: ActivityTargetProps) {
-  const clientName = invoice?.clientName;
-  const idLabel = event.invoiceId ? (
-    <span className="font-mono text-xs">#{event.invoiceId}</span>
-  ) : null;
-  if (event.type === "payment_received" || event.type === "invoice_paid") {
-    return (
-      <span className="text-[13px] text-ink-2">
-        {clientName && (
-          <>
-            from{" "}
-            <strong className="font-medium text-foreground">{clientName}</strong>
-            {" · "}
-          </>
-        )}
-        {idLabel}
-      </span>
-    );
-  }
-  if (event.type === "invoice_sent") {
-    return (
-      <span className="text-[13px] text-ink-2">
-        {idLabel}
-        {clientName && (
-          <>
-            {" to "}
-            <strong className="font-medium text-foreground">{clientName}</strong>
-          </>
-        )}
-      </span>
-    );
-  }
-  return (
-    <span className="text-[13px] text-ink-2">
-      {idLabel}
-      {clientName && (
-        <>
-          {" · "}
-          <strong className="font-medium text-foreground">{clientName}</strong>
-        </>
+      {event.amount !== null && settings && (
+        <span className="pt-0.5 text-right text-[13px] font-medium whitespace-nowrap tabular-nums">
+          {fmtMoney(event.amount, settings.business.currency)}
+        </span>
       )}
-    </span>
+    </li>
   );
 }

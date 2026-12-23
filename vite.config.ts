@@ -12,14 +12,27 @@ export default defineConfig({
    ],
    resolve: {
       alias: {
-         "@": path.resolve(__dirname, "./src"),
+         "@": path.resolve(import.meta.dirname, "./src"),
+         "@shared": path.resolve(import.meta.dirname, "./shared"),
+      },
+   },
+   build: {
+      rolldownOptions: {
+         output: {
+            codeSplitting: {
+               groups: [
+                  { name: "react", test: /node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\// },
+                  { name: "vendor", test: /node_modules/ },
+               ],
+            },
+         },
       },
    },
    server: {
       proxy: {
          "/api": {
-            target: "http://localhost:8787",
-            changeOrigin: true,
+            target: `http://127.0.0.1:${process.env.PORT ?? 8787}`,
+            changeOrigin: false,
          },
       },
    },

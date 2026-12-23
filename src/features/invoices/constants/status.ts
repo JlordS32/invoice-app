@@ -1,4 +1,4 @@
-import type { InvoiceStatus } from "../types/invoice";
+import type { InvoiceStatus } from "@shared/contract";
 
 export interface StatusMeta {
   label: string;
@@ -7,26 +7,43 @@ export interface StatusMeta {
 }
 
 export const STATUS_META: Record<InvoiceStatus, StatusMeta> = {
-  paid: {
-    label: "Paid",
-    dotClass: "bg-status-paid",
-    pillClass: "bg-status-paid-bg text-status-paid-fg",
+  draft: {
+    label: "Draft",
+    dotClass: "bg-status-draft",
+    pillClass: "bg-status-draft-bg text-status-draft-fg",
   },
   pending: {
     label: "Pending",
     dotClass: "bg-status-pending",
     pillClass: "bg-status-pending-bg text-status-pending-fg",
   },
+  partial: {
+    label: "Part paid",
+    dotClass: "bg-status-partial",
+    pillClass: "bg-status-partial-bg text-status-partial-fg",
+  },
   overdue: {
     label: "Overdue",
     dotClass: "bg-status-overdue",
     pillClass: "bg-status-overdue-bg text-status-overdue-fg",
   },
-  draft: {
-    label: "Draft",
-    dotClass: "bg-status-draft",
-    pillClass: "bg-status-draft-bg text-status-draft-fg",
+  paid: {
+    label: "Paid",
+    dotClass: "bg-status-paid",
+    pillClass: "bg-status-paid-bg text-status-paid-fg",
+  },
+  void: {
+    label: "Void",
+    dotClass: "bg-status-void",
+    pillClass: "bg-status-void-bg text-status-void-fg",
   },
 };
 
-export const ALL_STATUSES: InvoiceStatus[] = ["paid", "pending", "overdue", "draft"];
+export const ALL_STATUSES: InvoiceStatus[] = [
+  "draft",
+  "pending",
+  "partial",
+  "overdue",
+  "paid",
+  "void",
+];

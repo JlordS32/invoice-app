@@ -1,0 +1,43 @@
+:root {
+    --toast-bottom: 16px;
+}
+
+:root:has([data-floating-bar]) {
+    --toast-bottom: 88px;
+}
+
+[data-sonner-toaster][data-sonner-theme] {
+    z-index: 65;
+    --normal-bg: var(--popover);
+    --normal-text: var(--foreground);
+    --normal-border: var(--border-strong);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+    padding: 12px 48px 12px 14px;
+    border-radius: 12px;
+    font-family: var(--font-sans);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+    color: var(--muted-foreground);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+    top: 50%;
+    right: 10px;
+    left: auto;
+    width: 28px;
+    height: 28px;
+    border-color: transparent;
+    background: transparent;
+    transform: translateY(-50%);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] {
+    color: var(--status-paid-fg);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] {
+    color: var(--status-overdue-fg);
+}
