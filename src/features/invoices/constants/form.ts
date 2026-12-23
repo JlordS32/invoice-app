@@ -1,3 +1,4 @@
+export const DESCRIPTION_FIELD = "description";
 export const TERM_PRESETS = [0, 7, 14, 30] as const;
 export const MAX_DESCRIPTION_LENGTH = 500;
 export const MAX_ITEM_NAME_LENGTH = 500;

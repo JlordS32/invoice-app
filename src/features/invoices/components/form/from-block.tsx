@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { BusinessSettings, Sender } from "@shared/contract";
 import { fmtTaxId } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { FormSection } from "../shared/section";
 
 const SETTINGS_PATH = "/settings";
@@ -32,7 +33,7 @@ export function FromBlock({ business }: { business: BusinessSettings }) {
       }
     >
       {name ? (
-        <Lines name={name} lines={[taxId, address, business.email]} />
+        <Lines name={name} lines={[taxId, address, business.email]} isExtra />
       ) : (
         <p className="rounded-xl bg-status-pending-bg px-4 py-3 text-[13px] text-status-pending-fg">
           Your business name is empty. You can save drafts, but add it in{" "}
@@ -49,17 +50,23 @@ export function FromBlock({ business }: { business: BusinessSettings }) {
 export function IssuedFromBlock({ sender }: { sender: Sender }) {
   return (
     <FormSection title="From">
-      <Lines name={sender.name} lines={["Saved with this invoice when it was sent."]} />
+      <Lines name={sender.name} lines={["Saved with this invoice when it was sent."]} isExtra />
     </FormSection>
   );
 }
 
-export function Lines({ name, lines }: { name: string; lines: (string | null)[] }) {
+interface LinesProps {
+  name: string;
+  lines: (string | null)[];
+  isExtra?: boolean;
+}
+
+export function Lines({ name, lines, isExtra = false }: LinesProps) {
   return (
     <div className="text-[13px] leading-relaxed wrap-anywhere">
       <div className="text-[15px] font-medium">{name}</div>
       {lines.filter(Boolean).map((line, index) => (
-        <div key={index} className="text-ink-2">
+        <div key={index} className={cn("text-ink-2", isExtra && "short:hidden")}>
           {line}
         </div>
       ))}

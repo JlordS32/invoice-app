@@ -25,6 +25,7 @@ export function BulkBar({ count, itemLabel, onClear, actions }: BulkBarProps) {
   return (
     <div
       role="region"
+      data-floating-bar
       aria-label={`${count} ${pluralise(itemLabel, count)} selected`}
       className="fixed bottom-6 left-1/2 z-[60] w-max flex -translate-x-1/2 items-center max-w-[calc(100vw-1rem)] gap-1.5 rounded-full bg-foreground px-3 py-2 sm:gap-2 text-background shadow-lg animate-in slide-in-from-bottom-4 duration-200"
     >

@@ -49,10 +49,13 @@ export const fmtTaxId = (taxId: string, country: string | null, currency: Curren
   return `${isAustralian ? "ABN" : "Tax ID"} ${taxId}`;
 };
 
+const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;
+
 export const initials = (name: string): string =>
   name
-    .trim()
     .split(/\s+/)
+    .map((word) => word.replace(NOT_LETTER_OR_DIGIT, ""))
+    .filter(Boolean)
     .slice(0, 2)
     .map((word) => [...word][0] ?? "")
     .join("")

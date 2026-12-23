@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { METHOD_LABELS } from "../../constants/payment";
+import { isLockedByPayment } from "../../utils/lifecycle";
 import { Card } from "../shared/card";
 
 interface PaymentsCardProps {
@@ -32,7 +33,7 @@ export function PaymentsCard({ invoice, isBusy, onRemove }: PaymentsCardProps) {
                 {payment.note && `, ${payment.note}`}
               </div>
             </div>
-            <span className="font-mono text-sm font-medium tabular-nums">{amountOf(payment)}</span>
+            <span className="font-mono text-sm font-medium whitespace-nowrap tabular-nums">{amountOf(payment)}</span>
             <Button
               variant="ghost"
               size="icon"
@@ -45,6 +46,13 @@ export function PaymentsCard({ invoice, isBusy, onRemove }: PaymentsCardProps) {
           </li>
         ))}
       </ul>
+      {isLockedByPayment(invoice) && (
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
+          Need to correct this invoice? It can't be edited or voided while it has a payment. Remove
+          the payment, edit the invoice, then record the payment again. Or remove it, void the
+          invoice and duplicate it.
+        </p>
+      )}
       {removing && (
         <ConfirmDialog
           open

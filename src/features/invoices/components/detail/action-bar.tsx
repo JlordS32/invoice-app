@@ -1,4 +1,4 @@
-import { Download, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import type { InvoiceSummary } from "@shared/contract";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,51 +7,30 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  ACTION_META,
-  BUTTON_ACTIONS,
-  DESTRUCTIVE_ACTIONS,
-  MENU_ACTIONS,
-} from "../../constants/actions";
+import { ACTION_META, DESTRUCTIVE_ACTIONS, MENU_ORDER } from "../../constants/actions";
 import type { InvoiceActions } from "../../hooks/use-invoice-actions";
-import { availableActions, type InvoiceAction } from "../../utils/lifecycle";
+import { headerActions, type InvoiceAction } from "../../utils/lifecycle";
 
 interface ActionBarProps {
   invoice: InvoiceSummary;
+  needsResend: boolean;
   actions: InvoiceActions;
 }
 
-const mainAction = (allowed: Set<InvoiceAction>): InvoiceAction | undefined =>
-  (["record-payment", "send"] as const).find((action) => allowed.has(action));
-
-export function ActionBar({ invoice, actions }: ActionBarProps) {
-  const allowed = availableActions(invoice);
-  const main = mainAction(allowed);
-  const side = BUTTON_ACTIONS.filter((action) => allowed.has(action) && action !== main);
+export function ActionBar({ invoice, needsResend, actions }: ActionBarProps) {
+  const { main, side, rest } = headerActions(invoice, needsResend);
   const labelOf = (action: InvoiceAction) =>
     action === "send" && invoice.status !== "draft" ? "Send again" : ACTION_META[action].label;
+  const buttonProps = (action: InvoiceAction) => ({
+    action,
+    label: labelOf(action),
+    disabled: actions.isBusy || (action === "download" && !actions.canDownload),
+    onRun: () => actions.run(action),
+  });
   return (
-    <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:justify-end">
-      {main && (
-        <ActionButton
-          action={main}
-          label={labelOf(main)}
-          isMain
-          onRun={() => actions.run(main)}
-        />
-      )}
-      {side.map((action) => (
-        <ActionButton
-          key={action}
-          action={action}
-          label={labelOf(action)}
-          onRun={() => actions.run(action)}
-        />
-      ))}
-      <Button variant="outline" disabled={!actions.canDownload} onClick={actions.download}>
-        <Download aria-hidden />
-        Download PDF
-      </Button>
+    <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto">
+      {main && <ActionButton {...buttonProps(main)} isMain />}
+      {side && <ActionButton {...buttonProps(side)} />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" disabled={actions.isBusy}>
@@ -60,16 +39,17 @@ export function ActionBar({ invoice, actions }: ActionBarProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          {MENU_ACTIONS.filter((action) => allowed.has(action)).map((action) => {
+          {MENU_ORDER.filter((action) => rest.has(action)).map((action) => {
             const Icon = ACTION_META[action].icon;
             return (
               <DropdownMenuItem
                 key={action}
+                disabled={action === "download" && !actions.canDownload}
                 variant={DESTRUCTIVE_ACTIONS.has(action) ? "destructive" : "default"}
                 onSelect={() => actions.run(action)}
               >
                 <Icon aria-hidden />
-                {ACTION_META[action].label}
+                {labelOf(action)}
               </DropdownMenuItem>
             );
           })}
@@ -82,16 +62,18 @@ export function ActionBar({ invoice, actions }: ActionBarProps) {
 interface ActionButtonProps {
   action: InvoiceAction;
   label: string;
+  disabled: boolean;
   isMain?: boolean;
   onRun: () => void;
 }
 
-function ActionButton({ action, label, isMain = false, onRun }: ActionButtonProps) {
+function ActionButton({ action, label, disabled, isMain = false, onRun }: ActionButtonProps) {
   const Icon = ACTION_META[action].icon;
   return (
     <Button
       variant={isMain ? "default" : "outline"}
-      className={isMain ? "max-sm:w-full lg:order-last" : undefined}
+      className={isMain ? "col-span-2" : undefined}
+      disabled={disabled}
       onClick={onRun}
     >
       <Icon aria-hidden />

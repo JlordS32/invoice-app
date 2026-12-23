@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { PAYMENT_METHODS, type InvoiceSummary, type PaymentInput } from "@shared/contract";
+import { ProblemNote } from "@/components/drawer";
 import { FieldGrid, SelectField, TextField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import {
@@ -89,7 +90,7 @@ function PaymentFields({ invoice, today, onClose }: PaymentFieldsProps) {
       <Button
         variant="outline"
         disabled={add.isPending}
-        className="h-auto min-h-10 whitespace-normal"
+        className="h-auto min-h-10 py-2 whitespace-normal"
         onClick={() =>
           save({ amount: invoice.amountDue, date: today, method: form.method, note: null })
         }
@@ -126,6 +127,7 @@ function PaymentFields({ invoice, today, onClose }: PaymentFieldsProps) {
           onChange={(note) => patch({ note })}
         />
       </FieldGrid>
+      <ProblemNote error={add.error} />
       <DialogFooter>
         <Button variant="ghost" disabled={add.isPending} onClick={onClose}>
           Cancel

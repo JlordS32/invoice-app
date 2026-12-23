@@ -42,7 +42,7 @@ export function ControlRow({ label, stack, children }: ControlRowProps) {
     );
   }
   return (
-    <div className="grid grid-cols-[82px_minmax(0,1fr)] items-center gap-2">
+    <div className="flex flex-col gap-1.5 min-[420px]:grid min-[420px]:grid-cols-[82px_minmax(0,1fr)] min-[420px]:items-center min-[420px]:gap-2">
       <RowLabel label={label} />
       <div className="min-w-0">{children}</div>
     </div>

@@ -23,7 +23,6 @@ export function OverdueCard({ invoices, today }: OverdueCardProps) {
 
   return (
     <SectionCard
-      eyebrow="Overdue"
       title={
         isClear
           ? "Nothing is overdue"
@@ -41,7 +40,7 @@ export function OverdueCard({ invoices, today }: OverdueCardProps) {
       {isClear ? (
         <p className="text-sm text-ink-2">Every invoice you sent is paid or still has time left.</p>
       ) : (
-        <ul>
+        <ul className="@container">
           {invoices.slice(0, LIST_LIMIT).map((invoice) => (
             <InvoiceLine
               key={invoice.id}
@@ -51,11 +50,11 @@ export function OverdueCard({ invoices, today }: OverdueCardProps) {
               late
               actions={
                 <>
-                  <Button size="sm" variant="outline" onClick={() => setReminding(invoice.id)}>
+                  <Button size="sm" variant="ghost" onClick={() => setReminding(invoice.id)}>
                     Send reminder
                     <span className="sr-only"> for {invoice.number}</span>
                   </Button>
-                  <Button size="sm" onClick={() => setPaying(invoice)}>
+                  <Button size="sm" variant="outline" onClick={() => setPaying(invoice)}>
                     Record payment
                     <span className="sr-only"> for {invoice.number}</span>
                   </Button>

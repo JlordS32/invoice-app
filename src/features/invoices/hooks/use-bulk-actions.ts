@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { BatchResult, InvoiceSummary } from "@shared/contract";
 import { summarizeBatchFailures } from "@/lib/batch-result";
+import { TOAST_WITH_ACTION_MS } from "@/lib/toast-time";
 import {
   useBatchArchiveInvoices,
   useBatchDeleteInvoices,
@@ -30,6 +31,7 @@ export const useBulkActions = (selected: InvoiceSummary[], clear: () => void) =>
         reportFailures(result);
         if (result.updated.length === 0) return;
         toast.success(`${countOf(result.updated.length, "invoice")} ${done}.`, {
+          duration: TOAST_WITH_ACTION_MS,
           action: { label: "Undo", onClick: () => setArchived(result.updated, !archived) },
         });
       },

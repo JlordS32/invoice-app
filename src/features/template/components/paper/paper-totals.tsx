@@ -29,6 +29,7 @@ export function PaperTotals({ invoice }: { invoice: InvoiceDetail }) {
           value={`${fmtMoney(invoice.total, currency)} ${currency}`}
           strong
           big={!hasPayments}
+          isQuiet={isVoid}
         />
         {hasPayments && (
           <Row label="Amount paid" value={fmtMoney(-invoice.amountPaid, currency)} />
@@ -51,9 +52,10 @@ interface RowProps {
   value: string;
   strong?: boolean;
   big?: boolean;
+  isQuiet?: boolean;
 }
 
-function Row({ label, value, strong = false, big = false }: RowProps) {
+function Row({ label, value, strong = false, big = false, isQuiet = false }: RowProps) {
   return (
     <div
       className="flex items-baseline justify-between gap-4 text-[12px]"
@@ -67,7 +69,7 @@ function Row({ label, value, strong = false, big = false }: RowProps) {
       <span className="[overflow-wrap:anywhere]">{label}</span>
       <span
         className={big ? "shrink-0 text-[17px] font-bold" : "shrink-0"}
-        style={{ color: big ? "var(--paper-accent-text)" : undefined }}
+        style={{ color: big && !isQuiet ? "var(--paper-accent-text)" : undefined }}
       >
         <PaperNumber>{value}</PaperNumber>
       </span>

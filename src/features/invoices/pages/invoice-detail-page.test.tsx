@@ -38,10 +38,11 @@ const partPaid = () =>
 describe("InvoiceDetailPage", () => {
   it("offers a draft only what a draft can do", async () => {
     const { user } = await open(invoice({ status: "draft", number: null }));
-    expect(buttons()).toEqual(expect.arrayContaining(["Edit", "Send", "Mark as sent"]));
+    expect(buttons()).toEqual(["Send", "Edit", "More"]);
     expect(screen.queryByRole("button", { name: "Record payment" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.getByRole("menuitem", { name: /delete/i })).toBeTruthy();
+    for (const name of ["Mark as sent", "Delete"])
+      expect(screen.getByRole("menuitem", { name })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: /void/i })).toBeNull();
   });
 
@@ -104,12 +105,30 @@ describe("InvoiceDetailPage", () => {
     );
   });
 
+  it("explains how to correct an invoice that has a payment", async () => {
+    await open(partPaid());
+    expect(screen.getByText(/can't be edited or voided while it has a payment/)).toBeTruthy();
+  });
+
+  it("warns that the client may have the older version after an edit", async () => {
+    const events = [{ id: "2", type: "invoice_edited", createdAt: 2 }];
+    await open(invoice(), { "GET /events": { body: pageOf(events) } });
+    expect(await screen.findByText(/may still have the older version/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send again" })).toBeTruthy();
+  });
+
   it("says nothing was sent when email is not set up", async () => {
     const { calls, user } = await open(invoice({ status: "draft", number: null }));
     await user.click(screen.getByRole("button", { name: "Send" }));
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText(/nothing is sent from here/)).toBeTruthy();
+    expect(await within(dialog).findByText(/you send this one yourself/)).toBeTruthy();
     expect(within(dialog).queryByRole("button", { name: "Send invoice" })).toBeNull();
+    const steps = within(dialog).getAllByRole("listitem");
+    expect(steps.map((step) => within(step).getByRole("button").textContent)).toEqual([
+      "Number and PDF",
+      "Open mail app",
+      "I sent it",
+    ]);
     expect(within(dialog).getByLabelText("Subject")).toHaveProperty("value", "Invoice {number}");
     expect(routesOf(calls)).toEqual([]);
   });
@@ -121,7 +140,8 @@ describe("InvoiceDetailPage", () => {
       { "POST /invoices/i_1/send": { status: 502, body: { error } } },
       true,
     );
-    await user.click(screen.getByRole("button", { name: "Send again" }));
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitem", { name: "Send again" }));
     await user.click(await screen.findByRole("button", { name: "Send invoice" }));
     expect((await screen.findAllByText("The mail server said no.")).length).toBeGreaterThan(0);
     expect(screen.queryByText(/emailed to/)).toBeNull();

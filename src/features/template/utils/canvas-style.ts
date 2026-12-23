@@ -22,6 +22,7 @@ const railOf = (accent: string) =>
   `linear-gradient(to right, ${accent} ${RAIL_WIDTH}, transparent ${RAIL_WIDTH})`;
 
 const RAIL_WIDTH = "7px";
+const RAIL_BOX_WIDTH = "20px";
 const PAGE_MARGIN = "16mm";
 const MONO_STACK = NUMBER_FONT_STACK.mono;
 
@@ -50,14 +51,21 @@ export const buildCanvasStyle = (cfg: TemplateSettings): PaperStyle => {
 const cssString = (text: string) =>
   `"${text.replace(/["\\<>]/g, "").replace(/[\n\r\f]/g, " ")}"`;
 
+const railEnds = (accent: string) =>
+  ["top-left", "bottom-left"]
+    .map((box) => `@${box} { content: ""; width: ${RAIL_BOX_WIDTH}; background: ${railOf(accent)}; }`)
+    .join("\n  ");
+
 export const buildPageCss = (cfg: TemplateSettings, label: string): string => {
   const surface = SURFACES[cfg.surface];
-  const rail = cfg.headerStyle === "rail" ? `${railOf(cfg.accent)} ` : "";
+  const hasRail = cfg.headerStyle === "rail";
+  const rail = hasRail ? `${railOf(cfg.accent)} ` : "";
   return `
 @page {
   size: ${PAPER_SIZE[cfg.paperSize].css};
   margin: ${PAGE_MARGIN} 0;
   background: ${rail}${surface};
+  ${hasRail ? railEnds(cfg.accent) : ""}
   @bottom-right {
     content: ${cssString(`${label} - page `)} counter(page) " of " counter(pages);
     font: 10px ${MONO_STACK};

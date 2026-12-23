@@ -1,5 +1,5 @@
 import type { InvoiceStatus, InvoiceSummary } from "@shared/contract";
-import { daysBetween, quarterOf } from "@/lib/date";
+import { addDays, quarterDays, quarterOf } from "@/lib/date";
 
 export type SortId = "newest" | "oldest" | "amount-desc" | "amount-asc" | "due";
 export type DateRange = "all" | "30-days" | "quarter" | "year";
@@ -12,6 +12,7 @@ export interface InvoiceFilter {
 }
 
 const RECENT_DAYS = 30;
+const LAST_DAY = "9999-12-31";
 
 const matchesQuery = (invoice: InvoiceSummary, query: string): boolean => {
   const needle = query.trim().toLowerCase();
@@ -20,13 +21,6 @@ const matchesQuery = (invoice: InvoiceSummary, query: string): boolean => {
   if (texts.some((text) => text?.toLowerCase().includes(needle))) return true;
   const amount = needle.replace(/[$,\s]/g, "");
   return /^\d+(\.\d*)?$/.test(amount) && invoice.total.toFixed(2).startsWith(amount);
-};
-
-const matchesRange = (iso: string, range: DateRange, today: string | undefined): boolean => {
-  if (range === "all" || !today) return true;
-  if (range === "30-days") return daysBetween(iso, today) <= RECENT_DAYS;
-  const sameYear = iso.slice(0, 4) === today.slice(0, 4);
-  return range === "year" ? sameYear : sameYear && quarterOf(iso) === quarterOf(today);
 };
 
 const newestFirst = (a: InvoiceSummary, b: InvoiceSummary) =>
@@ -41,16 +35,42 @@ const COMPARE: Record<SortId, (a: InvoiceSummary, b: InvoiceSummary) => number> 
   due: (a, b) => a.paymentDue.localeCompare(b.paymentDue),
 };
 
+export const rangeDays = (
+  range: DateRange,
+  today: string | undefined,
+): { from?: string; to?: string } => {
+  if (range === "all" || !today) return {};
+  if (range === "30-days") return { from: addDays(today, -RECENT_DAYS) };
+  const year = today.slice(0, 4);
+  if (range === "year") return { from: `${year}-01-01`, to: `${year}-12-31` };
+  return quarterDays(Number(year), quarterOf(today));
+};
+
+export const toExportFilter = (
+  { query, statuses, sort, range }: InvoiceFilter,
+  today: string | undefined,
+  archived: boolean,
+) => ({
+  ...rangeDays(range, today),
+  q: query.trim() || undefined,
+  status: statuses,
+  sort,
+  archived,
+});
+
 export const filterInvoices = (
   invoices: InvoiceSummary[],
   { query, statuses, sort, range }: InvoiceFilter,
   today: string | undefined,
-): InvoiceSummary[] =>
-  invoices
+): InvoiceSummary[] => {
+  const { from = "", to = LAST_DAY } = rangeDays(range, today);
+  return invoices
     .filter(
       (invoice) =>
         (statuses.length === 0 || statuses.includes(invoice.status)) &&
-        matchesRange(invoice.createdAt, range, today) &&
+        invoice.createdAt >= from &&
+        invoice.createdAt <= to &&
         matchesQuery(invoice, query),
     )
     .sort(COMPARE[sort]);
+};

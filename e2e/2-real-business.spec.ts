@@ -59,7 +59,8 @@ test("invoice 7.5 hours, send it and get paid in two parts", async ({ page }) =>
   await drawer.getByRole("button", { name: "Save draft" }).click();
   await expect(drawer).toHaveCount(0);
   await page.getByRole("link", { name: /Draft|Shop sign|Harbour/ }).first().click();
-  await page.getByRole("button", { name: "Mark as sent" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Mark as sent" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Mark as sent" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("INV-0041");
 
@@ -89,10 +90,37 @@ test("overview and insights show the same money", async ({ page }) => {
   await goTo(page, "Insights");
   await expect(figure(page, "Collected").first()).toContainText("$660.00");
   await expect(figure(page, "Paid on time")).toContainText("100%");
-  await expect(page.getByRole("row", { name: /^Total/ })).toContainText("$60.00");
+  const quarters = page.getByRole("region", { name: "By quarter" });
+  await expect(quarters.getByRole("row").nth(1)).toContainText("$60.00");
+  await page.getByRole("button", { name: "By payment date" }).click();
+  await expect(quarters.getByRole("row").nth(1)).toContainText("$660.00");
+  const months = page.getByRole("region", { name: "Month by month" });
+  await expect(months.getByRole("row", { name: /^Total/ })).toContainText("$60.00");
   await page.getByRole("button", { name: "12 months" }).click();
   await expect(page).toHaveURL(/months=12/);
-  await expect(page.getByRole("row")).toHaveCount(14);
+  await expect(months.getByRole("row")).toHaveCount(14);
+});
+
+test("invoice a brand new client without email, with the keyboard", async ({ page }) => {
+  await page.goto("/invoices?new=1");
+  const drawer = page.getByRole("dialog", { name: "New invoice" });
+  await drawer.getByRole("button", { name: /Client/ }).press("Enter");
+  await page.getByRole("combobox", { name: "Search clients" }).fill("Tide Cafe");
+  await page.keyboard.press("Enter");
+  await expect(drawer.getByLabel(/^Client name/)).toHaveValue("Tide Cafe");
+  await page.keyboard.press("Enter");
+  await expect(drawer.getByLabel("What is this invoice for")).toBeFocused();
+  await page.keyboard.type("Menus");
+  await drawer.getByLabel("What for", { exact: true }).fill("Design");
+  await drawer.getByLabel("Price each").fill("1000");
+  await drawer.getByRole("button", { name: "Take off a deposit" }).click();
+  await drawer.getByLabel("Price each").nth(1).fill("-200");
+  await expect(drawer.getByText("$880.00").first()).toBeVisible();
+  await drawer.getByRole("button", { name: "Save and continue" }).click();
+  const send = page.getByRole("dialog", { name: "Send invoice" });
+  await expect(send.getByRole("button", { name: "Number and PDF" })).toBeVisible();
+  await expect(page.getByText("Draft saved.")).toHaveCount(0);
+  await expect(send.getByRole("button", { name: "I sent it" })).toBeDisabled();
 });
 
 test("the invoice downloads as a PDF", async ({ page }) => {

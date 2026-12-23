@@ -72,6 +72,8 @@ export const useClientsFilters = (clients: ClientDto[]) => {
     regions,
     filtered,
     paged: filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    exportQuery: query.trim() || undefined,
+    hasCountryFilter: region !== ALL_REGIONS,
     active: query.trim() !== "" || region !== ALL_REGIONS,
     clear: () => {
       setQuery("");

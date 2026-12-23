@@ -6,7 +6,7 @@ import { ACTIVITY_LIMIT } from "../constants/overview";
 export function RecentActivity() {
   const { data, error, isPending, refetch } = useEvents({ limit: ACTIVITY_LIMIT });
   return (
-    <SectionCard eyebrow="Activity" title="Recently">
+    <SectionCard title="Recent activity">
       {data ? (
         <ActivityFeed events={data} />
       ) : isPending ? (

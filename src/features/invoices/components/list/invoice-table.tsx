@@ -17,12 +17,12 @@ import { ClientAvatar, DueNote, InvoiceLink, OwedNote, type InvoiceItemProps } f
 import type { InvoiceListProps } from "./invoice-list";
 
 const HEAD =
-  "h-12 px-3 lg:px-5 font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground uppercase";
-const CELL = "px-3 py-4 lg:px-5";
+  "h-12 px-3 font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase @4xl:px-5";
+const CELL = "px-3 py-4 @4xl:px-5";
 
 export function InvoiceTable({ invoices, selection, today }: InvoiceListProps) {
   return (
-    <div className="overflow-hidden rounded-[14px] border border-border bg-card">
+    <div className="@container overflow-hidden rounded-[14px] border border-border bg-card">
       <Table className="table-fixed">
         <TableHeader>
           <TableRow className="border-b border-border bg-surface-sunken hover:bg-surface-sunken">
@@ -34,12 +34,12 @@ export function InvoiceTable({ invoices, selection, today }: InvoiceListProps) {
                 ariaLabel="Select every invoice on this page"
               />
             </TableHead>
-            <TableHead className={cn(HEAD, "w-[118px] lg:w-[140px]")}>Invoice</TableHead>
+            <TableHead className={cn(HEAD, "w-[104px] @4xl:w-[140px]")}>Invoice</TableHead>
             <TableHead className={HEAD}>Client</TableHead>
-            <TableHead className={cn(HEAD, "max-xl:hidden")}>For</TableHead>
-            <TableHead className={cn(HEAD, "w-[116px] lg:w-[150px]")}>Due</TableHead>
-            <TableHead className={cn(HEAD, "w-[128px] lg:w-[144px]")}>Status</TableHead>
-            <TableHead className={cn(HEAD, "w-[136px] text-right lg:w-[160px]")}>Total</TableHead>
+            <TableHead className={cn(HEAD, "hidden @5xl:table-cell")}>For</TableHead>
+            <TableHead className={cn(HEAD, "w-[116px] @4xl:w-[150px]")}>Due</TableHead>
+            <TableHead className={cn(HEAD, "w-[112px] @4xl:w-[136px]")}>Status</TableHead>
+            <TableHead className={cn(HEAD, "w-[124px] text-right @4xl:w-[160px]")}>Total</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -85,7 +85,7 @@ function InvoiceRow({ invoice, today, isSelected, onToggle }: InvoiceItemProps) 
       </TableCell>
       <TableCell className={CELL}>
         <div className="flex items-center gap-3">
-          <div className="max-lg:hidden">
+          <div className="hidden @4xl:block">
             <ClientAvatar name={invoice.client.name} />
           </div>
           <div className="min-w-0">
@@ -96,7 +96,7 @@ function InvoiceRow({ invoice, today, isSelected, onToggle }: InvoiceItemProps) 
           </div>
         </div>
       </TableCell>
-      <TableCell className={cn(CELL, "text-[13px] text-ink-2 max-xl:hidden")}>
+      <TableCell className={cn(CELL, "text-[13px] text-ink-2 hidden @5xl:table-cell")}>
         <div className="truncate">{invoice.description}</div>
       </TableCell>
       <TableCell className={CELL}>
@@ -107,7 +107,7 @@ function InvoiceRow({ invoice, today, isSelected, onToggle }: InvoiceItemProps) 
         <StatusPill status={invoice.status} />
       </TableCell>
       <TableCell className={cn(CELL, "text-right font-medium whitespace-normal tabular-nums")}>
-        <span className="wrap-anywhere">{fmtMoney(invoice.total, invoice.currency)}</span>
+        <span className="whitespace-nowrap">{fmtMoney(invoice.total, invoice.currency)}</span>
         <OwedNote invoice={invoice} />
       </TableCell>
     </TableRow>

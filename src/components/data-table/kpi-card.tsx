@@ -1,4 +1,6 @@
+import { FitText } from "@/components/fit-text";
 import { cn } from "@/lib/utils";
+import { SkeletonBlocks } from "./skeletons";
 
 export type KpiTone = "default" | "danger" | "ok";
 
@@ -11,13 +13,18 @@ export interface KpiItem {
   monoValue?: boolean;
 }
 
+const VALUE_SIZE_PX = 26;
+const KPI_COUNT = 4;
+const GRID =
+  "grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4";
+
 interface KpiRowProps {
   items: KpiItem[];
 }
 
 export function KpiRow({ items }: KpiRowProps) {
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <div className={GRID}>
       {items.map((item) => (
         <KpiCard key={item.label} item={item} />
       ))}
@@ -25,26 +32,30 @@ export function KpiRow({ items }: KpiRowProps) {
   );
 }
 
+export function KpiSkeleton({ label }: { label: string }) {
+  return <SkeletonBlocks label={label} count={KPI_COUNT} className={GRID} blockClassName="h-9" />;
+}
+
 export function KpiCard({ item }: { item: KpiItem }) {
   const isDanger = item.tone === "danger";
   return (
     <div
       className={cn(
-        "flex flex-col gap-1.5 rounded-[14px] border bg-card px-4 py-4 sm:px-5 sm:py-[18px]",
+        "flex min-w-0 flex-col gap-1.5 rounded-[14px] border bg-card px-4 py-4 sm:px-5 sm:py-[18px]",
         isDanger ? "border-status-overdue/40" : "border-border",
       )}
     >
-      <div className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
+      <div className="font-mono text-[11px] font-medium tracking-[0.08em] text-ink-3 uppercase">
         {item.label}
       </div>
       <div
         className={cn(
-          "mt-1.5 text-xl sm:text-[26px] font-medium leading-[1.1] tracking-[-0.02em] wrap-anywhere tabular-nums",
-          item.monoValue && "font-mono sm:text-[30px]",
+          "font-medium leading-[1.2] tracking-[-0.02em] tabular-nums",
+          item.monoValue && "font-mono",
           isDanger && "text-status-overdue-fg",
         )}
       >
-        {item.value}
+        <FitText text={item.value} maxSize={VALUE_SIZE_PX} />
       </div>
       <div className="mt-0.5 flex items-baseline gap-2 text-xs">
         {item.delta != null && <KpiDelta value={item.delta} />}

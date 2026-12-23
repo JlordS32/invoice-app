@@ -1,4 +1,5 @@
 import type { Settings } from "@shared/contract";
+import { bankLabels } from "@/lib/bank-labels";
 
 export type DraftSection = "business" | "banking" | "invoicing" | "email";
 
@@ -25,14 +26,7 @@ export const FIELD_LABELS: Labels = {
     timezone: "Time zone",
     logo: "Logo",
   },
-  banking: {
-    accountName: "Account name",
-    bankName: "Bank",
-    bsb: "BSB",
-    accountNumber: "Account number",
-    swift: "SWIFT / BIC",
-    payId: "PayID",
-  },
+  banking: bankLabels(null, "AUD"),
   invoicing: {
     prefix: "Number prefix",
     nextNumber: "Next number",
@@ -55,3 +49,8 @@ export const FIELD_LABELS: Labels = {
     reminderDays: "Reminder days",
   },
 };
+
+export const labelsFor = ({ address, currency }: Settings["business"]): Labels => ({
+  ...FIELD_LABELS,
+  banking: bankLabels(address.country, currency),
+});

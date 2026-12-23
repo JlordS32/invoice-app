@@ -24,12 +24,15 @@ interface BarChartProps {
 }
 
 const FULL = 100;
+const MAX_WIDE_COLUMNS = 12;
+const MAX_PHONE_LABELS = 8;
 const TOOLTIP_EDGE = 0.7;
 
 export function BarChart({ label, series, columns, currency, height }: BarChartProps) {
   const ticks = axisTicks(Math.max(0, ...columns.flatMap((c) => c.values)));
   const top = ticks.at(-1) || 1;
-  const dense = columns.length > 12;
+  const dense = columns.length > MAX_WIDE_COLUMNS;
+  const crowded = columns.length > MAX_PHONE_LABELS && !dense;
 
   return (
     <div role="img" aria-label={label} className="flex flex-col gap-3">
@@ -69,9 +72,14 @@ export function BarChart({ label, series, columns, currency, height }: BarChartP
           </div>
         </div>
         <div className="col-start-2 mt-2 flex">
-          {columns.map((column) => (
+          {columns.map((column, index) => (
             <div key={column.key} className="flex min-w-0 flex-1 justify-center">
-              <span className="text-[11px] whitespace-nowrap text-muted-foreground">
+              <span
+                className={cn(
+                  "text-[11px] whitespace-nowrap text-muted-foreground",
+                  crowded && (columns.length - 1 - index) % 2 === 1 && "max-sm:hidden",
+                )}
+              >
                 {column.axisLabel}
               </span>
             </div>

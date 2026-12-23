@@ -2,16 +2,10 @@ import { useId, useState } from "react";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import type { ClientDto } from "@shared/contract";
+import { Drawer, DrawerFooter, ProblemNote } from "@/components/drawer";
 import { focusFirstError } from "@/components/form";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { fieldErrorsOf, showApiError } from "@/lib/api-error";
+import { fieldErrorsOf } from "@/lib/api-error";
 import { useCreateClient, useUpdateClient } from "../api/clients";
 import {
   EMPTY_CLIENT_FORM,
@@ -32,25 +26,20 @@ interface ClientFormDrawerProps {
 }
 
 export function ClientFormDrawer({ open, onClose, client, onSaved }: ClientFormDrawerProps) {
+  if (!open) return null;
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent
-        side="left"
-        className="flex w-full max-w-none flex-col gap-0 bg-card p-0 sm:w-[min(640px,calc(100vw-var(--sidebar-w)))] sm:data-[side=left]:left-[var(--sidebar-w)]"
-      >
-        <SheetHeader className="border-b border-border px-5 py-5 pr-14 sm:px-8 sm:py-6">
-          <SheetTitle className="text-[24px] font-medium tracking-tight wrap-anywhere">
-            {client ? `Edit ${client.name}` : "Add a client"}
-          </SheetTitle>
-          <SheetDescription>
-            {client
-              ? "Invoices you already sent keep the old details."
-              : "Only the name is needed. Add the rest when you have it."}
-          </SheetDescription>
-        </SheetHeader>
-        <ClientFormBody client={client} onClose={onClose} onSaved={onSaved} />
-      </SheetContent>
-    </Sheet>
+    <Drawer
+      width="wide"
+      title={client ? `Edit ${client.name}` : "Add a client"}
+      description={
+        client
+          ? "Invoices you already sent keep the old details."
+          : "Only the name is needed. Add the rest when you have it."
+      }
+      onClose={onClose}
+    >
+      <ClientFormBody client={client} onClose={onClose} onSaved={onSaved} />
+    </Drawer>
   );
 }
 
@@ -87,7 +76,6 @@ function ClientFormBody({ client, onClose, onSaved }: Omit<ClientFormDrawerProps
       onClose();
     } catch (error) {
       reject(toClientErrors(fieldErrorsOf(error)));
-      showApiError(error);
     }
   };
 
@@ -96,7 +84,7 @@ function ClientFormBody({ client, onClose, onSaved }: Omit<ClientFormDrawerProps
       <form
         id={formId}
         noValidate
-        className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8 short:flex-none short:overflow-visible short:py-4"
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -105,15 +93,16 @@ function ClientFormBody({ client, onClose, onSaved }: Omit<ClientFormDrawerProps
       >
         <ClientFormFields form={form} errors={errors} onChange={change} />
       </form>
-      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-sunken px-5 py-4 sm:px-8">
-        <Button variant="ghost" onClick={onClose} disabled={saving}>
+      <DrawerFooter>
+        <ProblemNote error={create.error ?? update.error} />
+        <Button variant="ghost" className="ml-auto" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
         <Button type="submit" form={formId} disabled={saving}>
           <Check aria-hidden />
           {saving ? "Saving..." : client ? "Save changes" : "Add client"}
         </Button>
-      </footer>
+      </DrawerFooter>
     </>
   );
 }

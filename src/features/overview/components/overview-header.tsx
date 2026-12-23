@@ -17,7 +17,7 @@ export function OverviewHeader({ today, onNewClient }: OverviewHeaderProps) {
   const name = firstName(settings?.business.ownerName ?? "");
   return (
     <PageHeader
-      eyebrow={today ? fmtDate(today) : "Today"}
+      eyebrow={today && fmtDate(today)}
       title={name ? `${greeting}, ${name}` : greeting}
       subtitle="What needs your attention, and what has come in."
       actions={

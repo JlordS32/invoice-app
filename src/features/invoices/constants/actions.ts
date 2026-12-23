@@ -5,6 +5,7 @@ import {
   BellRing,
   Check,
   Copy,
+  Download,
   Mail,
   Pencil,
   Repeat,
@@ -20,6 +21,7 @@ export const ACTION_META: Record<InvoiceAction, { label: string; icon: LucideIco
   "mark-sent": { label: "Mark as sent", icon: Check },
   "record-payment": { label: "Record payment", icon: Wallet },
   remind: { label: "Send reminder", icon: BellRing },
+  download: { label: "Download PDF", icon: Download },
   duplicate: { label: "Duplicate", icon: Copy },
   repeat: { label: "Repeat this invoice", icon: Repeat },
   void: { label: "Void", icon: Ban },
@@ -28,15 +30,12 @@ export const ACTION_META: Record<InvoiceAction, { label: string; icon: LucideIco
   delete: { label: "Delete", icon: Trash2 },
 };
 
-export const BUTTON_ACTIONS: InvoiceAction[] = [
+export const MENU_ORDER: InvoiceAction[] = [
   "edit",
-  "mark-sent",
   "send",
   "remind",
-  "record-payment",
-];
-
-export const MENU_ACTIONS: InvoiceAction[] = [
+  "mark-sent",
+  "download",
   "duplicate",
   "repeat",
   "archive",

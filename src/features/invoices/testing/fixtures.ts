@@ -15,6 +15,7 @@ export const client: ClientDto = {
 
 export const invoice = (patch: Partial<InvoiceDetail> = {}): InvoiceDetail => ({
   id: "i_1",
+  version: 1,
   number: "INV-0042",
   status: "pending",
   description: "Website refresh",

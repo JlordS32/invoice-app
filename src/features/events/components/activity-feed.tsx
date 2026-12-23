@@ -7,25 +7,30 @@ import { cn } from "@/lib/utils";
 import { EVENT_META } from "../constants/event-meta";
 import { eventTime } from "../utils/event-time";
 
-export function ActivityFeed({ events }: { events: EventDto[] }) {
+interface ActivityFeedProps {
+  events: EventDto[];
+  about?: "invoice" | "client";
+}
+
+export function ActivityFeed({ events, about }: ActivityFeedProps) {
   if (events.length === 0) {
     return <p className="text-sm text-muted-foreground">Nothing has happened yet.</p>;
   }
   return (
     <ol className="flex flex-col gap-4">
       {events.map((event) => (
-        <ActivityItem key={event.id} event={event} />
+        <ActivityItem key={event.id} event={event} about={about} />
       ))}
     </ol>
   );
 }
 
-function ActivityItem({ event }: { event: EventDto }) {
+function ActivityItem({ event, about }: { event: EventDto; about: ActivityFeedProps["about"] }) {
   const { data: system } = useSystem();
   const { data: settings } = useSettings();
   const meta = EVENT_META[event.type];
   const Icon = meta.icon;
-  const subject = event.invoiceNumber ?? (event.invoiceId ? "Draft" : null);
+  const subject = about !== "invoice" && (event.invoiceNumber ?? (event.invoiceId ? "Draft" : null));
   return (
     <li className="grid grid-cols-[28px_minmax(0,1fr)] items-start gap-3">
       <span className={cn("grid size-7 place-items-center rounded-full", meta.tone)} aria-hidden>
@@ -46,7 +51,7 @@ function ActivityItem({ event }: { event: EventDto }) {
                 </Link>
               </>
             )}
-            {event.clientName && <span className="text-ink-2"> for {event.clientName}</span>}
+            {!about && event.clientName && <span className="text-ink-2"> for {event.clientName}</span>}
           </p>
           {event.amount !== null && settings && (
             <span className="text-[13px] font-medium tabular-nums">

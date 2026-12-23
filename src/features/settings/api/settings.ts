@@ -7,7 +7,6 @@ export const useSettings = () =>
   useQuery({
     queryKey: keys.settings,
     queryFn: () => http.get<Settings>("/settings"),
-    staleTime: Infinity,
   });
 
 export const useSaveSettings = () => {

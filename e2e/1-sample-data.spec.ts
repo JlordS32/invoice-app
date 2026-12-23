@@ -51,6 +51,36 @@ test("every page works on a phone", async ({ browser, baseURL }) => {
   await context.close();
 });
 
+const MIN_NAME_WIDTH = 160;
+
+test("client names stay readable in the tables", async ({ page }) => {
+  await page.goto("/invoices");
+  for (const width of [1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const head = page.getByRole("columnheader", { name: "Client" });
+    await expect(head).toBeVisible();
+    expect((await head.boundingBox())?.width).toBeGreaterThanOrEqual(MIN_NAME_WIDTH);
+    await expectNoSidewaysScroll(page);
+  }
+});
+
+test("export follows the list filters", async ({ page }) => {
+  await page.goto("/invoices?status=paid&q=INV");
+  const link = page.getByRole("link", { name: "Export filtered CSV" });
+  const file = await page.request.get((await link.getAttribute("href")) ?? "");
+  const [, ...rows] = (await file.text()).trim().split(/\r?\n/);
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) expect(row).toContain("paid");
+});
+
+test("closing a drawer gives focus back", async ({ page }) => {
+  await page.goto("/invoices");
+  await page.getByRole("button", { name: "New invoice" }).click();
+  await expect(page.getByRole("dialog", { name: "New invoice" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "New invoice" })).toBeFocused();
+});
+
 test("search and shortcuts", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
@@ -60,6 +90,7 @@ test("search and shortcuts", async ({ page }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Search" }).fill("INV-0001");
+  await expect(page.getByRole("option", { name: /^INV-0001/ })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/invoices\/.+/);
   await page.goto("/insights");

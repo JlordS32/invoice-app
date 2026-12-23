@@ -1,9 +1,9 @@
 import { ErrorState, SkeletonBlocks } from "@/components/data-table";
+import { Drawer, DrawerBody } from "@/components/drawer";
 import { useSettings } from "@/features/settings";
 import { useSystem } from "@/features/system";
 import { useInvoice } from "../../api/invoices";
 import type { EmailKind } from "../../utils/email-text";
-import { Drawer, DrawerBody } from "../shared/drawer";
 import { EmailComposer } from "./email-composer";
 
 interface InvoiceEmailDrawerProps {
@@ -26,7 +26,6 @@ function OpenEmailDrawer({ invoiceId, kind, onClose }: Omit<InvoiceEmailDrawerPr
   const failed = [invoice, settings, system].filter((query) => query.isError && !query.data);
   return (
     <Drawer
-      eyebrow={kind === "remind" ? "Payment reminder" : "Email"}
       title={`${TITLES[kind]} ${invoice.data?.number ?? "invoice"}`}
       description={invoice.data ? `To ${invoice.data.client.name}` : "Getting the invoice."}
       onClose={onClose}

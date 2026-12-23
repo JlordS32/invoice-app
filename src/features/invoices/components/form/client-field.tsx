@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Field } from "@/components/form";
+import { Field, focusField } from "@/components/form";
 import { useClients } from "@/features/clients";
+import { DESCRIPTION_FIELD } from "../../constants/form";
 import { ClientCombobox } from "./client-combobox";
 import { NewClientForm } from "./new-client-form";
 
@@ -12,17 +13,19 @@ interface ClientFieldProps {
 
 export function ClientField({ clientId, onChange, error }: ClientFieldProps) {
   const { data: clients = [], isPending, isError } = useClients();
-  const [isAdding, setIsAdding] = useState(false);
+  const [newName, setNewName] = useState<string | null>(null);
   const selected = clients.find((client) => client.id === clientId);
   const choices = clients.filter((client) => !client.archived || client.id === clientId);
 
-  if (isAdding) {
+  if (newName !== null) {
     return (
       <NewClientForm
-        onCancel={() => setIsAdding(false)}
+        name={newName}
+        onCancel={() => setNewName(null)}
         onCreated={(client) => {
           onChange(client.id);
-          setIsAdding(false);
+          setNewName(null);
+          focusField(DESCRIPTION_FIELD);
         }}
       />
     );
@@ -41,7 +44,7 @@ export function ClientField({ clientId, onChange, error }: ClientFieldProps) {
           clients={choices}
           selected={selected}
           onPick={onChange}
-          onNew={() => setIsAdding(true)}
+          onNew={setNewName}
         />
       )}
     </Field>

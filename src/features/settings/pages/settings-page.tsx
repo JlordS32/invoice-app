@@ -33,7 +33,6 @@ export function SettingsPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Configure"
         title="Settings"
         subtitle="Your business, how you get paid, and how invoices start out."
       />

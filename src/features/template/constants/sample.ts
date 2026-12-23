@@ -3,6 +3,7 @@ import type { InvoiceDetail, Settings } from "@shared/contract";
 const SAMPLE_TAX_RATE = 10;
 
 export const SAMPLE_INVOICE: InvoiceDetail = {
+  version: 1,
   id: "sample",
   number: "INV-0001",
   status: "pending",

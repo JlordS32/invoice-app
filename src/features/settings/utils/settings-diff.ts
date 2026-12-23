@@ -35,10 +35,10 @@ const printValue = (field: string, value: unknown): string => {
   return String(value ?? "") || EMPTY;
 };
 
-export const toSaveDiffs = (changes: FieldChange[]): SaveDiff[] =>
+export const toSaveDiffs = (changes: FieldChange[], labels = FIELD_LABELS): SaveDiff[] =>
   changes.map(({ section, field, before, after }) => ({
     section: SECTION_TITLES[section],
-    label: (FIELD_LABELS[section] as Record<string, string>)[field],
+    label: (labels[section] as Record<string, string>)[field],
     before: printValue(field, before),
     after: field === "logo" && before && after ? "New image" : printValue(field, after),
   }));
@@ -49,4 +49,18 @@ export const toSettingsPatch = (changes: FieldChange[]): SettingsPatch => {
     patch[section] = { ...patch[section], [field]: after };
   }
   return patch as SettingsPatch;
+};
+
+export const rebaseDraft = (
+  base: SettingsDraft,
+  draft: SettingsDraft,
+  latest: SettingsDraft,
+): SettingsDraft => {
+  const edits = toSettingsPatch(listChanges(base, draft));
+  return {
+    business: { ...latest.business, ...edits.business },
+    banking: { ...latest.banking, ...edits.banking },
+    invoicing: { ...latest.invoicing, ...edits.invoicing },
+    email: { ...latest.email, ...edits.email },
+  } as SettingsDraft;
 };

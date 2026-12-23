@@ -16,7 +16,13 @@ export const keys = {
 
 export const refreshMoney = (qc: QueryClient) =>
   Promise.all(
-    [keys.invoices, keys.clients, keys.events, keys.reports, keys.recurring, keys.system].map(
-      (queryKey) => qc.invalidateQueries({ queryKey }),
-    ),
+    [
+      keys.invoices,
+      keys.clients,
+      keys.events,
+      keys.reports,
+      keys.recurring,
+      keys.settings,
+      keys.system,
+    ].map((queryKey) => qc.invalidateQueries({ queryKey })),
   );

@@ -1,8 +1,8 @@
 import type { InvoiceDetail, Party, TemplateSettings } from "@shared/contract";
-import { fmtDate, fmtTaxId } from "@/lib/format";
+import { fmtTaxId } from "@/lib/format";
 import { PAPER_INK } from "../../utils/contrast";
 import { DENSITY_SPEC } from "../../utils/canvas-style";
-import { PaperLabel, PaperNumber } from "./paper-text";
+import { PaperLabel } from "./paper-text";
 
 interface PaperPartiesProps {
   invoice: InvoiceDetail;
@@ -16,9 +16,7 @@ export function PaperParties({ invoice, cfg }: PaperPartiesProps) {
     <section
       className="grid gap-8 px-11"
       style={{
-        gridTemplateColumns: cfg.showDates
-          ? "minmax(0,1fr) minmax(0,1fr) 118px"
-          : "minmax(0,1fr) minmax(0,1fr)",
+        gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)",
         paddingTop: DENSITY_SPEC[cfg.density].sectionGap,
       }}
     >
@@ -30,12 +28,6 @@ export function PaperParties({ invoice, cfg }: PaperPartiesProps) {
         currency={invoice.currency}
       />
       <PartyBlock label="Bill to" party={client} currency={invoice.currency} />
-      {cfg.showDates && (
-        <div className="flex flex-col gap-2.5">
-          <DateRow label="Issued" value={fmtDate(invoice.createdAt)} />
-          <DateRow label="Due" value={fmtDate(invoice.paymentDue)} />
-        </div>
-      )}
     </section>
   );
 }
@@ -74,15 +66,6 @@ function PartyBlock({ label, party, currency, legalName, website }: PartyBlockPr
           {line}
         </div>
       ))}
-    </div>
-  );
-}
-
-function DateRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <PaperLabel className="mb-0.5">{label}</PaperLabel>
-      <PaperNumber className="text-[12.5px] font-medium">{value}</PaperNumber>
     </div>
   );
 }

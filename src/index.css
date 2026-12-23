@@ -6,9 +6,11 @@
 @import "./app/styles/theme.css";
 @import "./app/styles/light.css";
 @import "./app/styles/dark.css";
+@import "./app/styles/toast.css";
 @import "./app/styles/print.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant short (@media (height < 600px));
 
 @layer base {
     * {

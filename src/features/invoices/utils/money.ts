@@ -18,8 +18,11 @@ interface TotalsInput {
   taxRate: number;
 }
 
-const divideHalfUp = (top: bigint, bottom: bigint): number =>
-  Number((top * 2n + bottom) / (bottom * 2n));
+const divideHalfUp = (top: bigint, bottom: bigint): number => {
+  const size = top < 0n ? -top : top;
+  const rounded = Number((size * 2n + bottom) / (bottom * 2n));
+  return top < 0n && rounded > 0 ? -rounded : rounded;
+};
 
 const scale = (value: number, factor: number): bigint => BigInt(Math.round(value * factor));
 

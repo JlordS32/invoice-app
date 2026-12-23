@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BackupInfo, SessionInfo, SystemInfo } from "@shared/contract";
 import { showApiError } from "@/lib/api-error";
-import { apiUrl, http } from "@/lib/http";
+import { apiUrl, http, type Query } from "@/lib/http";
 import { keys } from "@/lib/query-keys";
 
-export const exportUrl = (kind: "invoices" | "clients" | "payments") =>
-  apiUrl(`/export/${kind}.csv`);
+export const exportUrl = (kind: "invoices" | "clients" | "payments", filter: Query = {}) =>
+  apiUrl(`/export/${kind}.csv`, filter);
 export const backupUrl = () => apiUrl("/backup");
 
 export const useSession = () =>

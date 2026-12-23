@@ -4,7 +4,7 @@ import { ApiError, parseApiError } from "./api-error";
 export const UNAUTHORIZED_EVENT = "invoice-app:unauthorized";
 export const PAGE_LIMIT = 1000;
 
-type Query = Record<string, string | number | boolean | string[] | undefined>;
+export type Query = Record<string, string | number | boolean | string[] | undefined>;
 
 export const apiUrl = (path: string, query: Query = {}): string => {
   const search = new URLSearchParams();
@@ -23,7 +23,7 @@ const offlineError = () =>
       error: {
         code: "offline",
         message: "Network request failed",
-        userMessage: "Invoice App can't reach its server.",
+        userMessage: "Invoice App is not answering.",
         hint: "Check that it is still running, then try again.",
         details: null,
       },

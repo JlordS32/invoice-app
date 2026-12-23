@@ -17,10 +17,11 @@ import {
   TIMEZONE_OPTIONS,
   useSaveSettings,
 } from "@/features/settings";
+import { bankLabels, isAustralianBank } from "@/lib/bank-labels";
 import { fieldErrorsOf, showApiError } from "@/lib/api-error";
 import {
+  startSetupForm,
   toSetupErrors,
-  toSetupForm,
   toSetupPatch,
   validateSetup,
   type SetupErrors,
@@ -33,9 +34,11 @@ interface SetupFormViewProps {
 }
 
 export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
-  const [form, setForm] = useState(() => toSetupForm(settings));
+  const [form, setForm] = useState(() => startSetupForm(settings));
   const [errors, setErrors] = useState<SetupErrors>({});
   const save = useSaveSettings();
+  const { country } = settings.business.address;
+  const labels = bankLabels(country, form.currency);
 
   const set = <K extends keyof SetupForm>(field: K, value: SetupForm[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -109,10 +112,13 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
 
       <Group title="How clients pay you" note="Optional. Prints on your invoices.">
         <FieldGrid>
-          <TextField label="Account name" {...bind("accountName")} />
-          <TextField label="Bank" {...bind("bankName")} />
-          <TextField label="BSB" mono {...bind("bsb")} />
-          <TextField label="Account number" mono {...bind("accountNumber")} />
+          <TextField label={labels.accountName} {...bind("accountName")} />
+          <TextField label={labels.bankName} {...bind("bankName")} />
+          <TextField label={labels.bsb} mono {...bind("bsb")} />
+          <TextField label={labels.accountNumber} mono {...bind("accountNumber")} />
+          {!isAustralianBank(country, form.currency) && (
+            <TextField label={labels.swift} mono {...bind("swift")} />
+          )}
         </FieldGrid>
       </Group>
 

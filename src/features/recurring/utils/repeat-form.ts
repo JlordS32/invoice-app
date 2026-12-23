@@ -3,6 +3,7 @@ import type {
   InvoiceDetail,
   RecurringDto,
   RecurringInput,
+  RecurringPatch,
   Settings,
 } from "@shared/contract";
 import {
@@ -65,3 +66,14 @@ export const toRepeatInput = (form: RepeatForm): RecurringInput => ({
   endDate: form.endDate || null,
   active: form.active,
 });
+
+type RepeatChanges = Omit<RecurringPatch, "version">;
+
+export const changedRepeatFields = (before: RepeatForm, after: RepeatForm): RepeatChanges => {
+  const old = toRepeatInput(before);
+  const next = toRepeatInput(after);
+  const isChanged = (key: string) =>
+    JSON.stringify(old[key as keyof RecurringInput]) !==
+    JSON.stringify(next[key as keyof RecurringInput]);
+  return Object.fromEntries(Object.entries(next).filter(([key]) => isChanged(key)));
+};

@@ -8,11 +8,3 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
     </section>
   );
 }
-
-export function PageFrame({ children }: { children: ReactNode }) {
-  return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(16px,3.6vw,56px)] pt-[clamp(20px,3.4vw,48px)] pb-24">
-      {children}
-    </div>
-  );
-}

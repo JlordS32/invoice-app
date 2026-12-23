@@ -1,4 +1,5 @@
 import type { BankingSettings, InvoiceDetail, TemplateSettings } from "@shared/contract";
+import { bankLabels } from "@/lib/bank-labels";
 import { DENSITY_SPEC } from "../../utils/canvas-style";
 import { PAPER_INK } from "../../utils/contrast";
 import { PaperLabel, PaperNumber } from "./paper-text";
@@ -10,13 +11,13 @@ interface PaperFooterProps {
   signatory: string;
 }
 
-const BANK_ROWS: { key: keyof BankingSettings; label: string }[] = [
-  { key: "accountName", label: "Account name" },
-  { key: "bankName", label: "Bank" },
-  { key: "bsb", label: "BSB" },
-  { key: "accountNumber", label: "Account number" },
-  { key: "payId", label: "PayID" },
-  { key: "swift", label: "SWIFT" },
+const BANK_ROWS: (keyof BankingSettings)[] = [
+  "accountName",
+  "bankName",
+  "bsb",
+  "accountNumber",
+  "payId",
+  "swift",
 ];
 
 export function PaperFooter({ cfg, invoice, banking, signatory }: PaperFooterProps) {
@@ -25,7 +26,7 @@ export function PaperFooter({ cfg, invoice, banking, signatory }: PaperFooterPro
   return (
     <footer className="flow-root px-11 pb-6" style={{ paddingTop: gap }}>
       {cfg.showBank && isPayable && (
-        <BankBlock banking={banking} reference={invoice.number} />
+        <BankBlock banking={banking} invoice={invoice} />
       )}
       {cfg.showNotes && invoice.notes && (
         <div className="mb-4">
@@ -43,14 +44,10 @@ export function PaperFooter({ cfg, invoice, banking, signatory }: PaperFooterPro
   );
 }
 
-function BankBlock({
-  banking,
-  reference,
-}: {
-  banking: BankingSettings;
-  reference: string | null;
-}) {
-  const rows = BANK_ROWS.map(({ key, label }) => ({ label, value: banking[key]?.trim() })).filter(
+function BankBlock({ banking, invoice }: { banking: BankingSettings; invoice: InvoiceDetail }) {
+  const { sender, currency, number: reference } = invoice;
+  const labels = bankLabels(sender.address.country, currency);
+  const rows = BANK_ROWS.map((key) => ({ label: labels[key], value: banking[key]?.trim() })).filter(
     (row) => row.value,
   );
   if (rows.length === 0) return null;

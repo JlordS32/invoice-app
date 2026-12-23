@@ -60,7 +60,7 @@ export function ClientDetailPage() {
 function MissingClient() {
   return (
     <>
-      <PageHeader eyebrow="Client" title="Client not found" />
+      <PageHeader title="Client not found" />
       <EmptyState
         title="This client is not here"
         body="They may have been deleted, or the link is wrong."
@@ -124,7 +124,7 @@ function ClientActivity({ clientId }: { clientId: string }) {
     <Panel title="Activity">
       <div className="px-5 py-4">
         {data ? (
-          <ActivityFeed events={data} />
+          <ActivityFeed events={data} about="client" />
         ) : isPending ? (
           <Skeleton className="h-20" />
         ) : (

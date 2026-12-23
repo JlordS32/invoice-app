@@ -4,9 +4,10 @@ import type { Settings } from "@shared/contract";
 import { focusFirstError } from "@/components/form";
 import { ApiError, showApiError } from "@/lib/api-error";
 import { useSaveSettings } from "../api/settings";
+import { labelsFor } from "../constants/labels";
 import type { FieldErrors, SettingsDraft, SettingsFormApi } from "../types/form";
 import { tidyDays } from "../utils/reminder-days";
-import { listChanges, toSaveDiffs, toSettingsPatch } from "../utils/settings-diff";
+import { listChanges, rebaseDraft, toSaveDiffs, toSettingsPatch } from "../utils/settings-diff";
 import { serverFieldErrors, validateSettings } from "../utils/validate";
 
 const toDraft = ({ business, banking, invoicing, email }: Settings): SettingsDraft => ({
@@ -40,12 +41,11 @@ export const useSettingsForm = (settings: Settings, onInvalid: (path: string) =>
 
   if (saved !== settings) {
     setSaved(settings);
-    setDraft(toDraft(settings));
-    setErrors({});
+    setDraft(rebaseDraft(toDraft(saved), draft, toDraft(settings)));
   }
 
   const changes = useMemo(() => listChanges(toDraft(saved), draft), [saved, draft]);
-  const diffs = useMemo(() => toSaveDiffs(changes), [changes]);
+  const diffs = useMemo(() => toSaveDiffs(changes, labelsFor(draft.business)), [changes, draft.business]);
 
   const update: SettingsFormApi["update"] = (section, patch) => {
     setDraft((prev) => ({ ...prev, [section]: { ...prev[section], ...patch } }));
@@ -72,8 +72,10 @@ export const useSettingsForm = (settings: Settings, onInvalid: (path: string) =>
     if (!check()) return false;
     try {
       const tidied = listChanges(toDraft(saved), tidy(draft));
-      if (tidied.length === 0) setDraft(toDraft(saved));
-      else await saveSettings.mutateAsync(toSettingsPatch(tidied));
+      const latest =
+        tidied.length === 0 ? saved : await saveSettings.mutateAsync(toSettingsPatch(tidied));
+      setSaved(latest);
+      setDraft(toDraft(latest));
       toast.success("Settings saved");
       return true;
     } catch (error) {

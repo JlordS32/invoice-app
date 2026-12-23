@@ -1,10 +1,12 @@
 import type { Currency, InvoiceDetail, Party } from "@shared/contract";
+import { FitText } from "@/components/fit-text";
 import { useSystem } from "@/features/system";
 import { dayInZone } from "@/lib/date";
 import { fmtDate, fmtMoney, fmtTaxId } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { dueLabel, termsLabel } from "../../utils/due-label";
 
+const VALUE_SIZE_PX = 20;
 const EYEBROW = "font-mono text-[11px] tracking-wider text-muted-foreground uppercase";
 
 export function DetailFacts({ invoice }: { invoice: InvoiceDetail }) {
@@ -46,8 +48,8 @@ function Fact({ label, value, note, danger = false }: FactProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <dt className={EYEBROW}>{label}</dt>
-      <dd className="text-[20px] leading-tight font-medium tracking-tight tabular-nums wrap-anywhere">
-        {value}
+      <dd className="leading-tight font-medium tracking-tight tabular-nums">
+        <FitText text={value} maxSize={VALUE_SIZE_PX} />
       </dd>
       <dd
         className={cn(

@@ -1,12 +1,12 @@
 import { toast } from "sonner";
 import type { InvoiceDetail, Settings, SystemInfo } from "@shared/contract";
+import { DrawerBody, DrawerFooter, ProblemNote } from "@/components/drawer";
 import { SwitchField, TextAreaField, TextField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { useRemindInvoice, useSendInvoice } from "../../api/invoices";
 import { useValidatedForm } from "../../hooks/use-validated-form";
 import { NUMBER_PLACEHOLDER, buildEmail, withNumber, type EmailKind } from "../../utils/email-text";
 import { validateEmail } from "../../utils/email-form";
-import { DrawerBody, DrawerFooter } from "../shared/drawer";
 import { ManualSend } from "./manual-send";
 
 interface EmailComposerProps {
@@ -53,7 +53,13 @@ export function EmailComposer({ kind, invoice, settings, system, onClose }: Emai
     <>
       <DrawerBody>
         {!canEmail && (
-          <ManualSend invoice={invoice} hasPdf={canAttach} mail={{ ...form, subject, body }} />
+          <ManualSend
+            kind={kind}
+            invoice={invoice}
+            hasPdf={canAttach}
+            mail={{ ...form, subject, body }}
+            onDone={onClose}
+          />
         )}
         {canEmail && system.demo && (
           <p className="rounded-xl bg-status-pending-bg px-4 py-3 text-[13px] text-status-pending-fg">
@@ -115,6 +121,7 @@ export function EmailComposer({ kind, invoice, settings, system, onClose }: Emai
       </DrawerBody>
       {canEmail && (
         <DrawerFooter>
+          <ProblemNote error={mutation.error} />
           <p className="min-w-0 flex-1 basis-40 text-xs text-muted-foreground wrap-anywhere">
             {system.email.from ? `From ${system.email.from}` : ""}
           </p>

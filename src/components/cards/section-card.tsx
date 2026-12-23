@@ -35,11 +35,11 @@ export function SectionCard({
       <header className="mb-3.5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           {eyebrow && (
-            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
+            <div className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
               {eyebrow}
             </div>
           )}
-          <h2 className="mt-1 text-[18px] font-medium leading-tight tracking-[-0.015em]">
+          <h2 className="text-[18px] font-medium leading-tight tracking-[-0.015em]">
             {title}
           </h2>
         </div>

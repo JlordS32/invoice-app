@@ -1,5 +1,9 @@
 import { cn } from "@/lib/utils";
-import type { SegmentOption } from "../types/template";
+
+export interface SegmentOption<T extends string> {
+  id: T;
+  label: string;
+}
 
 interface SegmentControlProps<T extends string> {
   label: string;

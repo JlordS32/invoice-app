@@ -1,11 +1,21 @@
 import { expect, it } from "vitest";
 import { settingsFixture } from "@/lib/test-fixtures";
-import { toSetupErrors, toSetupForm, toSetupPatch, validateSetup } from "./setup-form";
+import { startSetupForm, toSetupErrors, toSetupForm, toSetupPatch, validateSetup } from "./setup-form";
 
 const form = toSetupForm(settingsFixture);
 
 it("starts from the saved settings", () => {
   expect(form).toMatchObject({ displayName: "Lind Studio", currency: "AUD", nextNumber: 7 });
+});
+
+it("guesses currency and time zone only before the first setup", () => {
+  const place = { timeZone: "Europe/London", language: "en-GB" };
+  const fresh = {
+    ...settingsFixture,
+    business: { ...settingsFixture.business, displayName: "", timezone: "UTC" },
+  };
+  expect(startSetupForm(fresh, place)).toMatchObject({ currency: "GBP", timezone: place.timeZone });
+  expect(startSetupForm(settingsFixture, place).currency).toBe("AUD");
 });
 
 it("puts every answer in its own section", () => {

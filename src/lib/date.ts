@@ -58,6 +58,16 @@ export const monthLabel = (month: string, withYear = false): string => {
 export const quarterOf = (iso: string): number =>
   Math.ceil(Number(iso.slice(5, 7)) / MONTHS_PER_QUARTER);
 
+export const quarterDays = (year: number, quarter: number): { from: string; to: string } => {
+  const lastMonth = quarter * MONTHS_PER_QUARTER;
+  const nextStart =
+    lastMonth === MONTH_NAMES.length ? `${year + 1}-01-01` : `${year}-${pad(lastMonth + 1)}-01`;
+  return {
+    from: `${year}-${pad(lastMonth - MONTHS_PER_QUARTER + 1)}-01`,
+    to: addDays(nextStart, -1),
+  };
+};
+
 export const dayInZone = (moment: number, timeZone: string): string =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone,

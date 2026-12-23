@@ -13,7 +13,7 @@ import {
 } from "../constants/form";
 import type { BillingForm, FieldErrors, ItemRow } from "../types/billing-form";
 import { calcTotals, lineTotal, type InvoiceTotals } from "./money";
-import { parseDecimal, toPriceText } from "./number-input";
+import { parseDecimal, parsePrice, toPriceText } from "./number-input";
 
 let rowCount = 0;
 
@@ -43,6 +43,8 @@ export const blankBilling = (invoicing: InvoicingSettings, clientId: string | nu
   items: [newItemRow()],
 });
 
+export const depositRow = (): ItemRow => ({ ...newItemRow(), name: "Less deposit", price: "-" });
+
 export const billingFrom = (source: BillingSource, clientId: string): BillingForm => ({
   clientId,
   description: source.description,
@@ -64,7 +66,7 @@ export const termsOf = (text: string): number | null => {
 const itemErrors = (item: ItemRow, index: number): FieldErrors => {
   const errors: FieldErrors = {};
   const quantity = parseDecimal(item.quantity, QUANTITY_DECIMALS);
-  const price = parseDecimal(item.price, PRICE_DECIMALS);
+  const price = parsePrice(item.price, PRICE_DECIMALS);
   if (!item.name.trim()) errors[`items.${index}.name`] = "Say what this line is for.";
   else if (item.name.length > MAX_ITEM_NAME_LENGTH)
     errors[`items.${index}.name`] = `Keep it under ${MAX_ITEM_NAME_LENGTH} characters.`;
@@ -72,7 +74,7 @@ const itemErrors = (item: ItemRow, index: number): FieldErrors => {
   else if (quantity <= 0) errors[`items.${index}.quantity`] = "Must be more than 0.";
   else if (quantity > MAX_QUANTITY) errors[`items.${index}.quantity`] = "This is too large.";
   if (price === null) errors[`items.${index}.price`] = "Use a price such as 120 or 99.50.";
-  else if (price > MAX_PRICE) errors[`items.${index}.price`] = "This price is too large.";
+  else if (Math.abs(price) > MAX_PRICE) errors[`items.${index}.price`] = "This price is too large.";
   return errors;
 };
 
@@ -96,6 +98,8 @@ export const validateBilling = (form: BillingForm): FieldErrors => {
   const tax = percentError(form.taxRate);
   if (discount) errors.discountPercent = discount;
   if (tax) errors.taxRate = tax;
+  if (previewTotals(form).subtotal < 0)
+    errors.items = "The lines add up to less than zero. Take off a smaller amount.";
   return Object.assign(errors, ...form.items.map(itemErrors)) as FieldErrors;
 };
 
@@ -109,7 +113,7 @@ export const toBillingBody = (form: BillingForm) => ({
   items: form.items.map((item) => ({
     name: item.name.trim(),
     quantity: parseDecimal(item.quantity, QUANTITY_DECIMALS) ?? 0,
-    price: parseDecimal(item.price, PRICE_DECIMALS) ?? 0,
+    price: parsePrice(item.price, PRICE_DECIMALS) ?? 0,
   })),
 });
 
@@ -118,5 +122,5 @@ export const previewTotals = (form: BillingForm): InvoiceTotals => calcTotals(to
 export const previewLine = (item: ItemRow): number =>
   lineTotal(
     parseDecimal(item.quantity, QUANTITY_DECIMALS) ?? 0,
-    parseDecimal(item.price, PRICE_DECIMALS) ?? 0,
+    parsePrice(item.price, PRICE_DECIMALS) ?? 0,
   );

@@ -30,8 +30,8 @@ const HEAD_CLASS = "h-11 px-3 font-mono text-[11px] font-medium tracking-[0.1em]
 export function ClientTable(props: ClientTableProps) {
   const { clients, currency, dense, selected } = props;
   return (
-    <div className="overflow-hidden rounded-[14px] border border-border bg-card">
-      <Table>
+    <div className="@container overflow-hidden rounded-[14px] border border-border bg-card">
+      <Table className="table-fixed">
         <TableHeader>
           <TableRow className="bg-muted hover:bg-muted">
             <TableHead className="h-11 w-11 pl-4">
@@ -43,12 +43,12 @@ export function ClientTable(props: ClientTableProps) {
               />
             </TableHead>
             <TableHead className={HEAD_CLASS}>Client</TableHead>
-            {!dense && <TableHead className={cn(HEAD_CLASS, "hidden xl:table-cell")}>Place</TableHead>}
-            <TableHead className={cn(HEAD_CLASS, "hidden text-right sm:table-cell")}>Invoiced</TableHead>
-            <TableHead className={cn(HEAD_CLASS, "text-right")}>Owes you</TableHead>
-            <TableHead className={cn(HEAD_CLASS, "hidden text-right md:table-cell")}>Invoices</TableHead>
+            {!dense && <TableHead className={cn(HEAD_CLASS, "hidden w-[18%] @5xl:table-cell")}>Place</TableHead>}
+            <TableHead className={cn(HEAD_CLASS, "hidden w-32 text-right @2xl:table-cell")}>Invoiced</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-32 text-right")}>Owes you</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "hidden w-24 text-right @3xl:table-cell")}>Invoices</TableHead>
             {!dense && (
-              <TableHead className={cn(HEAD_CLASS, "hidden pr-5 text-right lg:table-cell")}>Last invoice</TableHead>
+              <TableHead className={cn(HEAD_CLASS, "hidden w-36 pr-5 text-right @4xl:table-cell")}>Last invoice</TableHead>
             )}
           </TableRow>
         </TableHeader>
@@ -86,9 +86,9 @@ function ClientRow({ client, currency, dense, selected, onToggle }: ClientRowPro
       <TableCell className={cn(cell, "relative z-10 w-11 pl-4")}>
         <RowCheck checked={selected} onToggle={onToggle} ariaLabel={`Select ${client.name}`} />
       </TableCell>
-      <TableCell className={cn(cell, "w-full max-w-0 min-w-32")}>
+      <TableCell className={cn(cell, "min-w-0")}>
         <div className="flex items-center gap-3">
-          <ClientAvatar name={client.name} className={cn("hidden sm:flex", dense && "size-7")} />
+          <ClientAvatar name={client.name} className={cn("hidden @2xl:flex", dense && "size-7")} />
           <div className="min-w-0">
             <Link
               to={`/clients/${client.id}`}
@@ -103,17 +103,17 @@ function ClientRow({ client, currency, dense, selected, onToggle }: ClientRowPro
         </div>
       </TableCell>
       {!dense && (
-        <TableCell className={cn(cell, "hidden text-[13px] text-ink-2 xl:table-cell")}>
+        <TableCell className={cn(cell, "hidden truncate text-[13px] text-ink-2 @5xl:table-cell")}>
           {formatRegion(client.address) || "-"}
         </TableCell>
       )}
-      <TableCell className={cn(figure, "hidden sm:table-cell")}>{fmtMoney(stats.invoiced, currency)}</TableCell>
+      <TableCell className={cn(figure, "hidden @2xl:table-cell")}>{fmtMoney(stats.invoiced, currency)}</TableCell>
       <TableCell className={cn(figure, stats.outstanding > 0 && "text-status-overdue-fg")}>
         {fmtMoney(stats.outstanding, currency)}
       </TableCell>
-      <TableCell className={cn(figure, "hidden md:table-cell")}>{stats.invoiceCount}</TableCell>
+      <TableCell className={cn(figure, "hidden @3xl:table-cell")}>{stats.invoiceCount}</TableCell>
       {!dense && (
-        <TableCell className={cn(cell, "hidden pr-5 text-right text-[13px] text-muted-foreground lg:table-cell")}>
+        <TableCell className={cn(cell, "hidden pr-5 text-right text-[13px] text-muted-foreground @4xl:table-cell")}>
           {stats.lastInvoiceAt ? fmtDate(stats.lastInvoiceAt) : "-"}
         </TableCell>
       )}

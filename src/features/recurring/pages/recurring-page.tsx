@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import type { RecurringDto } from "@shared/contract";
 import { EmptyState, ErrorState, PageHeader, SkeletonBlocks } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
-import { PageFrame } from "@/features/invoices";
+import { PageFrame } from "@/components/layout/page-frame";
+import { showApiError } from "@/lib/api-error";
 import { useSettings } from "@/features/settings";
 import { useSystem } from "@/features/system";
 import { useDeleteRecurring, useRecurring, useUpdateRecurring } from "../api/recurring";
@@ -35,11 +36,18 @@ export function RecurringPage() {
     setEditing(null);
     if (sourceId) setParams({}, { replace: true });
   };
-  const setActive = ({ id }: RecurringDto, active: boolean) =>
+  const reload = async () => {
+    const { data } = await recurring.refetch();
+    const latest = editing !== "new" && data?.find((repeat) => repeat.id === editing?.id);
+    if (latest) setEditing(latest);
+    else closeDrawer();
+  };
+  const setActive = ({ id, version }: RecurringDto, active: boolean) =>
     update.mutate(
-      { id, body: { active } },
+      { id, body: { version, active } },
       {
         onSuccess: () => toast.success(active ? "Repeat invoice resumed." : "Repeat invoice paused."),
+        onError: showApiError,
         onSettled: () => setConfirming(null),
       },
     );
@@ -53,6 +61,7 @@ export function RecurringPage() {
     if (confirming.kind === "resume") return setActive(confirming.repeat, true);
     remove.mutate(confirming.repeat.id, {
       onSuccess: () => toast.success("Repeat invoice deleted."),
+      onError: showApiError,
       onSettled: () => setConfirming(null),
     });
   };
@@ -66,7 +75,6 @@ export function RecurringPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Billing"
         title="Repeat invoices"
         subtitle="They prepare drafts for you to check. Nothing is sent until you send it."
         actions={newButton}
@@ -107,7 +115,7 @@ export function RecurringPage() {
           label="Loading repeat invoices"
           count={3}
           className={GRID}
-          blockClassName="h-24"
+          blockClassName="h-56"
         />
       )}
       {(editing || sourceId) && (
@@ -115,6 +123,7 @@ export function RecurringPage() {
           repeat={editing && editing !== "new" ? editing : undefined}
           invoiceId={editing ? undefined : sourceId}
           onClose={closeDrawer}
+          onReload={() => void reload()}
         />
       )}
       {confirming && (

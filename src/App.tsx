@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { routes } from "@/app/router";
 import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { useTheme } from "@/lib/use-theme";
 
 const queryClient = new QueryClient({
@@ -15,10 +14,8 @@ export default function App() {
   const { dark } = useTheme();
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <RouterProvider router={router} />
-        <Toaster theme={dark ? "dark" : "light"} />
-      </TooltipProvider>
+      <RouterProvider router={router} />
+      <Toaster theme={dark ? "dark" : "light"} />
     </QueryClientProvider>
   );
 }

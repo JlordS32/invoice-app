@@ -1,18 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
+import { focusHeading } from "@/lib/focus";
 
 const GIVE_UP_MS = 5000;
 
 const hasOpenDialog = () =>
   document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
-
-const focusHeading = (main: HTMLElement): boolean => {
-  const heading = main.querySelector("h1");
-  if (!heading) return false;
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
-  return true;
-};
 
 export const useFocusHeading = () => {
   const mainRef = useRef<HTMLElement>(null);

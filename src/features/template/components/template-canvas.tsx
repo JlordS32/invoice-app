@@ -7,6 +7,7 @@ import { PaperFooter } from "./paper/paper-footer";
 import { PaperHeader } from "./paper/paper-header";
 import { PaperItems } from "./paper/paper-items";
 import { PaperParties } from "./paper/paper-parties";
+import { PaperSummary } from "./paper/paper-summary";
 import { PaperTotals } from "./paper/paper-totals";
 import { useFitScale } from "./paper/use-fit-scale";
 
@@ -57,6 +58,7 @@ function Paper({ cfg, settings, invoice, minHeight }: SheetProps & { minHeight?:
   return (
     <article style={{ ...buildCanvasStyle(cfg), minHeight }}>
       <PaperHeader cfg={cfg} invoice={shown} logo={settings.business.logo} />
+      <PaperSummary invoice={shown} cfg={cfg} />
       {shown.status === "void" && (
         <p
           className="mx-11 mt-5 rounded-md border-2 px-4 py-2 text-[13px] font-semibold"

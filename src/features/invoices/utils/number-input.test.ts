@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDecimal, toPriceText } from "./number-input";
+import { parseDecimal, parsePrice, toPriceText } from "./number-input";
 
 describe("typed numbers", () => {
   it("reads what people type", () => {
@@ -16,6 +16,11 @@ describe("typed numbers", () => {
     expect(parseDecimal("-4", 2)).toBeNull();
     expect(parseDecimal("1.234", 2)).toBeNull();
     expect(parseDecimal("1e5", 2)).toBeNull();
+  });
+
+  it("reads a price that takes money off", () => {
+    for (const text of ["-200", "-$200", "$-200", "\u2212200"]) expect(parsePrice(text, 2)).toBe(-200);
+    expect(parsePrice("--2", 2)).toBeNull();
   });
 
   it("shows stored prices the way people write them", () => {

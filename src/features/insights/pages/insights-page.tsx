@@ -2,15 +2,17 @@ import { Illustration } from "@/components/illustration";
 import { Link, useSearchParams } from "react-router-dom";
 import type { ReportSummary } from "@shared/contract";
 import { SectionCard } from "@/components/cards/section-card";
-import { EmptyState, ErrorState, PageHeader, SkeletonBlocks } from "@/components/data-table";
+import { EmptyState, ErrorState, KpiSkeleton, PageHeader, SkeletonBlocks } from "@/components/data-table";
 import { PageFrame } from "@/components/layout/page-frame";
 import { Button } from "@/components/ui/button";
+import { useSettings } from "@/features/settings";
 import { TopClients, useReportSummary, type ReportMonths } from "@/features/reports";
 import { AgingReport } from "../components/aging-report";
 import { InsightsKpis } from "../components/insights-kpis";
 import { MonthlyChart } from "../components/monthly-chart";
 import { MonthlyTable } from "../components/monthly-table";
 import { PeriodPicker } from "../components/period-picker";
+import { QuarterTable } from "../components/quarter-table";
 import { StatusDonut } from "../components/status-donut";
 
 const MONTHS_PARAM = "months";
@@ -27,7 +29,6 @@ export function InsightsPage() {
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Reports"
         title="Insights"
         subtitle="What you billed, what came in, and who still owes you."
         actions={
@@ -40,12 +41,15 @@ export function InsightsPage() {
       {data ? (
         <Report report={data} period={period} />
       ) : isPending ? (
-        <SkeletonBlocks
-          label="Loading insights"
-          count={6}
-          className="grid grid-cols-1 gap-3.5 lg:grid-cols-2"
-          blockClassName="h-32"
-        />
+        <>
+          <KpiSkeleton label="Loading insights" />
+          <SkeletonBlocks
+            label="Loading the tables"
+            count={4}
+            className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+            blockClassName="h-60"
+          />
+        </>
       ) : (
         <ErrorState error={error} onRetry={refetch} />
       )}
@@ -54,6 +58,8 @@ export function InsightsPage() {
 }
 
 function Report({ report, period }: { report: ReportSummary; period: string }) {
+  const { data: settings } = useSettings();
+  const taxLabel = settings?.invoicing.taxLabel || "Tax";
   if (report.statuses.every((slice) => slice.count === 0)) return <NoReport />;
   return (
     <>
@@ -61,12 +67,13 @@ function Report({ report, period }: { report: ReportSummary; period: string }) {
       <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-3.5">
           <MonthlyChart report={report} />
-          <MonthlyTable report={report} />
+          <QuarterTable report={report} taxLabel={taxLabel} />
+          <MonthlyTable report={report} taxLabel={taxLabel} />
         </div>
         <div className="flex min-w-0 flex-col gap-3.5">
           <AgingReport report={report} />
           <StatusDonut report={report} />
-          <SectionCard eyebrow="Most invoiced" title="Top clients">
+          <SectionCard title="Most invoiced clients">
             <TopClients clients={report.topClients} currency={report.currency} />
           </SectionCard>
         </div>

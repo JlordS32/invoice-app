@@ -30,6 +30,20 @@ describe("invoice money", () => {
     expect(calcTotals({ items, discountPercent: 0, taxRate: 0 }).total).toBe(10);
   });
 
+  it("takes a negative line off and rounds halves away from zero", () => {
+    expect(lineTotal(1, -200)).toBe(-200);
+    expect(lineTotal(0.5, -0.01)).toBe(-0.01);
+    const items = [
+      { quantity: 1, price: 1000 },
+      { quantity: 1, price: -200 },
+    ];
+    expect(calcTotals({ items, discountPercent: 0, taxRate: 10 })).toMatchObject({
+      subtotal: 800,
+      taxAmount: 80,
+      total: 880,
+    });
+  });
+
   it("handles part percentages and an empty list", () => {
     expect(
       calcTotals({ items: [{ quantity: 1, price: 99.99 }], discountPercent: 2.5, taxRate: 12.5 }),

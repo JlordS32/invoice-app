@@ -1,4 +1,5 @@
 import { FieldGrid, TextField } from "@/components/form";
+import { DESCRIPTION_FIELD } from "../../constants/form";
 import type { FieldErrors, InvoiceForm } from "../../types/billing-form";
 import { changeDueDate, changeIssueDate, changeTerms } from "../../utils/invoice-form";
 import { FormSection } from "../shared/section";
@@ -19,7 +20,7 @@ export function DetailFields({ form, errors, onPatch }: DetailFieldsProps) {
           wide
           value={form.description}
           error={errors.description}
-          input={{ placeholder: "For example: website refresh" }}
+          input={{ name: DESCRIPTION_FIELD, placeholder: "For example: website refresh" }}
           onChange={(description) => onPatch({ description })}
         />
         <TextField

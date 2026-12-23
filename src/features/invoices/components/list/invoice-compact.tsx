@@ -8,7 +8,7 @@ import type { InvoiceListProps } from "./invoice-list";
 
 export function InvoiceCompact({ invoices, selection, today }: InvoiceListProps) {
   return (
-    <ul className="overflow-hidden rounded-[14px] border border-border bg-card">
+    <ul className="@container overflow-hidden rounded-[14px] border border-border bg-card">
       {invoices.map((invoice) => (
         <CompactRow
           key={invoice.id}
@@ -26,7 +26,7 @@ function CompactRow({ invoice, isSelected, onToggle }: InvoiceItemProps) {
   return (
     <li
       className={cn(
-        "relative grid grid-cols-[20px_110px_minmax(0,1fr)_64px_120px_minmax(110px,auto)] items-center gap-4 border-b border-hairline px-4 py-2.5 last:border-b-0 hover:bg-surface-hover/60",
+        "relative grid grid-cols-[20px_96px_minmax(0,1fr)_56px_92px_104px] items-center gap-3 @4xl:grid-cols-[20px_110px_minmax(0,1fr)_64px_110px_minmax(120px,auto)] @4xl:gap-4 border-b border-hairline px-4 py-2.5 last:border-b-0 hover:bg-surface-hover/60",
         isSelected && "bg-primary/5",
       )}
     >

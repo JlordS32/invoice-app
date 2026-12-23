@@ -1,13 +1,12 @@
+import { useState } from "react";
 import { toast } from "sonner";
 import type { RecurringDto, Settings } from "@shared/contract";
 import { ConfirmDialog } from "@/components/data-table";
+import { Drawer, DrawerBody, DrawerFooter, ProblemNote } from "@/components/drawer";
 import { FieldGrid, SelectField, TextField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import {
   ClientField,
-  Drawer,
-  DrawerBody,
-  DrawerFooter,
   FormSection,
   MoneyFields,
   TermsField,
@@ -16,7 +15,12 @@ import {
 } from "@/features/invoices";
 import { useCreateRecurring, useUpdateRecurring } from "../api/recurring";
 import { FREQUENCY_OPTIONS } from "../constants/frequency";
-import { toRepeatInput, validateRepeat, type RepeatForm } from "../utils/repeat-form";
+import {
+  changedRepeatFields,
+  toRepeatInput,
+  validateRepeat,
+  type RepeatForm,
+} from "../utils/repeat-form";
 
 interface RepeatFormSheetProps {
   initial: () => RepeatForm;
@@ -24,15 +28,17 @@ interface RepeatFormSheetProps {
   today: string;
   repeat?: RecurringDto;
   onClose: () => void;
+  onReload: () => void;
 }
 
 export function RepeatFormSheet(props: RepeatFormSheetProps) {
-  const { initial, settings, today, repeat, onClose } = props;
+  const { initial, settings, today, repeat, onClose, onReload } = props;
+  const [start] = useState(initial);
   const create = useCreateRecurring();
   const update = useUpdateRecurring();
   const isSaving = create.isPending || update.isPending;
   const { form, patch, errors, check, showServerErrors, isDirty } = useValidatedForm(
-    initial,
+    () => start,
     validateRepeat,
   );
   const guard = useUnsavedGuard(isDirty, onClose);
@@ -40,10 +46,12 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
 
   const submit = async () => {
     if (!check()) return;
-    const body = toRepeatInput(form);
+    const changes = changedRepeatFields(start, form);
+    if (repeat && Object.keys(changes).length === 0) return onClose();
     try {
-      if (repeat) await update.mutateAsync({ id: repeat.id, body });
-      else await create.mutateAsync(body);
+      if (repeat) {
+        await update.mutateAsync({ id: repeat.id, body: { ...changes, version: repeat.version } });
+      } else await create.mutateAsync(toRepeatInput(form));
       toast.success(repeat ? "Repeat invoice saved." : "Repeat invoice created.");
       onClose();
     } catch (error) {
@@ -53,9 +61,8 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
 
   return (
     <Drawer
-      side="left"
-      eyebrow={repeat ? "Editing" : "New"}
-      title="Repeat invoice"
+      width="wide"
+      title={repeat ? "Edit repeat invoice" : "New repeat invoice"}
       description="Each time, it makes a draft for you to check. Nothing is sent for you."
       onClose={guard.requestClose}
     >
@@ -120,10 +127,11 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
         />
       </DrawerBody>
       <DrawerFooter>
-        <p role="status" className="text-[13px] font-medium text-status-overdue-fg">
+        <ProblemNote error={create.error ?? update.error} onReload={onReload} />
+        <p role="status" className="min-w-0 flex-1 text-[13px] font-medium text-status-overdue-fg">
           {Object.keys(errors).length > 0 && "Please check the marked fields."}
         </p>
-        <Button className="max-sm:w-full" disabled={isSaving} onClick={() => void submit()}>
+        <Button className="max-sm:w-full short:w-auto" disabled={isSaving} onClick={() => void submit()}>
           {isSaving ? "Saving..." : repeat ? "Save changes" : "Create repeat invoice"}
         </Button>
       </DrawerFooter>
@@ -132,6 +140,7 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
         title="Close without saving?"
         body="Your changes to this repeat invoice will be lost."
         confirmLabel="Close without saving"
+        cancelLabel="Keep editing"
         destructive
       />
     </Drawer>

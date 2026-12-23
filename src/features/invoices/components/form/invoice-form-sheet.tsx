@@ -1,5 +1,6 @@
 import type { InvoiceDetail, Settings } from "@shared/contract";
 import { ConfirmDialog } from "@/components/data-table";
+import { Drawer, DrawerBody } from "@/components/drawer";
 import { useSaveInvoice, type SaveMode } from "../../hooks/use-save-invoice";
 import { useUnsavedGuard } from "../../hooks/use-unsaved-guard";
 import { useValidatedForm } from "../../hooks/use-validated-form";
@@ -11,7 +12,6 @@ import {
   validateInvoice,
 } from "../../utils/invoice-form";
 import { invoiceName } from "../../utils/lifecycle";
-import { Drawer, DrawerBody } from "../shared/drawer";
 import { FormSection } from "../shared/section";
 import { ClientField } from "./client-field";
 import { DetailFields } from "./detail-fields";
@@ -22,20 +22,22 @@ import { MoneyFields } from "./money-fields";
 interface InvoiceFormSheetProps {
   settings: Settings;
   today: string;
+  canEmail: boolean;
   invoice?: InvoiceDetail;
   clientId?: string;
   onClose: () => void;
   onEmail: (invoiceId: string) => void;
+  onReload: () => void;
 }
 
 export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
-  const { settings, today, invoice, clientId, onClose, onEmail } = props;
+  const { settings, today, canEmail, invoice, clientId, onClose, onEmail, onReload } = props;
   const isDraft = !invoice || invoice.status === "draft";
   const { form, patch, errors, check, showServerErrors, isDirty } = useValidatedForm(
     () => (invoice ? invoiceToForm(invoice) : blankInvoiceForm(settings, today, clientId ?? null)),
     validateInvoice,
   );
-  const { save, isSaving } = useSaveInvoice(invoice);
+  const { save, isSaving, error } = useSaveInvoice(invoice);
   const guard = useUnsavedGuard(isDirty, onClose);
   const currency = invoice?.currency ?? settings.business.currency;
 
@@ -45,16 +47,15 @@ export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
       const saved = await save(toInvoiceInput(form), mode);
       if (mode === "email") onEmail(saved.id);
       else onClose();
-    } catch (error) {
-      showServerErrors(error);
+    } catch (problem) {
+      showServerErrors(problem);
     }
   };
 
   return (
     <Drawer
-      side="left"
-      eyebrow={invoice ? "Editing" : "New"}
-      title={invoice ? invoiceName(invoice) : "New invoice"}
+      width="wide"
+      title={invoice ? `Edit ${isDraft ? "draft" : invoiceName(invoice)}` : "New invoice"}
       description={
         isDraft
           ? "It gets its number when you send it."
@@ -99,14 +100,18 @@ export function InvoiceFormSheet(props: InvoiceFormSheetProps) {
         currency={currency}
         isDraft={isDraft}
         isSaving={isSaving}
+        canEmail={canEmail}
+        error={error}
         errorCount={Object.keys(errors).length}
         onSave={(mode) => void submit(mode)}
+        onReload={onReload}
       />
       <ConfirmDialog
         {...guard.dialog}
         title="Close without saving?"
         body="Your changes to this invoice will be lost."
         confirmLabel="Close without saving"
+        cancelLabel="Keep editing"
         destructive
       />
     </Drawer>

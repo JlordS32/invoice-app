@@ -1,4 +1,5 @@
 import type { Currency, Settings, SettingsPatch } from "@shared/contract";
+import { UNKNOWN_ZONE, browserPlace, guessCurrency } from "./guess-place";
 
 export interface SetupForm {
   displayName: string;
@@ -13,6 +14,7 @@ export interface SetupForm {
   bankName: string;
   bsb: string;
   accountNumber: string;
+  swift: string;
   prefix: string;
   nextNumber: number;
 }
@@ -32,6 +34,7 @@ const PATHS: Record<keyof SetupForm, keyof Settings> = {
   bankName: "banking",
   bsb: "banking",
   accountNumber: "banking",
+  swift: "banking",
   prefix: "invoicing",
   nextNumber: "invoicing",
 };
@@ -46,6 +49,16 @@ export const toSetupForm = (settings: Settings): SetupForm =>
       (settings[PATHS[field]] as unknown as Record<string, unknown>)[field],
     ]),
   ) as unknown as SetupForm;
+
+export const startSetupForm = (settings: Settings, place = browserPlace()): SetupForm => {
+  const form = toSetupForm(settings);
+  if (form.displayName) return form;
+  return {
+    ...form,
+    currency: guessCurrency(place) ?? form.currency,
+    timezone: form.timezone === UNKNOWN_ZONE ? place.timeZone : form.timezone,
+  };
+};
 
 export const toSetupPatch = (form: SetupForm): SettingsPatch => {
   const patch: Record<string, Record<string, unknown>> = {};

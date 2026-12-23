@@ -3,4 +3,5 @@ export { TextField, TextAreaField } from "./text-field";
 export { NumberField, ParsedField } from "./parsed-field";
 export { SelectField } from "./select-field";
 export { SwitchField } from "./switch-field";
-export { focusFirstError } from "./focus-first-error";
+export { focusField, focusFirstError } from "./focus-first-error";
+export { SegmentControl, type SegmentOption } from "./segment-control";

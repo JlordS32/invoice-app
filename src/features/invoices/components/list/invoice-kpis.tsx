@@ -1,5 +1,5 @@
 import type { ReportSummary } from "@shared/contract";
-import { ErrorState, KpiRow, SkeletonBlocks, type KpiItem } from "@/components/data-table";
+import { ErrorState, KpiRow, KpiSkeleton, type KpiItem } from "@/components/data-table";
 import { useReportSummary } from "@/features/reports";
 import { fmtMoney } from "@/lib/format";
 import { countOf } from "../../utils/count-of";
@@ -35,12 +35,5 @@ export function InvoiceKpis() {
   const { data, error, refetch } = useReportSummary();
   if (data) return <KpiRow items={buildKpis(data)} />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  return (
-    <SkeletonBlocks
-      label="Loading totals"
-      count={4}
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      blockClassName="h-9"
-    />
-  );
+  return <KpiSkeleton label="Loading totals" />;
 }

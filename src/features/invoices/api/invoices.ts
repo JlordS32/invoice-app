@@ -8,7 +8,7 @@ import type {
   InvoiceSummary,
   PaymentInput,
 } from "@shared/contract";
-import { showApiError } from "@/lib/api-error";
+import { isChangedElsewhere, showApiError } from "@/lib/api-error";
 import { runBatch } from "@/lib/batch-result";
 import { apiUrl, fetchAll, http } from "@/lib/http";
 import { keys, refreshMoney } from "@/lib/query-keys";
@@ -42,7 +42,9 @@ const useInvoiceMutation = <V>(mutationFn: (vars: V) => Promise<InvoiceDetail>) 
       await refreshMoney(qc);
       qc.setQueryData(keys.invoice(invoice.id), invoice);
     },
-    onError: showApiError,
+    onError: (error) => {
+      if (isChangedElsewhere(error)) void qc.invalidateQueries({ queryKey: keys.invoices });
+    },
   });
 };
 

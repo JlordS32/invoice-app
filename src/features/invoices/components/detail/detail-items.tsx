@@ -32,7 +32,7 @@ export function DetailItems({ invoice }: { invoice: InvoiceDetail }) {
               key={item.id}
               className="border-b border-hairline align-top max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-4"
             >
-              <td className="py-3 font-medium wrap-anywhere max-sm:pb-0">{item.name}</td>
+              <td className="py-3 font-medium whitespace-pre-line wrap-anywhere max-sm:pb-0">{item.name}</td>
               <td className="py-3 pl-4 text-right font-mono tabular-nums max-sm:order-2 max-sm:pt-0.5 max-sm:pl-0 max-sm:text-left max-sm:text-xs max-sm:text-ink-2">
                 {fmtQuantity(item.quantity)}
                 <span className="sm:hidden"> x {fmtMoney(item.price, currency)}</span>

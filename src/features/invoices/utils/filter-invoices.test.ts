@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { invoice, settings, TODAY } from "../testing/fixtures";
 import { buildEmail, mailtoUrl, withNumber } from "./email-text";
-import { filterInvoices, type InvoiceFilter } from "./filter-invoices";
+import { filterInvoices, toExportFilter, type InvoiceFilter } from "./filter-invoices";
 
 const all: InvoiceFilter = { query: "", statuses: [], sort: "newest", range: "all" };
 const list = [
@@ -23,6 +23,20 @@ describe("filterInvoices", () => {
     expect(idsFor({})).toEqual(["b", "a", "c"]);
     expect(idsFor({ statuses: ["draft"] })).toEqual(["c"]);
     expect(idsFor({ range: "year" })).toEqual(["b", "a"]);
+  });
+});
+
+describe("toExportFilter", () => {
+  it("asks the server for what the list shows", () => {
+    const filter = { ...all, query: " harbour ", statuses: ["paid" as const], range: "quarter" as const };
+    expect(toExportFilter(filter, TODAY, false)).toEqual({
+      q: "harbour",
+      status: ["paid"],
+      from: "2026-04-01",
+      to: "2026-06-30",
+      sort: "newest",
+      archived: false,
+    });
   });
 });
 

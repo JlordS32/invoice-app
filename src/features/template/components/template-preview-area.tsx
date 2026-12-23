@@ -11,9 +11,9 @@ export function TemplatePreviewArea({ cfg, settings }: TemplatePreviewAreaProps)
   const paper = PAPER_SIZE_OPTIONS.find((option) => option.id === cfg.paperSize);
   return (
     <section aria-label="Live preview" className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center justify-between gap-3 px-1 text-[11px] text-muted-foreground">
-        <span className="font-mono tracking-[0.14em] uppercase">Live preview · {paper?.label}</span>
+      <div className="flex items-center justify-between gap-3 px-1 text-xs text-muted-foreground">
         <span>Sample client and items</span>
+        <span>{paper?.label}</span>
       </div>
       <div
         role="img"

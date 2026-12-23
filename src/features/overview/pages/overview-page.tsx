@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { InvoiceSummary, ReportSummary } from "@shared/contract";
 import { SectionCard } from "@/components/cards/section-card";
-import { ErrorState, SkeletonBlocks } from "@/components/data-table";
+import { ErrorState, KpiSkeleton, SkeletonBlocks } from "@/components/data-table";
 import { PageFrame } from "@/components/layout/page-frame";
 import { ClientFormDrawer, useClients } from "@/features/clients";
 import { useInvoices } from "@/features/invoices";
@@ -37,12 +37,15 @@ export function OverviewPage() {
           onRetry={() => failed.forEach((query) => void query.refetch())}
         />
       ) : !report.data || !invoices.data || !clients.data ? (
-        <SkeletonBlocks
-          label="Loading overview"
-          count={4}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-          blockClassName="h-28"
-        />
+        <>
+          <KpiSkeleton label="Loading overview" />
+          <SkeletonBlocks
+            label="Loading your lists"
+            count={4}
+            className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+            blockClassName="h-48"
+          />
+        </>
       ) : invoices.data.length === 0 ? (
         <FirstSteps hasClients={clients.data.length > 0} onNewClient={newClient} />
       ) : (
@@ -89,8 +92,7 @@ function Dashboard({ report, invoices }: { report: ReportSummary; invoices: Invo
             noteOf={(invoice) => `Dated ${fmtDate(invoice.createdAt)}`}
           />
           <SectionCard
-            eyebrow="Most invoiced"
-            title="Top clients"
+            title="Most invoiced clients"
             action={<SeeAll to="/clients" label="See all clients" />}
           >
             <TopClients clients={report.topClients} currency={report.currency} />

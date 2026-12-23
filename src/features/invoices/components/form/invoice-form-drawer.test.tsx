@@ -66,13 +66,20 @@ describe("InvoiceFormDrawer", () => {
     ]);
   });
 
+  it("says before saving that email is not set up", async () => {
+    await open();
+    expect(screen.getByRole("button", { name: "Save and continue" })).toBeTruthy();
+    expect(screen.getByText(/Email isn't set up/)).toBeTruthy();
+  });
+
   it("asks the server to issue when marking as sent", async () => {
     const { calls, onClose, user } = await open(
       { "POST /invoices": { status: 201, body: invoice() } },
       { clientId: client.id },
     );
     await fill(user);
-    await user.click(screen.getByRole("button", { name: /mark as sent/i }));
+    await user.click(screen.getByRole("button", { name: "More ways to save" }));
+    await user.click(screen.getByRole("menuitem", { name: "Save and mark as sent" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(postsTo(calls, "POST /invoices")[0]).toMatchObject({ body: { issue: true } });
   });
@@ -111,6 +118,61 @@ describe("InvoiceFormDrawer", () => {
     expect(onClose).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Close without saving" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("keeps what was typed when the invoice changed somewhere else, and can reload", async () => {
+    const error = { code: "invoice_changed", message: "Changed", details: null };
+    const { calls, onClose, user } = await open(
+      {
+        "GET /invoices/i_1": { body: invoice({ version: 3 }) },
+        "PATCH /invoices/i_1": { status: 409, body: { error } },
+      },
+      { invoice: { id: "i_1" } },
+    );
+    const about = screen.getByLabelText("What is this invoice for");
+    await user.clear(about);
+    await user.type(about, "Mine");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("This was changed somewhere else.")).toBeTruthy();
+    expect(postsTo(calls, "PATCH /invoices/i_1")[0]).toMatchObject({ body: { version: 3 } });
+    expect(about).toHaveProperty("value", "Mine");
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Reload it" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("What is this invoice for")).toHaveProperty(
+        "value",
+        "Website refresh",
+      ),
+    );
+  });
+
+  it("takes a deposit off, but never below zero", async () => {
+    const { calls, user } = await open({}, { clientId: client.id });
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Take off a deposit" }));
+    const price = screen.getAllByLabelText("Price each")[1];
+    await user.clear(price);
+    await user.type(price, "-500");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(postsTo(calls, "POST /invoices")).toHaveLength(0);
+    expect(screen.getByText(/less than zero/)).toBeTruthy();
+  });
+
+  it("makes a new client from the typed name with the keyboard alone", async () => {
+    const added = { ...client, id: "c_2", name: "Harbour Bakery" };
+    const { calls, user } = await open({ "POST /clients": { status: 201, body: added } });
+    await user.click(screen.getByLabelText("Client"));
+    await user.type(screen.getByRole("combobox", { name: "Search clients" }), "Harbour Bakery");
+    expect(screen.getByRole("option", { name: 'Create "Harbour Bakery"' })).toBeTruthy();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByLabelText(/Client name/)).toHaveProperty("value", "Harbour Bakery");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Email")));
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText("What is this invoice for")),
+    );
+    expect(postsTo(calls, "POST /clients")[0]).toMatchObject({ body: { name: "Harbour Bakery" } });
+    expect(postsTo(calls, "POST /invoices")).toHaveLength(0);
   });
 
   it("shows the client of a sent invoice but never offers to change it", async () => {

@@ -1,13 +1,16 @@
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { ClientDto, Currency } from "@shared/contract";
-import { PageHeader } from "@/components/data-table";
+import { PageHeader, type ArchiveBucket } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
-import { exportUrl } from "@/features/system";
+import { ExportButton } from "@/features/system";
 import { fmtMoney } from "@/lib/format";
 
 interface ClientsPageHeaderProps {
   clients: ClientDto[] | undefined;
   currency: Currency | undefined;
+  bucket: ArchiveBucket;
+  search: string | undefined;
+  hasCountryFilter: boolean;
   onAdd: () => void;
 }
 
@@ -17,22 +20,24 @@ const buildSubtitle = (clients: ClientDto[], currency: Currency) => {
   return owed > 0 ? `${count}, owing you ${fmtMoney(owed, currency)}.` : `${count}. Nobody owes you anything.`;
 };
 
-export function ClientsPageHeader({ clients, currency, onAdd }: ClientsPageHeaderProps) {
+export function ClientsPageHeader(props: ClientsPageHeaderProps) {
+  const { clients, currency, bucket, search, hasCountryFilter, onAdd } = props;
   const hasClients = clients !== undefined && clients.length > 0;
   return (
     <PageHeader
-      eyebrow="Directory"
       title="Clients"
       subtitle={hasClients && currency ? buildSubtitle(clients, currency) : "The people you invoice."}
       actions={
         <>
           {hasClients && (
-            <Button variant="outline" asChild>
-              <a href={exportUrl("clients")} download>
-                <Download aria-hidden />
-                Export CSV
-              </a>
-            </Button>
+            <ExportButton
+              kind="clients"
+              filter={{ q: search, archived: bucket === "archived" }}
+              isFiltered={search !== undefined}
+              bucket={bucket}
+              hasArchived={clients.some((client) => client.archived)}
+              note={hasCountryFilter ? "every country" : undefined}
+            />
           )}
           <Button onClick={onAdd}>
             <Plus aria-hidden />

@@ -84,6 +84,7 @@ export const clientFixture: ClientDto = {
 };
 
 export const invoiceFixture: InvoiceSummary = {
+  version: 1,
   id: "i1",
   number: "INV-0006",
   status: "pending",

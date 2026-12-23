@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -21,7 +21,9 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
   const current = results[Math.min(active, results.length - 1)];
   const incomplete = invoices.isError || clients.isError;
 
+  const hasOpened = useRef(false);
   const open = (to: string) => {
+    hasOpened.current = true;
     onClose();
     navigate(to);
   };
@@ -40,7 +42,9 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          if (hasOpened.current) event.preventDefault();
+        }}
         className="top-[12dvh] max-h-[76dvh] max-w-[560px] translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0"
       >
         <DialogTitle className="sr-only">Search</DialogTitle>

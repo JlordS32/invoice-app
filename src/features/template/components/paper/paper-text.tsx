@@ -13,11 +13,17 @@ export function PaperLabel({ children, className }: { children: ReactNode; class
   );
 }
 
-export function PaperNumber({ children, className }: { children: ReactNode; className?: string }) {
+interface PaperNumberProps {
+  children: ReactNode;
+  className?: string;
+  color?: string;
+}
+
+export function PaperNumber({ children, className, color }: PaperNumberProps) {
   return (
     <span
       className={cn("[overflow-wrap:anywhere] tabular-nums", className)}
-      style={{ fontFamily: "var(--paper-num-font)" }}
+      style={{ fontFamily: "var(--paper-num-font)", color }}
     >
       {children}
     </span>

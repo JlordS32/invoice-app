@@ -11,9 +11,10 @@ export function PrintPage() {
   const { id } = useParams<{ id: string }>();
   const invoice = useInvoice(id);
   const settings = useSettings();
+  const hasBoth = Boolean(invoice.data && settings.data);
   const error = invoice.error ?? settings.error;
 
-  if (error) {
+  if (error && !hasBoth) {
     const retry = () => {
       void invoice.refetch();
       void settings.refetch();

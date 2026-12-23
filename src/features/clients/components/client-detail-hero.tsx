@@ -21,7 +21,7 @@ export function ClientDetailHero({
   const ArchiveIcon = client.archived ? ArchiveRestore : Archive;
   return (
     <PageHeader
-      eyebrow={client.archived ? "Client · Archived" : "Client"}
+      eyebrow={client.archived ? "Archived" : undefined}
       title={<span className="wrap-anywhere">{client.name}</span>}
       actions={
         <>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { settingsFixture } from "@/lib/test-fixtures";
-import { listChanges, toSaveDiffs, toSettingsPatch } from "./settings-diff";
+import { listChanges, rebaseDraft, toSaveDiffs, toSettingsPatch } from "./settings-diff";
 import { serverFieldErrors, validateSettings } from "./validate";
 
 const changed = {
@@ -27,6 +27,22 @@ describe("settings changes", () => {
     expect(diffs).toContainEqual(
       expect.objectContaining({ before: "Lind Studio", after: "Lind and Co" }),
     );
+  });
+});
+
+describe("settings that change while you type", () => {
+  it("keeps your edits and takes the rest", () => {
+    const latest = {
+      ...settingsFixture,
+      invoicing: { ...settingsFixture.invoicing, nextNumber: 99, paymentTerms: 7 },
+    };
+    const next = rebaseDraft(settingsFixture, changed, latest);
+    expect(next.invoicing).toMatchObject({ nextNumber: 99, paymentTerms: 30, taxRegistered: true });
+    expect(next.business.displayName).toBe("Lind and Co");
+    expect(Object.keys(toSettingsPatch(listChanges(latest, next)).invoicing ?? {})).toEqual([
+      "paymentTerms",
+      "taxRegistered",
+    ]);
   });
 });
 

@@ -1,5 +1,5 @@
 import type { TemplateSettings } from "@shared/contract";
-import type { SegmentOption } from "../types/template";
+import type { SegmentOption } from "@/components/form";
 
 type Options<K extends keyof TemplateSettings> = SegmentOption<TemplateSettings[K] & string>[];
 

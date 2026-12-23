@@ -1,6 +1,11 @@
 import { Link } from "react-router-dom";
 import type { TemplateSettings } from "@shared/contract";
-import { SwitchField, TextAreaField } from "@/components/form";
+import {
+  SegmentControl,
+  SwitchField,
+  TextAreaField,
+  type SegmentOption,
+} from "@/components/form";
 import {
   ACCENT_OPTIONS,
   DENSITY_OPTIONS,
@@ -10,9 +15,8 @@ import {
   PAPER_SIZE_OPTIONS,
   SURFACE_OPTIONS,
 } from "../constants/template";
-import type { SegmentOption, UpdateTemplate } from "../types/template";
+import type { UpdateTemplate } from "../types/template";
 import { HeaderStyleCards } from "./header-style-cards";
-import { SegmentControl } from "./segment-control";
 import { SwatchGrid } from "./swatch-grid";
 import { ControlRow, TemplateControlSection } from "./template-control-section";
 
@@ -46,9 +50,9 @@ export function TemplateControls({ cfg, update }: TemplateControlsProps) {
   );
 
   return (
-    <div className="flex flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-32px)] lg:overflow-y-auto lg:pr-1.5">
+    <div className="@container flex flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-32px)] lg:overflow-y-auto lg:pr-1.5">
       <TemplateControlSection title="Theme" hint="Colour and overall style.">
-        <ControlRow label="Accent">
+        <ControlRow label="Accent" stack>
           <SwatchGrid
             label="Accent colour"
             value={cfg.accent}

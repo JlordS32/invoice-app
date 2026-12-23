@@ -1,6 +1,7 @@
 import type { RecurringDto } from "@shared/contract";
 import { ErrorState, SkeletonBlocks } from "@/components/data-table";
-import { Drawer, DrawerBody, useInvoice } from "@/features/invoices";
+import { Drawer, DrawerBody } from "@/components/drawer";
+import { useInvoice } from "@/features/invoices";
 import { useSettings } from "@/features/settings";
 import { useSystem } from "@/features/system";
 import { blankRepeat, repeatFromInvoice, repeatToForm } from "../utils/repeat-form";
@@ -10,9 +11,10 @@ interface RepeatDrawerProps {
   repeat?: RecurringDto;
   invoiceId?: string;
   onClose: () => void;
+  onReload: () => void;
 }
 
-export function RepeatDrawer({ repeat, invoiceId, onClose }: RepeatDrawerProps) {
+export function RepeatDrawer({ repeat, invoiceId, onClose, onReload }: RepeatDrawerProps) {
   const settings = useSettings();
   const system = useSystem();
   const invoice = useInvoice(invoiceId);
@@ -30,18 +32,19 @@ export function RepeatDrawer({ repeat, invoiceId, onClose }: RepeatDrawerProps) 
     };
     return (
       <RepeatFormSheet
+        key={repeat?.version}
         initial={initial}
         settings={settingsNow}
         today={today}
         repeat={repeat}
         onClose={onClose}
+        onReload={onReload}
       />
     );
   }
   return (
     <Drawer
-      side="left"
-      eyebrow="New"
+      width="wide"
       title="Repeat invoice"
       description="Getting your details ready."
       onClose={onClose}

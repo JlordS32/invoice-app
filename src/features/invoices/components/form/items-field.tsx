@@ -1,11 +1,11 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import type { Currency } from "@shared/contract";
 import { TextField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { fmtMoney } from "@/lib/format";
 import { MAX_ITEMS } from "../../constants/form";
 import type { FieldErrors, ItemRow } from "../../types/billing-form";
-import { newItemRow, previewLine } from "../../utils/billing-form";
+import { depositRow, newItemRow, previewLine } from "../../utils/billing-form";
 
 interface ItemsFieldProps {
   items: ItemRow[];
@@ -15,6 +15,7 @@ interface ItemsFieldProps {
 }
 
 export function ItemsField({ items, errors, currency, onChange }: ItemsFieldProps) {
+  const isFull = items.length >= MAX_ITEMS;
   const patchRow = (key: string, changes: Partial<ItemRow>) =>
     onChange(items.map((item) => (item.key === key ? { ...item, ...changes } : item)));
   return (
@@ -41,15 +42,26 @@ export function ItemsField({ items, errors, currency, onChange }: ItemsFieldProp
           {errors.items}
         </p>
       )}
-      <Button
-        type="button"
-        variant="outline"
-        disabled={items.length >= MAX_ITEMS}
-        onClick={() => onChange([...items, newItemRow()])}
-      >
-        <Plus className="size-4" aria-hidden />
-        Add a line
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isFull}
+          onClick={() => onChange([...items, newItemRow()])}
+        >
+          <Plus aria-hidden />
+          Add a line
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={isFull}
+          onClick={() => onChange([...items, depositRow()])}
+        >
+          <Minus aria-hidden />
+          Take off a deposit
+        </Button>
+      </div>
     </div>
   );
 }
