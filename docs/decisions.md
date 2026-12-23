@@ -6,13 +6,13 @@ ADR-lite. One short entry per non-obvious choice.
 
 **Date:** 2026-05-19. **Status:** accepted.
 
-User picked Express. Familiar ecosystem, huge middleware catalog, fine for a small CRUD app. Cost: slightly more boilerplate vs Hono; types are weaker in places (e.g. `req.params` is `string | string[]` in Express 5 typings - we cast with `String(...)`).
+Express was the pick. Familiar ecosystem, huge middleware catalog, fine for a small CRUD app. Cost: slightly more boilerplate vs Hono; types are weaker in places (e.g. `req.params` is `string | string[]` in Express 5 typings - we cast with `String(...)`).
 
 ## 2. better-sqlite3 over libsql / node:sqlite
 
 **Date:** 2026-05-19. **Status:** accepted.
 
-First tried `better-sqlite3@11`, which failed to build on Node 25. Briefly switched to `@libsql/client` (prebuilt wasm). User asked to revert - `better-sqlite3@12` ships Node 25 prebuilts, so we use that. Sync API is a feature: drizzle calls are simpler, no async overhead for a single-process SQLite app.
+First tried `better-sqlite3@11`, which failed to build on Node 25. Briefly switched to `@libsql/client` (prebuilt wasm). Went back, because `better-sqlite3@12` ships Node 25 prebuilts, so we use that. Sync API is a feature: drizzle calls are simpler, no async overhead for a single-process SQLite app.
 
 ## 3. Drizzle over Prisma
 
@@ -54,7 +54,7 @@ Synchronous, no PII stored. Good enough to gate the UI. When we wire real paymen
 
 **Date:** 2026-05-19. **Status:** replaced by 14.
 
-User stated "small application". Adding auth now would block delivery. CORS is restricted to the dev origin; for any public deployment, add auth before opening the firewall.
+It is a small application. Adding auth now would block delivery. CORS is restricted to the dev origin; for any public deployment, add auth before opening the firewall.
 
 ## 10. `clientId` FK uses `RESTRICT`, not `CASCADE`
 
