@@ -63,6 +63,7 @@ Open http://localhost:8787. Choose **Look around with sample data** to try it, o
 - **Records that stay put.** An issued invoice keeps the client and business details from that day.
 - **Repeat invoices.** The app prepares the draft on the day. You check it and send it.
 - **Reminders.** Send one yourself, or let the app do it 3, 7 and 14 days after the due date.
+- **Tax time.** Sales and tax by quarter, by invoice date or by payment date, and CSV files for your accountant.
 - **Search from anywhere.** Press <kbd>/</kbd> to find a client or an invoice.
 
 <p align="center">
@@ -87,6 +88,7 @@ Without any setup you can make invoices, print them and record payments.
 
 - It is made for one business, with one currency and one tax rate on each invoice.
 - Tax goes on top of your prices. It does not do tax-inclusive prices.
+- There are no quotes or credit notes. To correct a paid invoice, remove the payment, change it and record the payment again. To ask for a deposit, send it as its own invoice and take it off the final one with a line below zero.
 - It records payments. It does not take card payments or read your bank account.
 - The computer has to be on for automatic reminders.
 - It is not tax or legal advice. Check what an invoice needs where you live.
