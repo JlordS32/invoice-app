@@ -88,7 +88,7 @@ Without any setup you can make invoices, print them and record payments.
 
 - It is made for one business, with one currency and one tax rate on each invoice.
 - Tax goes on top of your prices. It does not do tax-inclusive prices.
-- There are no quotes or credit notes. To correct a paid invoice, remove the payment, change it and record the payment again. To ask for a deposit, send it as its own invoice and take it off the final one with a line below zero.
+- There are no quotes or credit notes. To correct a paid invoice, remove the payment, change it and record the payment again. To ask for a deposit, send it as its own invoice and take it off the final one with **Take off a deposit**.
 - It records payments. It does not take card payments or read your bank account.
 - The computer has to be on for automatic reminders.
 - It is not tax or legal advice. Check what an invoice needs where you live.

@@ -25,6 +25,9 @@ The first version meant for other people. The app and its API are now one projec
 - Money is stored as whole cents
 - Issued invoices keep the client and business details from the day they were issued
 - Paid and part paid invoices can no longer be edited. The page explains how to correct one
+- An invoice is only called sent once you emailed it or say you sent it
+- A discount leaves a deposit line alone
+- Tax name, tax rate and paper size follow your currency
 - Two open tabs can't overwrite each other's changes
 - A number is saved before its email leaves, so a crash can't use it twice
 - An email your client's mail server refuses counts as failed
