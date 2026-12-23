@@ -5,12 +5,12 @@ A self-hosted invoicing app for one business. The web app is in `src/`, the API 
 ## Stack
 - Web: React 19, Vite, TypeScript, Tailwind 4, shadcn/ui, radix-ui, lucide-react, TanStack Query, zod
 - API: Node 22, Express 4, better-sqlite3, Drizzle, zod
-- Fonts: `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono`
+- Fonts: `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono`, `@fontsource-variable/source-serif-4`
 
 ## Code
 - No comments. Names say what the code does. Explanations go in `docs/`, which is the source of all information.
 - Organise by feature: `src/features/<name>` and `server/src/features/<name>`. Outside a feature, only import from its `index.ts`.
-- 200 lines per file at most. Split before that.
+- 200 lines per file at most. Split before that. Only `shared/contract.ts` may be longer.
 - Use shadcn primitives before building your own. Anything used in two places moves to `src/components`.
 - Strict TypeScript, no `any`. No magic values: name them in a constants file.
 - API: routes call services, services call repositories. No SQL in routes. Check every input with zod. Throw errors from `server/src/utils/errors.ts`.

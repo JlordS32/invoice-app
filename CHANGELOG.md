@@ -28,8 +28,10 @@ The first version meant for other people. The app and its API are now one projec
 - An invoice is only called sent once you emailed it or say you sent it
 - A discount leaves a deposit line alone
 - Tax name, tax rate and paper size follow your currency
+- Only one copy of the app can use a database at a time
+- A repeat invoice makes a draft for every date you missed
 - Two open tabs can't overwrite each other's changes
-- A number is saved before its email leaves, so a crash can't use it twice
+- A number is saved before its email leaves, so a crash or a restore can't use it twice
 - An email your client's mail server refuses counts as failed
 - Opening the app to other computers or through a proxy needs a password
 - The API moved here from the invoice-app-backend repository
