@@ -193,3 +193,9 @@ A limit for the proxy's own address would lock the owner out with the attacker. 
 **Date:** 2026-12-23. **Status:** accepted.
 
 The app talks to the browser through a pipe. With a port, any program on the computer could take over the browser while it held the invoice.
+
+## 26. better-sqlite3 stays on version 12
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+Version 13 makes `npm install` look for Visual Studio on Windows, also when it has a ready-made file. Version 12 downloads one, so nobody needs a compiler. Move to 13 only when the Windows check passes with it.
