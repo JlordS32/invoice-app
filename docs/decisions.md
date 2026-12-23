@@ -223,3 +223,9 @@ Clients may already have the invoices that a restore takes away. Using their num
 **Date:** 2026-12-23. **Status:** accepted.
 
 The export lists drafts and void invoices, so adding up `Total` gives too much. Changing `Total` would hide what is on the invoice. `Billed` and `Billed tax` are for adding up, and stay empty where nothing was billed.
+
+## 37. macOS is checked once a week
+
+**Date:** 2026-12-23. **Status:** accepted.
+
+GitHub often had no free Mac, so the check was cancelled before it ran and a good change looked broken. Windows, Linux and the browser are still checked on every change. macOS has its own run every Monday in `.github/workflows/mac.yml`, and can be started by hand from the Actions page. A bug that only shows on macOS can stay unseen for up to a week.
