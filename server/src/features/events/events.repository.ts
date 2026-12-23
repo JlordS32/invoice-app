@@ -1,35 +1,40 @@
-import { and, desc, eq, sql } from "drizzle-orm";
-import { db } from "@/db/client.js";
-import { events, type EventInsert, type EventRow } from "@/db/schema.js";
-import type { EventListQuery } from "./events.validation.js";
+import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
+import { db } from "@/db/client";
+import { countRows } from "@/db/count";
+import { events, LEGACY_OVERDUE_EVENT, type EventInsert, type EventRow } from "@/db/schema";
+
+export interface EventFilter {
+	invoiceId?: string;
+	clientId?: string;
+	limit: number;
+	offset: number;
+}
+
+const where = (filter: EventFilter): SQL | undefined =>
+	and(
+		ne(events.type, LEGACY_OVERDUE_EVENT),
+		filter.invoiceId ? eq(events.invoiceId, filter.invoiceId) : undefined,
+		filter.clientId ? eq(events.clientId, filter.clientId) : undefined,
+	);
 
 export const eventsRepository = {
-	list(q: EventListQuery): { rows: EventRow[]; total: number } {
-		const filters = [
-			q.type ? eq(events.type, q.type) : undefined,
-			q.invoiceId ? eq(events.invoiceId, q.invoiceId) : undefined,
-			q.clientId ? eq(events.clientId, q.clientId) : undefined,
-		].filter(Boolean);
-		const where = filters.length ? and(...filters) : undefined;
-
+	list(filter: EventFilter): { rows: EventRow[]; total: number } {
 		const rows = db
 			.select()
 			.from(events)
-			.where(where)
-			.orderBy(desc(events.createdAt))
-			.limit(q.limit)
-			.offset(q.offset)
+			.where(where(filter))
+			.orderBy(desc(events.createdAt), desc(sql`rowid`))
+			.limit(filter.limit)
+			.offset(filter.offset)
 			.all();
-		const totalRow = db
-			.select({ count: sql<number>`count(*)` })
-			.from(events)
-			.where(where)
-			.get();
-		return { rows, total: totalRow?.count ?? 0 };
+		return { rows, total: countRows(events, where(filter)) };
 	},
 
-	insert(row: EventInsert): EventRow {
+	nameInvoice(invoiceId: string, invoiceNumber: string): void {
+		db.update(events).set({ invoiceNumber }).where(eq(events.invoiceId, invoiceId)).run();
+	},
+
+	insert(row: EventInsert): void {
 		db.insert(events).values(row).run();
-		return db.select().from(events).where(eq(events.id, row.id)).get()!;
 	},
 };

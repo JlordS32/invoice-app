@@ -1,49 +1,54 @@
-import { generateEventId } from "@/utils/id.js";
-import { errors } from "@/utils/errors.js";
-import { clientsService } from "@/features/clients/index.js";
-import { invoicesService } from "@/features/invoices/index.js";
-import { eventsRepository } from "./events.repository.js";
-import type { EventCreateInput, EventListQuery } from "./events.validation.js";
-import type { EventRow } from "@/db/schema.js";
+import type { EventDto, EventType, Page } from "@shared/contract";
+import type { EventRow } from "@/db/schema";
+import { clock } from "@/utils/clock";
+import { newEventId } from "@/utils/id";
+import { fromCents } from "@/utils/money";
+import { eventsRepository, type EventFilter } from "./events.repository";
 
-const toDto = (row: EventRow) => ({
+export interface EventSubject {
+	invoiceId: string;
+	invoiceNumber: string | null;
+	clientId: string;
+	clientName: string;
+}
+
+const toDto = (row: EventRow): EventDto => ({
 	id: row.id,
-	type: row.type,
+	type: row.type as EventType,
 	invoiceId: row.invoiceId,
+	invoiceNumber: row.invoiceNumber,
 	clientId: row.clientId,
-	amount: row.amount,
+	clientName: row.clientName,
+	amount: row.amount === null ? null : fromCents(row.amount),
 	message: row.message,
 	createdAt: row.createdAt,
 });
 
 export const eventsService = {
-	list(q: EventListQuery) {
-		if (q.invoiceId && !invoicesService.exists(q.invoiceId))
-			throw errors.unknownFilterId("invoiceId", q.invoiceId);
-		if (q.clientId && !clientsService.exists(q.clientId))
-			throw errors.unknownFilterId("clientId", q.clientId);
-		const { rows, total } = eventsRepository.list(q);
+	list(filter: EventFilter): Page<EventDto> {
+		const { rows, total } = eventsRepository.list(filter);
 		return {
 			data: rows.map(toDto),
 			total,
-			limit: q.limit,
-			offset: q.offset,
+			limit: filter.limit,
+			offset: filter.offset,
 		};
 	},
 
-	create(input: EventCreateInput) {
-		if (input.invoiceId && !invoicesService.exists(input.invoiceId))
-			throw errors.invalidInvoice(input.invoiceId);
-		if (input.clientId && !clientsService.exists(input.clientId))
-			throw errors.invalidClient(input.clientId);
-		const row = eventsRepository.insert({
-			id: generateEventId(),
-			type: input.type,
-			invoiceId: input.invoiceId ?? null,
-			clientId: input.clientId ?? null,
-			amount: input.amount ?? null,
-			message: input.message ?? null,
+	nameInvoice: eventsRepository.nameInvoice,
+
+	record(
+		type: EventType,
+		subject: EventSubject,
+		extra: { amount?: number; message?: string } = {},
+	): void {
+		eventsRepository.insert({
+			id: newEventId(),
+			type,
+			...subject,
+			amount: extra.amount ?? null,
+			message: extra.message ?? null,
+			createdAt: clock.now(),
 		});
-		return toDto(row);
 	},
 };

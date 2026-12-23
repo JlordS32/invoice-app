@@ -1,54 +1,57 @@
-// Frontend-friendly labels keyed by zod issue path. Array indices in the
-// path are normalised so `items.0.quantity` and `items.7.quantity` both look
-// up `items[].quantity`. Keep this list short and domain-flavoured - the
-// frontend reads `details.issues[].label` to label form errors without
-// shipping its own path-to-label mapping.
-
-const labels: Record<string, string> = {
-	// generic
+const LABELS: Record<string, string> = {
 	ids: "Selection",
-	// clients
 	name: "Name",
 	email: "Email",
+	phone: "Phone",
+	taxId: "Tax number",
+	notes: "Notes",
 	"client.name": "Client name",
 	"client.email": "Client email",
 	clientId: "Client",
-	// addresses
 	"address.street": "Street",
 	"address.city": "City",
 	"address.postCode": "Postcode",
 	"address.country": "Country",
-	"senderAddress.street": "Your street",
-	"senderAddress.city": "Your city",
-	"senderAddress.postCode": "Your postcode",
-	"senderAddress.country": "Your country",
-	// invoices
 	description: "Description",
-	status: "Status",
 	paymentTerms: "Payment terms",
 	createdAt: "Issue date",
-	paymentDue: "Payment due date",
-	archived: "Archived",
-	items: "Line items",
+	paymentDue: "Due date",
+	taxRate: "Tax rate",
+	discountPercent: "Discount",
+	items: "Lines",
 	"items[].name": "Item name",
 	"items[].quantity": "Quantity",
 	"items[].price": "Price",
-	// events
-	type: "Event type",
-	invoiceId: "Invoice",
 	amount: "Amount",
-	message: "Message",
-	// payments
-	number: "Card number",
-	cvv: "CVV",
-	expiryMonth: "Expiry month",
-	expiryYear: "Expiry year",
-	postalCode: "Postal code",
-	cardholderName: "Cardholder",
+	date: "Date",
+	method: "Method",
+	note: "Note",
+	to: "To",
+	cc: "Cc",
+	subject: "Subject",
+	body: "Message",
+	frequency: "Repeats",
+	nextDate: "Next date",
+	endDate: "End date",
+	"business.displayName": "Business name",
+	"business.email": "Email",
+	"business.website": "Website",
+	"business.timezone": "Time zone",
+	"business.logo": "Logo",
+	"invoicing.prefix": "Number prefix",
+	"invoicing.nextNumber": "Next number",
+	"invoicing.padding": "Digits",
+	"invoicing.paymentTerms": "Payment terms",
+	"invoicing.taxRate": "Tax rate",
+	"email.replyTo": "Reply to",
+	"email.subject": "Subject",
+	"email.body": "Message",
+	"email.reminderSubject": "Reminder subject",
+	"email.reminderBody": "Reminder message",
+	"email.reminderDays": "Reminder days",
+	"template.accent": "Accent colour",
+	password: "Password",
 };
 
-const normalisePath = (path: string) =>
-	path.replace(/\.\d+\./g, "[].").replace(/\.\d+$/, "[]");
-
 export const labelForPath = (path: string): string | undefined =>
-	labels[normalisePath(path)];
+	LABELS[path.replace(/\.\d+(?=\.|$)/g, "[]")];

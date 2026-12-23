@@ -1,111 +1,86 @@
-import { generateClientId } from "@/utils/id.js";
-import { errors } from "@/utils/errors.js";
-import {
-	addressFromColumns,
-	addressToColumns,
-	type Address,
-} from "@/utils/address.js";
-import { runBatch } from "@/utils/batch.js";
-import { classifyDbError } from "@/utils/db-errors.js";
-import { clientsRepository } from "./clients.repository.js";
-import type {
-	ClientCreateInput,
-	ClientListQuery,
-	ClientUpdateInput,
-} from "./clients.validation.js";
-import type { ClientRow } from "@/db/schema.js";
+import type { ClientDto, Page, Party } from "@shared/contract";
+import { inTransaction } from "@/db/client";
+import type { ClientInsert, ClientRow } from "@/db/schema";
+import { addressOf } from "@/utils/address";
+import { clock } from "@/utils/clock";
+import { errors } from "@/utils/errors";
+import { newClientId } from "@/utils/id";
+import { fromCents } from "@/utils/money";
+import { clientsRepository, type ClientWithStats } from "./clients.repository";
+import type { ClientChange, ClientFields, ClientFilter } from "./clients.validation";
 
-export interface ClientDto {
-	id: string;
-	name: string;
-	email: string | null;
-	address: Address;
-	archived: boolean;
-	createdAt: number;
-}
+export const partyOf = (client: ClientRow): Party => ({
+	name: client.name,
+	email: client.email,
+	phone: client.phone,
+	taxId: client.taxId,
+	address: addressOf(client),
+});
 
-const toDto = (row: ClientRow | undefined): ClientDto | undefined =>
-	row && {
-		id: row.id,
-		name: row.name,
-		email: row.email,
-		address: addressFromColumns(row),
-		archived: row.archived,
-		createdAt: row.createdAt,
-	};
+const toDto = ({ client, stats }: ClientWithStats): ClientDto => ({
+	id: client.id,
+	...partyOf(client),
+	notes: client.notes,
+	archived: client.archived,
+	createdAt: client.createdAt,
+	stats: {
+		invoiceCount: stats.invoiceCount,
+		invoiced: fromCents(stats.invoiced),
+		collected: fromCents(stats.collected),
+		outstanding: fromCents(stats.outstanding),
+		lastInvoiceAt: stats.lastInvoiceAt,
+	},
+});
+
+const columnsOf = ({ address, ...fields }: ClientChange): Partial<ClientInsert> => ({
+	...fields,
+	...address,
+});
 
 export const clientsService = {
-	list(q: ClientListQuery) {
-		const { rows, total } = clientsRepository.list(q);
-		return {
-			data: rows.map((r) => toDto(r)!),
-			total,
-			limit: q.limit,
-			offset: q.offset,
-		};
+	list(filter: ClientFilter): Page<ClientDto> {
+		const { rows, total } = clientsRepository.list(filter);
+		return { data: rows.map(toDto), total, limit: filter.limit, offset: filter.offset };
 	},
 
-	findById(id: string): ClientDto | undefined {
-		return toDto(clientsRepository.byId(id));
+	get(id: string): ClientDto {
+		const found = clientsRepository.byIdWithStats(id);
+		if (!found) throw errors.clientNotFound({ id });
+		return toDto(found);
 	},
 
-	exists(id: string): boolean {
-		return clientsRepository.byId(id) !== undefined;
+	row(id: string): ClientRow {
+		const found = clientsRepository.byId(id);
+		if (!found) throw errors.invalidClient({ id, field: "clientId" });
+		return found;
 	},
 
-	getOrThrow(id: string): ClientDto {
-		const dto = this.findById(id);
-		if (!dto) throw errors.clientNotFound(id);
-		return dto;
-	},
-
-	create(input: ClientCreateInput): ClientDto {
-		const id = generateClientId();
-		const row = clientsRepository.insert({
-			id,
-			name: input.name,
-			email: input.email ?? null,
-			...addressToColumns(input.address),
+	create(fields: ClientFields): ClientDto {
+		return inTransaction(() => {
+			const id = newClientId();
+			clientsRepository.insert({
+				...columnsOf(fields),
+				id,
+				name: fields.name,
+				createdAt: clock.now(),
+			});
+			return this.get(id);
 		});
-		return toDto(row)!;
 	},
 
-	update(id: string, patch: ClientUpdateInput): ClientDto {
-		this.getOrThrow(id);
-		const updates: Record<string, unknown> = {};
-		if (patch.name !== undefined) updates.name = patch.name;
-		if (patch.email !== undefined) updates.email = patch.email;
-		if (patch.archived !== undefined) updates.archived = patch.archived;
-		if (patch.address)
-			Object.assign(updates, addressToColumns(patch.address));
-		const row = clientsRepository.update(id, updates);
-		return toDto(row)!;
+	update(id: string, change: ClientChange): ClientDto {
+		return inTransaction(() => {
+			this.get(id);
+			clientsRepository.update(id, columnsOf(change));
+			return this.get(id);
+		});
 	},
 
 	delete(id: string): void {
-		this.getOrThrow(id);
-		try {
-			const ok = clientsRepository.delete(id);
-			if (!ok) throw errors.clientNotFound(id);
-		} catch (err) {
-			if (classifyDbError(err) === "conflict")
-				throw errors.clientInUse(id);
-			throw err;
-		}
-	},
-
-	// Batch operations call the single-id service methods so business rules
-	// (existence checks, FK-conflict mapping) stay in one place. runBatch
-	// catches each thrown HttpError + classifies it per id.
-	batchSetArchived(ids: string[], archived: boolean) {
-		return runBatch(ids, (id) => {
-			this.update(id, { archived });
-		});
-	},
-
-	batchDelete(ids: string[]) {
-		return runBatch(ids, (id) => {
-			this.delete(id);
+		inTransaction(() => {
+			this.get(id);
+			if (clientsRepository.isInUse(id)) throw errors.clientInUse({ id });
+			clientsRepository.delete(id);
 		});
 	},
 };

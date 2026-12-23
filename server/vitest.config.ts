@@ -1,15 +1,22 @@
-import { defineConfig } from "vitest/config";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+	root: here,
 	resolve: {
-		alias: { "@": path.resolve(__dirname, "./src") },
+		alias: {
+			"@shared": path.resolve(here, "../shared"),
+			"@": path.resolve(here, "./src"),
+		},
 	},
 	test: {
 		environment: "node",
 		globals: false,
+		include: ["tests/**/*.test.ts"],
 		setupFiles: ["./tests/setup.ts"],
 		pool: "forks",
-		poolOptions: { forks: { singleFork: true } },
 	},
 });

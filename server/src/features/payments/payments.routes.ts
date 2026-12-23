@@ -1,14 +1,14 @@
 import { Router } from "express";
-import { validate } from "@/middlewares/validate.js";
-import { validateCardSchema } from "./payments.validation.js";
-import { paymentsService } from "./payments.service.js";
+import { validate } from "@/middlewares/validate";
+import { paymentsService } from "./payments.service";
+import { paymentInputSchema } from "./payments.validation";
 
 export const paymentsRouter = Router();
 
-paymentsRouter.post(
-	"/validate-card",
-	validate(validateCardSchema),
-	(req, res) => {
-		res.json(paymentsService.validateCard(req.body));
-	},
-);
+paymentsRouter.post("/invoices/:id/payments", validate(paymentInputSchema), (req, res) => {
+	res.status(201).json(paymentsService.record(String(req.params.id), req.body));
+});
+
+paymentsRouter.delete("/invoices/:id/payments/:paymentId", (req, res) => {
+	res.json(paymentsService.remove(req.params.id, req.params.paymentId));
+});

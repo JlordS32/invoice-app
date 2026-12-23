@@ -24,6 +24,8 @@ dist-ssr
 design-ref/
 .playwright-mcp/
 *.png
+!docs/art/*.png
+!public/*.png
 
 # Editor directories and files
 .vscode/*

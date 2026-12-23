@@ -1,2 +1,2 @@
-export { eventsRouter } from "./events.routes.js";
-export { eventsService } from "./events.service.js";
+export { eventsRouter } from "./events.routes";
+export { eventsService, type EventSubject } from "./events.service";

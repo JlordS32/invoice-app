@@ -1,39 +1,90 @@
-import { Router } from "express";
-import { validate } from "@/middlewares/validate.js";
+import { Router, type RequestHandler, type Response } from "express";
+import { parseInput, validate } from "@/middlewares/validate";
+import { batchHandlers } from "@/utils/batch";
+import { renderPdf, remindClient, sendInvoice } from "./invoices.delivery";
+import { issueInvoice, voidInvoice } from "./invoices.lifecycle";
+import { invoicesService } from "./invoices.service";
 import {
-	invoiceCreateSchema,
-	invoiceListQuerySchema,
-	invoiceUpdateSchema,
-} from "./invoices.validation.js";
-import { invoicesService } from "./invoices.service.js";
+	emailInputSchema,
+	invoiceInputSchema,
+	invoiceListSchema,
+	invoicePatchSchema,
+} from "./invoices.validation";
 
 export const invoicesRouter = Router();
 
-invoicesRouter.get(
-	"/",
-	validate(invoiceListQuerySchema, "query"),
-	(req, res) => {
-		res.json(invoicesService.list(req.query as never));
-	},
-);
+const reply =
+	(work: (id: string, body: never, res: Response) => Promise<void>): RequestHandler =>
+	(req, res, next) => {
+		work(String(req.params.id), req.body as never, res).catch(next);
+	};
 
-invoicesRouter.get("/:id", (req, res) => {
-	res.json(invoicesService.getOrThrow(String(req.params.id)));
+invoicesRouter.get("/invoices", (req, res) => {
+	res.json(invoicesService.list(parseInput(invoiceListSchema, req, "query")));
 });
 
-invoicesRouter.post("/", validate(invoiceCreateSchema), (req, res) => {
+invoicesRouter.post("/invoices", validate(invoiceInputSchema), (req, res) => {
 	res.status(201).json(invoicesService.create(req.body));
 });
 
-invoicesRouter.patch("/:id", validate(invoiceUpdateSchema), (req, res) => {
+invoicesRouter.get("/invoices/:id", (req, res) => {
+	res.json(res.locals.printedInvoice ?? invoicesService.get(req.params.id));
+});
+
+invoicesRouter.patch("/invoices/:id", validate(invoicePatchSchema), (req, res) => {
 	res.json(invoicesService.update(String(req.params.id), req.body));
 });
 
-invoicesRouter.post("/:id/mark-paid", (req, res) => {
-	res.json(invoicesService.markPaid(String(req.params.id)));
-});
-
-invoicesRouter.delete("/:id", (req, res) => {
-	invoicesService.delete(String(req.params.id));
+invoicesRouter.delete("/invoices/:id", (req, res) => {
+	invoicesService.delete(req.params.id);
 	res.status(204).end();
 });
+
+invoicesRouter.post("/invoices/:id/issue", (req, res) => {
+	res.json(issueInvoice(req.params.id));
+});
+
+invoicesRouter.post("/invoices/:id/void", (req, res) => {
+	res.json(voidInvoice(req.params.id));
+});
+
+invoicesRouter.post("/invoices/:id/duplicate", (req, res) => {
+	res.status(201).json(invoicesService.duplicate(req.params.id));
+});
+
+invoicesRouter.post(
+	"/invoices/:id/send",
+	validate(emailInputSchema),
+	reply(async (id, body, res) => {
+		res.json(await sendInvoice(id, body));
+	}),
+);
+
+invoicesRouter.post(
+	"/invoices/:id/remind",
+	validate(emailInputSchema),
+	reply(async (id, body, res) => {
+		res.json(await remindClient(id, body));
+	}),
+);
+
+invoicesRouter.get(
+	"/invoices/:id/pdf",
+	reply(async (id, _body, res) => {
+		const { filename, content, contentType } = await renderPdf(invoicesService.get(id));
+		res.attachment(filename).type(contentType).send(content);
+	}),
+);
+
+invoicesRouter.post(
+	"/invoices\\:batchArchive",
+	...batchHandlers((id) => invoicesService.update(id, { archived: true })),
+);
+invoicesRouter.post(
+	"/invoices\\:batchUnarchive",
+	...batchHandlers((id) => invoicesService.update(id, { archived: false })),
+);
+invoicesRouter.post(
+	"/invoices\\:batchDelete",
+	...batchHandlers((id) => invoicesService.delete(id)),
+);

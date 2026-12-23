@@ -1,3 +1,3 @@
-export { clientsRouter } from "./clients.routes.js";
-export { clientsBatchRouter } from "./clients.batch.routes.js";
-export { clientsService } from "./clients.service.js";
+export { clientsRouter } from "./clients.routes";
+export { clientsService, partyOf } from "./clients.service";
+export { clientInputSchema, type ClientFilter } from "./clients.validation";

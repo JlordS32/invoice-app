@@ -1,12 +1,12 @@
+import { PAYMENT_METHODS } from "@shared/contract";
 import { z } from "zod";
+import { amount, day, optionalText } from "@/utils/validation";
 
-export const validateCardSchema = z.object({
-	number: z.string().min(1, "Card number is required"),
-	cvv: z.string().optional(),
-	expiryMonth: z.union([z.string(), z.number()]).optional(),
-	expiryYear: z.union([z.string(), z.number()]).optional(),
-	postalCode: z.string().optional(),
-	cardholderName: z.string().optional(),
+export const paymentInputSchema = z.object({
+	amount: amount("Amount").positive("Amount must be more than zero."),
+	date: day("Date"),
+	method: z.enum(PAYMENT_METHODS, "Pick how it was paid."),
+	note: optionalText("Note", 500).optional(),
 });
 
-export type ValidateCardInput = z.infer<typeof validateCardSchema>;
+export type PaymentFields = z.output<typeof paymentInputSchema>;

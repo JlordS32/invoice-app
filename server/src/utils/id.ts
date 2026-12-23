@@ -1,21 +1,15 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 
-const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const ALPHANUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-const DIGITS = "0123456789";
+const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+const ID_LENGTH = 12;
+const TOKEN_BYTES = 32;
 
-const cryptoPick = (alphabet: string, n: number) => {
-	const bytes = randomBytes(n);
-	let out = "";
-	for (let i = 0; i < n; i++) out += alphabet[bytes[i]! % alphabet.length];
-	return out;
-};
+const prefixed = (prefix: string) => () =>
+	prefix + Array.from({ length: ID_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 
-export const generateInvoiceId = () =>
-	cryptoPick(ALPHA, 2) + cryptoPick(DIGITS, 6);
-
-export const generateClientId = () =>
-	"c_" + cryptoPick(ALPHANUM, 10).toLowerCase();
-
-export const generateEventId = () =>
-	"e_" + cryptoPick(ALPHANUM, 10).toLowerCase();
+export const newInvoiceId = prefixed("i_");
+export const newClientId = prefixed("c_");
+export const newEventId = prefixed("e_");
+export const newPaymentId = prefixed("p_");
+export const newRecurringId = prefixed("r_");
+export const newToken = (): string => randomBytes(TOKEN_BYTES).toString("base64url");

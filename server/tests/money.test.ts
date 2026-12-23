@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { decimalsOf, fromCents, lineCents, percentOf, toCents, totalsOf } from "@/utils/money";
+
+describe("money", () => {
+	it("rounds half cents up, even where floats fall short", () => {
+		expect(toCents(1.005)).toBe(101);
+		expect(toCents(8.575)).toBe(858);
+		expect(toCents(1.004)).toBe(100);
+		expect(toCents(0.29)).toBe(29);
+		expect(toCents(9_999_999.99)).toBe(999_999_999);
+		expect(toCents(1e-7)).toBe(0);
+		expect(fromCents(1999)).toBe(19.99);
+	});
+
+	it("multiplies three decimal quantities exactly", () => {
+		expect(lineCents(1.005, 100)).toBe(101);
+		expect(lineCents(0.333, 1000)).toBe(333);
+		expect(lineCents(2.675, 100)).toBe(268);
+		expect(lineCents(100_000, 1_000_000_000)).toBe(100_000_000_000_000);
+	});
+
+	it("takes percentages half up", () => {
+		expect(percentOf(105, 10)).toBe(11);
+		expect(percentOf(104, 10)).toBe(10);
+		expect(percentOf(10_000, 8.875)).toBe(888);
+	});
+
+	it("takes the discount before the tax", () => {
+		expect(totalsOf([9_999, 1], 10, 10)).toEqual({
+			subtotal: 10_000,
+			discountAmount: 1_000,
+			taxAmount: 900,
+			total: 9_900,
+		});
+		expect(totalsOf([], 0, 0).total).toBe(0);
+	});
+
+	it("counts decimals", () => {
+		expect([1, 1.5, 1.05, 1.005, 1e-7].map(decimalsOf)).toEqual([0, 1, 2, 3, 7]);
+	});
+});

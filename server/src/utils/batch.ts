@@ -1,46 +1,56 @@
-import { HttpError } from "@/middlewares/error-handler.js";
-import { classifyDbError } from "./db-errors.js";
+import type { BatchFailReason, BatchResult } from "@shared/contract";
+import type { RequestHandler } from "express";
+import { z } from "zod";
+import { validate } from "@/middlewares/validate";
+import { errors } from "./errors";
+import { HttpError } from "./http-error";
+import { log } from "./log";
+import { id } from "./validation";
 
-export type BatchFailureReason =
-	| "not_found"
-	| "forbidden"
-	| "conflict"
-	| "internal";
+const BATCH_MAX = 100;
 
-export interface BatchResult {
-	updated: string[];
-	failed: Array<{ id: string; reason: BatchFailureReason }>;
-}
+const batchSchema = z.object({
+	ids: z
+		.array(z.unknown(), "Pick at least one item.")
+		.min(1, "Pick at least one item.")
+		.pipe(z.array(id("Id"))),
+});
 
-const reasonFromError = (err: unknown): BatchFailureReason => {
-	if (err instanceof HttpError) {
-		if (err.status === 404 || err.code.endsWith("_not_found"))
-			return "not_found";
-		if (err.status === 403) return "forbidden";
-		if (err.status === 409 || (err.status >= 400 && err.status < 500))
-			return "conflict";
+const checkSize: RequestHandler = (req, _res, next) => {
+	const ids: unknown = req.body?.ids;
+	next(
+		Array.isArray(ids) && ids.length > BATCH_MAX
+			? errors.batchTooLarge(ids.length, BATCH_MAX)
+			: undefined,
+	);
+};
+
+const reasonOf = (err: unknown): BatchFailReason => {
+	if (!(err instanceof HttpError)) {
+		log.error("batch", err);
 		return "internal";
 	}
-	return classifyDbError(err);
+	if (err.status === 404) return "not_found";
+	return err.status === 403 ? "forbidden" : "conflict";
 };
 
-// Run `op(id)` per id. Each call is independent - one failure never blocks
-// the others. `op` is expected to throw `HttpError` for known states (404 ->
-// not_found, 4xx -> conflict) or any SQLite error (constraint -> conflict,
-// else internal). On success, the id lands in `updated`.
-export const runBatch = (
-	ids: string[],
-	op: (id: string) => void,
-): BatchResult => {
-	const updated: string[] = [];
-	const failed: BatchResult["failed"] = [];
-	for (const id of ids) {
+const runBatch = (ids: string[], change: (id: string) => void): BatchResult => {
+	const result: BatchResult = { updated: [], failed: [] };
+	for (const itemId of new Set(ids)) {
 		try {
-			op(id);
-			updated.push(id);
+			change(itemId);
+			result.updated.push(itemId);
 		} catch (err) {
-			failed.push({ id, reason: reasonFromError(err) });
+			result.failed.push({ id: itemId, reason: reasonOf(err) });
 		}
 	}
-	return { updated, failed };
+	return result;
 };
+
+export const batchHandlers = (change: (id: string) => void): RequestHandler[] => [
+	checkSize,
+	validate(batchSchema),
+	(req, res) => {
+		res.json(runBatch(req.body.ids, change));
+	},
+];

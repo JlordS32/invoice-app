@@ -1,283 +1,129 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import request from "supertest";
-import { app, insertClient, resetDb } from "./helpers.js";
+import { configure, expectError, get, invoiceInput, makeClient, makeInvoice, NOW, patch, post, setNow, TODAY } from "./helpers";
 
-const buildPayload = (overrides: Record<string, unknown> = {}) => ({
-	clientId: "c_test",
-	description: "Test project",
-	status: "pending",
-	paymentTerms: 30,
-	createdAt: "2026-04-01",
-	paymentDue: "2026-05-01",
-	items: [
-		{ name: "Discovery", quantity: 1, price: 1000 },
-		{ name: "Design", quantity: 2, price: 500 },
-	],
-	...overrides,
+beforeEach(() => {
+	setNow(NOW);
+	configure();
 });
 
-describe("invoices - core", () => {
-	beforeEach(() => {
-		resetDb();
-		insertClient();
+describe("creating", () => {
+	it("works out lines, discount and tax in cents", async () => {
+		const invoice = await makeInvoice({
+			taxRate: 10,
+			discountPercent: 12.5,
+			items: [
+				{ name: "Hours", quantity: 1.005, price: 1 },
+				{ name: "Parts", quantity: 3, price: 33.33 },
+			],
+		});
+		expect(invoice.items.map((i) => i.total)).toEqual([1.01, 99.99]);
+		expect(invoice).toMatchObject({
+			subtotal: 101,
+			discountAmount: 12.63,
+			taxAmount: 8.84,
+			total: 97.21,
+			amountPaid: 0,
+			amountDue: 97.21,
+		});
 	});
 
-	it("creates invoice with totals derived from items", async () => {
-		const res = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload());
+	it("saves a draft without a number, and a new client with it", async () => {
+		const { clientId: _, ...input } = invoiceInput("x");
+		const res = await post("/invoices", { ...input, client: { name: "New Co" } });
 		expect(res.status).toBe(201);
-		expect(res.body.total).toBe(2000);
-		expect(res.body.items).toHaveLength(2);
-		expect(res.body.client.id).toBe("c_test");
+		expect(res.body).toMatchObject({ number: null, status: "draft", sentAt: null, client: { name: "New Co" } });
+		expect((await get("/clients")).body.total).toBe(1);
 	});
 
-	it("derives overdue from paymentDue at read time", async () => {
-		await request(app)
-			.post("/api/v1/invoices")
-			.send(
-				buildPayload({
-					status: "pending",
-					createdAt: "2020-01-01",
-					paymentDue: "2020-02-01",
-				}),
-			);
-		const list = await request(app).get("/api/v1/invoices");
-		expect(list.body.data[0].status).toBe("overdue");
-		expect(list.body.data[0].storedStatus).toBe("pending");
+	it("leaves no client behind when the invoice is refused", async () => {
+		const { clientId: _, ...input } = invoiceInput("x");
+		const items = Array.from({ length: 2 }, () => ({ name: "Big", quantity: 100_000, price: 10_000_000 }));
+		expectError(await post("/invoices", { ...input, items, client: { name: "New Co" } }), 400, "invoice_too_large");
+		expect((await get("/clients")).body.total).toBe(0);
 	});
 
-	it("rejects invoice without clientId or inline client", async () => {
-		const payload = buildPayload();
-		delete (payload as Record<string, unknown>).clientId;
-		const res = await request(app).post("/api/v1/invoices").send(payload);
-		expect(res.status).toBe(400);
+	it("uses the settings for tax and notes when they are left out", async () => {
+		expect((await makeInvoice()).taxRate).toBe(0);
+		configure({ invoicing: { taxRegistered: true, taxRate: 15, notes: "Thanks" } });
+		expect(await makeInvoice()).toMatchObject({ taxRate: 15, taxAmount: 15, notes: "Thanks" });
+		expect(await makeInvoice({ taxRate: 0, notes: null })).toMatchObject({ taxRate: 0, notes: null });
 	});
 
-	it("marks an invoice paid", async () => {
-		const created = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload());
-		const paid = await request(app).post(
-			`/api/v1/invoices/${created.body.id}/mark-paid`,
-		);
-		expect(paid.body.status).toBe("paid");
-		expect(paid.body.storedStatus).toBe("paid");
+	it.each([
+		["price", { items: [{ name: "A", quantity: 1, price: 1.005 }] }, "items.0.price"],
+		["quantity", { items: [{ name: "A", quantity: 1.0005, price: 1 }] }, "items.0.quantity"],
+		["zero quantity", { items: [{ name: "A", quantity: 0, price: 1 }] }, "items.0.quantity"],
+		["negative price", { items: [{ name: "A", quantity: 1, price: -1 }] }, "items.0.price"],
+		["no lines", { items: [] }, "items"],
+		["impossible date", { createdAt: "2026-02-30" }, "createdAt"],
+		["due before issue", { paymentDue: "2026-05-01" }, "paymentDue"],
+		["discount", { discountPercent: 101 }, "discountPercent"],
+		["blank description", { description: "  " }, "description"],
+	])("rejects a bad %s", async (_name, overrides, path) => {
+		const { id } = await makeClient();
+		const res = await post("/invoices", invoiceInput(id, overrides));
+		expectError(res, 400, "validation_error");
+		expect(res.body.error.details.issues[0].path).toBe(path);
 	});
 
-	it("filters by status and search", async () => {
-		await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload({ description: "Re-branding" }));
-		await request(app)
-			.post("/api/v1/invoices")
-			.send(
-				buildPayload({ status: "draft", description: "Logo concept" }),
-			);
-
-		const drafts = await request(app)
-			.get("/api/v1/invoices")
-			.query({ status: "draft" });
-		expect(drafts.body.data).toHaveLength(1);
-		expect(drafts.body.data[0].description).toBe("Logo concept");
-
-		const search = await request(app)
-			.get("/api/v1/invoices")
-			.query({ q: "rand" });
-		expect(search.body.data).toHaveLength(1);
-		expect(search.body.data[0].description).toBe("Re-branding");
-	});
-
-	it("deletes an invoice and cascades items", async () => {
-		const created = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload());
-		const id = created.body.id;
-		const del = await request(app).delete(`/api/v1/invoices/${id}`);
-		expect(del.status).toBe(204);
-		const fetched = await request(app).get(`/api/v1/invoices/${id}`);
-		expect(fetched.status).toBe(404);
+	it("needs exactly one client", async () => {
+		const { id } = await makeClient();
+		const { clientId: _, ...input } = invoiceInput(id);
+		expectError(await post("/invoices", input), 400, "validation_error");
+		expectError(await post("/invoices", { ...input, clientId: id, client: { name: "B" } }), 400, "validation_error");
+		expectError(await post("/invoices", { ...input, clientId: "nobody" }), 400, "invalid_client");
 	});
 });
 
-describe("invoices - validation", () => {
-	beforeEach(() => {
-		resetDb();
-		insertClient();
+describe("issuing", () => {
+	it("needs a business name", async () => {
+		configure({ business: { displayName: "" } });
+		const { id } = await makeClient();
+		expectError(await post("/invoices", invoiceInput(id, { issue: true })), 409, "setup_incomplete");
+		expect((await get("/invoices")).body.total).toBe(0);
 	});
 
-	it("rejects paymentDue before createdAt on create", async () => {
-		const res = await request(app)
-			.post("/api/v1/invoices")
-			.send(
-				buildPayload({
-					createdAt: "2026-04-10",
-					paymentDue: "2026-04-01",
-				}),
-			);
-		expect(res.status).toBe(400);
-		expect(res.body.error.details.issues[0].path).toBe("paymentDue");
+	it("gives numbers in order and only once", async () => {
+		const first = await makeInvoice();
+		const draft = await makeInvoice({ issue: false }, first.client.id);
+		const issued = (await post(`/invoices/${draft.id}/issue`)).body;
+		expect([first.number, issued.number]).toEqual(["INV-0001", "INV-0002"]);
+		expect(issued.sentAt).toBe(NOW);
+		expectError(await post(`/invoices/${draft.id}/issue`), 409, "invoice_not_draft");
+
+		configure({ invoicing: { nextNumber: 1 } });
+		expect((await get("/settings")).body.invoicing.nextNumber).toBe(3);
+		expect((await makeInvoice()).number).toBe("INV-0003");
 	});
 
-	it("rejects both clientId and inline client", async () => {
-		const res = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload({ client: { name: "Inline" } }));
-		expect(res.status).toBe(400);
+	it("skips a number that is already used under the same prefix", async () => {
+		configure({ invoicing: { nextNumber: 5 } });
+		await makeInvoice();
+		configure({ invoicing: { nextNumber: 4 } });
+		expect((await makeInvoice()).number).toBe("INV-0004");
+		expect((await makeInvoice()).number).toBe("INV-0006");
 	});
 
-	it("rejects status=overdue on create (overdue is derived)", async () => {
-		const res = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload({ status: "overdue" }));
-		expect(res.status).toBe(400);
+	it("keeps a copy of the client and sender, while drafts follow the changes", async () => {
+		const client = await makeClient();
+		const issued = await makeInvoice({}, client.id);
+		const draft = await makeInvoice({ issue: false }, client.id);
+		await patch(`/clients/${client.id}`, { name: "Renamed" });
+		configure({ business: { displayName: "New Studio" }, invoicing: { taxLabel: "VAT" } });
+		expect((await get(`/invoices/${issued.id}`)).body).toMatchObject({
+			client: { id: client.id, name: "Acme" },
+			sender: { name: "Test Studio" },
+			taxLabel: "GST",
+		});
+		expect((await get(`/invoices/${draft.id}`)).body).toMatchObject({
+			client: { name: "Renamed" },
+			sender: { name: "New Studio" },
+			taxLabel: "VAT",
+		});
 	});
 
-	it("rejects zero/negative quantities", async () => {
-		const res = await request(app)
-			.post("/api/v1/invoices")
-			.send(
-				buildPayload({
-					items: [{ name: "X", quantity: 0, price: 10 }],
-				}),
-			);
-		expect(res.status).toBe(400);
-	});
-
-	it("trims whitespace from description", async () => {
-		const res = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload({ description: "  spaced  " }));
-		expect(res.status).toBe(201);
-		expect(res.body.description).toBe("spaced");
-	});
-});
-
-describe("invoices - state transitions", () => {
-	beforeEach(() => {
-		resetDb();
-		insertClient();
-	});
-
-	it("404s mark-paid on missing invoice", async () => {
-		const res = await request(app).post(
-			"/api/v1/invoices/i_missing/mark-paid",
-		);
-		expect(res.status).toBe(404);
-		expect(res.body.error.code).toBe("invoice_not_found");
-	});
-
-	it("409s on mark-paid when already paid", async () => {
-		const created = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload());
-		await request(app).post(
-			`/api/v1/invoices/${created.body.id}/mark-paid`,
-		);
-		const again = await request(app).post(
-			`/api/v1/invoices/${created.body.id}/mark-paid`,
-		);
-		expect(again.status).toBe(409);
-		expect(again.body.error.code).toBe("invoice_already_paid");
-	});
-
-	it("409s on mark-paid when draft", async () => {
-		const created = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload({ status: "draft" }));
-		const res = await request(app).post(
-			`/api/v1/invoices/${created.body.id}/mark-paid`,
-		);
-		expect(res.status).toBe(409);
-		expect(res.body.error.code).toBe("invoice_not_payable");
-	});
-});
-
-describe("invoices - PATCH", () => {
-	beforeEach(() => {
-		resetDb();
-		insertClient();
-	});
-
-	it("rejects PATCH that pushes paymentDue before createdAt", async () => {
-		const created = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload());
-		const res = await request(app)
-			.patch(`/api/v1/invoices/${created.body.id}`)
-			.send({ paymentDue: "2026-03-01" });
-		expect(res.status).toBe(400);
-		expect(res.body.error.code).toBe("invalid_date_range");
-	});
-
-	it("rejects PATCH that includes status (must use mark-paid)", async () => {
-		const created = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload());
-		const res = await request(app)
-			.patch(`/api/v1/invoices/${created.body.id}`)
-			.send({ status: "paid" });
-		expect(res.status).toBe(400);
-		expect(res.body.error.code).toBe("validation_error");
-		const hasUnrecognised = res.body.error.details.issues.some(
-			(i: { code: string; message: string }) =>
-				i.code === "unrecognized_keys" && i.message.includes("status"),
-		);
-		expect(hasUnrecognised).toBe(true);
-	});
-
-	it("rejects PATCH that includes clientId reassignment", async () => {
-		const created = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload());
-		const res = await request(app)
-			.patch(`/api/v1/invoices/${created.body.id}`)
-			.send({ clientId: "c_other" });
-		expect(res.status).toBe(400);
-	});
-
-	it("replaces items + recomputes total on PATCH", async () => {
-		const created = await request(app)
-			.post("/api/v1/invoices")
-			.send(buildPayload());
-		const res = await request(app)
-			.patch(`/api/v1/invoices/${created.body.id}`)
-			.send({ items: [{ name: "Solo", quantity: 3, price: 250 }] });
-		expect(res.status).toBe(200);
-		expect(res.body.items).toHaveLength(1);
-		expect(res.body.total).toBe(750);
-	});
-});
-
-describe("pagination", () => {
-	beforeEach(() => {
-		resetDb();
-		insertClient();
-	});
-
-	it("clients returns total + limit + offset", async () => {
-		for (let i = 0; i < 3; i++) {
-			await request(app)
-				.post("/api/v1/clients")
-				.send({ name: `Client ${i}` });
-		}
-		const res = await request(app)
-			.get("/api/v1/clients")
-			.query({ limit: 2, offset: 1 });
-		expect(res.body.total).toBe(4);
-		expect(res.body.limit).toBe(2);
-		expect(res.body.offset).toBe(1);
-		expect(res.body.data).toHaveLength(2);
-	});
-
-	it("invoices returns total + limit + offset", async () => {
-		for (let i = 0; i < 3; i++) {
-			await request(app).post("/api/v1/invoices").send(buildPayload());
-		}
-		const res = await request(app)
-			.get("/api/v1/invoices")
-			.query({ limit: 2, offset: 0 });
-		expect(res.body.total).toBe(3);
-		expect(res.body.data).toHaveLength(2);
+	it("treats a zero total as paid", async () => {
+		const invoice = await makeInvoice({ discountPercent: 100 });
+		expect(invoice).toMatchObject({ status: "paid", total: 0, paidOn: TODAY });
 	});
 });

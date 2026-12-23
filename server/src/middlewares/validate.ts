@@ -1,15 +1,20 @@
-import type { RequestHandler } from "express";
-import type { ZodSchema } from "zod";
-import { ValidationHttpError, type ErrorSource } from "./error-handler.js";
+import type { Request, RequestHandler } from "express";
+import type { z } from "zod";
+import { validationError, type InputSource } from "@/utils/validation-error";
+
+export const parseInput = <S extends z.ZodType>(
+	schema: S,
+	req: Request,
+	source: InputSource,
+): z.output<S> => {
+	const result = schema.safeParse(req[source]);
+	if (!result.success) throw validationError(result.error, source);
+	return result.data;
+};
 
 export const validate =
-	(schema: ZodSchema, source: ErrorSource = "body"): RequestHandler =>
+	(schema: z.ZodType): RequestHandler =>
 	(req, _res, next) => {
-		const result = schema.safeParse(req[source]);
-		if (!result.success) {
-			next(new ValidationHttpError(result.error, source));
-			return;
-		}
-		(req as unknown as Record<string, unknown>)[source] = result.data;
+		req.body = parseInput(schema, req, "body");
 		next();
 	};
