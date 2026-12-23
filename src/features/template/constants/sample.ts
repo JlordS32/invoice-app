@@ -1,15 +1,16 @@
 import type { InvoiceDetail, Settings } from "@shared/contract";
+import { addDays, dayInZone } from "@/lib/date";
 
 const SAMPLE_TAX_RATE = 10;
 
-export const SAMPLE_INVOICE: InvoiceDetail = {
+const SAMPLE_INVOICE: InvoiceDetail = {
   version: 1,
   id: "sample",
   number: "INV-0001",
   status: "pending",
   description: "Website refresh",
-  createdAt: "2026-05-08",
-  paymentDue: "2026-05-22",
+  createdAt: "",
+  paymentDue: "",
   paymentTerms: 14,
   currency: "AUD",
   taxLabel: "GST",
@@ -17,6 +18,7 @@ export const SAMPLE_INVOICE: InvoiceDetail = {
   discountPercent: 0,
   subtotal: 1350,
   discountAmount: 0,
+  deductions: 0,
   taxAmount: 135,
   total: 1485,
   amountPaid: 0,
@@ -26,6 +28,7 @@ export const SAMPLE_INVOICE: InvoiceDetail = {
   lastReminderAt: null,
   paidOn: null,
   archived: false,
+  clientEmail: "accounts@example.com",
   notes: "Your invoice notes appear here.",
   client: {
     id: "sample-client",
@@ -54,10 +57,14 @@ export const SAMPLE_INVOICE: InvoiceDetail = {
 export const buildSampleInvoice = ({ business, invoicing }: Settings): InvoiceDetail => {
   const taxed = invoicing.taxRegistered && invoicing.taxRate > 0;
   const taxAmount = taxed ? Math.round(SAMPLE_INVOICE.subtotal * invoicing.taxRate) / 100 : 0;
+  const createdAt = dayInZone(Date.now(), business.timezone);
   const total = SAMPLE_INVOICE.subtotal + taxAmount;
   return {
     ...SAMPLE_INVOICE,
     number: `${invoicing.prefix}${String(invoicing.nextNumber).padStart(invoicing.padding, "0")}`,
+    createdAt,
+    paymentDue: addDays(createdAt, invoicing.paymentTerms),
+    paymentTerms: invoicing.paymentTerms,
     currency: business.currency,
     taxLabel: invoicing.taxLabel,
     taxRate: taxed ? invoicing.taxRate : 0,

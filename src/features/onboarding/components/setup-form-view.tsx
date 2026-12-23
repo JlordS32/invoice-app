@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -18,10 +18,11 @@ import {
   TIMEZONE_OPTIONS,
   useSaveSettings,
 } from "@/features/settings";
-import { bankLabels, isAustralianBank } from "@/lib/bank-labels";
 import { fieldErrorsOf, showApiError } from "@/lib/api-error";
+import { taxIdLabel } from "@/lib/region";
 import { missingSenderDetails } from "@/lib/sender-details";
 import {
+  senderOf,
   startSetupForm,
   toSetupErrors,
   toSetupPatch,
@@ -30,6 +31,7 @@ import {
   type SetupErrors,
   type SetupForm,
 } from "../utils/setup-form";
+import { ContactGroup, Group, PaymentGroup } from "./setup-groups";
 
 const HINT_MS = 15_000;
 
@@ -43,8 +45,6 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
   const [errors, setErrors] = useState<SetupErrors>({});
   const save = useSaveSettings();
   const navigate = useNavigate();
-  const { country } = settings.business.address;
-  const labels = bankLabels(country, form.currency);
 
   const set = <K extends keyof SetupForm>(field: K, value: SetupForm[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -66,7 +66,7 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
     if (Object.keys(found).length > 0) return reject(found);
     try {
       await save.mutateAsync(toSetupPatch(form));
-      const missing = missingSenderDetails(settings.business);
+      const missing = missingSenderDetails(senderOf(form));
       toast.success("You are ready to send your first invoice", {
         ...(missing && {
           description: `Your ${missing} not on your invoices yet.`,
@@ -75,8 +75,9 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
         }),
       });
     } catch (error) {
-      reject(toSetupErrors(fieldErrorsOf(error)));
-      showApiError(error);
+      const found = toSetupErrors(fieldErrorsOf(error));
+      if (Object.keys(found).length > 0) reject(found);
+      else showApiError(error);
     }
   };
 
@@ -110,6 +111,8 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
         </FieldGrid>
       </Group>
 
+      <ContactGroup form={form} errors={errors} bind={bind} />
+
       <Group title="Tax" note="Optional">
         <SwitchField
           label="I am registered for tax"
@@ -118,7 +121,7 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
           onChange={(value) => set("taxRegistered", value)}
         />
         <FieldGrid>
-          <TextField label="Tax ID" hint="Such as an ABN or VAT number." mono {...bind("taxId")} />
+          <TextField label={taxIdLabel(form.country, form.currency)} mono {...bind("taxId")} />
           {form.taxRegistered && (
             <div className="grid grid-cols-2 gap-4">
               <TextField label="Tax name" required {...bind("taxLabel")} />
@@ -128,17 +131,7 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
         </FieldGrid>
       </Group>
 
-      <Group title="How clients pay you" note="Optional. Prints on your invoices.">
-        <FieldGrid>
-          <TextField label={labels.accountName} {...bind("accountName")} />
-          <TextField label={labels.bankName} {...bind("bankName")} />
-          <TextField label={labels.bsb} mono {...bind("bsb")} />
-          <TextField label={labels.accountNumber} mono {...bind("accountNumber")} />
-          {!isAustralianBank(country, form.currency) && (
-            <TextField label={labels.swift} mono {...bind("swift")} />
-          )}
-        </FieldGrid>
-      </Group>
+      <PaymentGroup currency={form.currency} country={form.country} bind={bind} />
 
       <Group title="Invoice numbers" note="Already sent invoices elsewhere? Carry on from there.">
         <FieldGrid>
@@ -163,17 +156,5 @@ export function SetupFormView({ settings, onBack }: SetupFormViewProps) {
         </Button>
       </div>
     </form>
-  );
-}
-
-function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <div>
-        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-        {note && <p className="text-sm text-muted-foreground">{note}</p>}
-      </div>
-      {children}
-    </section>
   );
 }

@@ -13,6 +13,9 @@ it.each([
   ["CAD", "GST", 5],
   ["EUR", "VAT", Number.NaN],
   ["USD", "Sales tax", Number.NaN],
+  ["SEK", "VAT", Number.NaN],
+  ["INR", "GST", Number.NaN],
+  ["HKD", "Tax", Number.NaN],
 ] as const)("starts %s with %s at %s", (currency, taxLabel, taxRate) => {
   expect(switchTax(true, seeded, currency)).toEqual({ taxRegistered: true, taxLabel, taxRate });
 });

@@ -56,6 +56,15 @@ it("needs a business name and a whole first number", () => {
   expect(validateSetup(form)).toEqual({});
 });
 
+it("saves the optional email and address with the business", () => {
+  const patch = toSetupPatch({ ...form, email: " a@b.test ", street: "1 Pier Road", country: "UK" });
+  expect(patch.business).toMatchObject({
+    email: "a@b.test",
+    address: { street: "1 Pier Road", city: "", country: "UK" },
+  });
+  expect(toSetupErrors({ "business.address.city": "Too long" })).toEqual({ city: "Too long" });
+});
+
 it("puts server problems on the field", () => {
   expect(toSetupErrors({ "invoicing.prefix": "Too long", "email.body": "No" })).toEqual({
     prefix: "Too long",

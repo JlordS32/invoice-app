@@ -70,7 +70,7 @@ function WorkFields({ item, errorOf, onChange }: WorkFieldsProps) {
   return (
     <>
       <TextField
-        label="What for"
+        label="Item"
         required
         className="col-span-2 sm:col-span-1"
         value={item.name}

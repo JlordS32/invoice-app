@@ -14,6 +14,8 @@ const isTyping = (target: EventTarget | null) =>
 
 const isDialogOpen = () => document.querySelector(DIALOG_SELECTOR) !== null;
 
+const isAsking = () => document.querySelector('[role="alertdialog"]') !== null;
+
 const focusPageSearch = (): boolean => {
   const input = document.querySelector<HTMLInputElement>("[data-page-search]");
   input?.focus();
@@ -24,13 +26,14 @@ export const useShortcuts = ({ onSearch, onHelp }: ShortcutHandlers) => {
   const navigate = useNavigate();
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing || event.repeat || isDialogOpen()) return;
+    if (event.defaultPrevented || event.isComposing || event.repeat) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
-      onSearch();
+      if (!isAsking()) onSearch();
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
+    if (isDialogOpen()) return;
     if (event.key === "n") {
       event.preventDefault();
       navigate("/invoices?new=1");

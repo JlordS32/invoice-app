@@ -22,3 +22,6 @@ export const validateEmail = (form: EmailForm): FieldErrors => {
   if (!form.body.trim()) errors.body = "Write a message.";
   return errors;
 };
+
+export const isNewAddress = (to: string, saved: string | null): boolean =>
+  EMAIL_SHAPE.test(to) && to.toLowerCase() !== saved?.trim().toLowerCase();

@@ -1,5 +1,6 @@
 import type { LineItemInput } from "@shared/contract";
 import {
+  MAX_DESCRIPTION_LENGTH,
   MAX_ITEM_NAME_LENGTH,
   MAX_PRICE,
   MAX_QUANTITY,
@@ -29,6 +30,12 @@ export const depositRow = (): ItemRow => ({
   name: "Less deposit",
   isDeposit: true,
 });
+
+export const titleFrom = (items: ItemRow[]): string => {
+  const named = items.filter((item) => item.name.trim());
+  const first = named.find((item) => !item.isDeposit) ?? named[0];
+  return (first?.name ?? "").trim().split("\n")[0].slice(0, MAX_DESCRIPTION_LENGTH).trim();
+};
 
 export const touched = (item: ItemRow): ItemRow => ({ ...item, isUntouched: undefined });
 

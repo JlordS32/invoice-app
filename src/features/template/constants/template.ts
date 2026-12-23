@@ -73,7 +73,7 @@ export const HEADER_STYLE_OPTIONS: Options<"headerStyle"> = [
 
 export const HEADING_FONT_STACK: Record<TemplateSettings["headingFont"], string> = {
   inter: '"Inter Variable", "Inter", system-ui, sans-serif',
-  serif: 'Georgia, "Times New Roman", serif',
+  serif: '"Source Serif 4 Variable", Georgia, "Times New Roman", serif',
   mono: '"JetBrains Mono Variable", ui-monospace, monospace',
 };
 

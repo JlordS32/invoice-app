@@ -15,13 +15,13 @@ const open = async (routes: Parameters<typeof stubApi>[0] = {}, props = {}) => {
   const calls = stubApi({ ...base, ...routes });
   const onClose = vi.fn();
   renderAt(<InvoiceFormDrawer open onClose={onClose} {...props} />);
-  await screen.findByLabelText("What is this invoice for");
+  await screen.findByLabelText("Invoice title");
   return { calls, onClose, user: userEvent.setup() };
 };
 
 const fill = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(screen.getByLabelText("What is this invoice for"), "Menu design");
-  await user.type(screen.getByLabelText("What for"), "Hours");
+  await user.type(screen.getByLabelText("Invoice title"), "Menu design");
+  await user.type(screen.getByLabelText("Item"), "Hours");
   await user.clear(screen.getByLabelText("Quantity"));
   await user.type(screen.getByLabelText("Quantity"), "2.5");
   await user.type(screen.getByLabelText("Price each"), "33.33");
@@ -111,7 +111,7 @@ describe("InvoiceFormDrawer", () => {
 
   it("asks before it drops changes", async () => {
     const { onClose, user } = await open();
-    await user.type(screen.getByLabelText("What is this invoice for"), "x");
+    await user.type(screen.getByLabelText("Invoice title"), "x");
     await user.keyboard("{Escape}");
     const dialog = await screen.findByRole("alertdialog");
     expect(onClose).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ describe("InvoiceFormDrawer", () => {
       },
       { invoice: { id: "i_1" } },
     );
-    const about = screen.getByLabelText("What is this invoice for");
+    const about = screen.getByLabelText("Invoice title");
     await user.clear(about);
     await user.type(about, "Mine");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -138,7 +138,7 @@ describe("InvoiceFormDrawer", () => {
     expect(onClose).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Reload it" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("What is this invoice for")).toHaveProperty(
+      expect(screen.getByLabelText("Invoice title")).toHaveProperty(
         "value",
         "Website refresh",
       ),
@@ -170,7 +170,7 @@ describe("InvoiceFormDrawer", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Email")));
     await user.keyboard("{Enter}");
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByLabelText("What is this invoice for")),
+      expect(document.activeElement).toBe(screen.getByLabelText("Invoice title")),
     );
     expect(postsTo(calls, "POST /clients")[0]).toMatchObject({ body: { name: "Harbour Bakery" } });
     expect(postsTo(calls, "POST /invoices")).toHaveLength(0);

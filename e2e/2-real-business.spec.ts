@@ -51,8 +51,8 @@ test("invoice 7.5 hours, send it and get paid in two parts", async ({ page }) =>
   const drawer = page.getByRole("dialog", { name: "New invoice" });
   await drawer.getByRole("button", { name: /Client/ }).click();
   await page.getByRole("option", { name: /Harbour Bakery/ }).click();
-  await drawer.getByLabel("What is this invoice for").fill("Shop sign");
-  await drawer.getByLabel("What for", { exact: true }).fill("Design hours");
+  await drawer.getByLabel("Invoice title").fill("Shop sign");
+  await drawer.getByLabel("Item", { exact: true }).fill("Design hours");
   await drawer.getByLabel("Quantity").fill("7.5");
   await drawer.getByLabel("Price each").fill("80");
   await expect(drawer.getByText("$660.00").first()).toBeVisible();
@@ -109,9 +109,9 @@ test("invoice a brand new client without email, with the keyboard", async ({ pag
   await page.keyboard.press("Enter");
   await expect(drawer.getByLabel(/^Client name/)).toHaveValue("Tide Cafe");
   await page.keyboard.press("Enter");
-  await expect(drawer.getByLabel("What is this invoice for")).toBeFocused();
+  await expect(drawer.getByLabel("Invoice title")).toBeFocused();
   await page.keyboard.type("Menus");
-  await drawer.getByLabel("What for", { exact: true }).fill("Design");
+  await drawer.getByLabel("Item", { exact: true }).fill("Design");
   await drawer.getByLabel("Price each").fill("1000");
   await drawer.getByRole("button", { name: "Take off a deposit" }).click();
   await drawer.getByLabel("Deposit before GST").fill("200");
@@ -126,16 +126,40 @@ test("invoice a brand new client without email, with the keyboard", async ({ pag
 
 test("an issued invoice counts as sent only after you say so", async ({ page }) => {
   const list = await page.request.get("/api/v1/invoices?limit=100");
-  const { data } = (await list.json()) as { data: { id: string; description: string }[] };
-  const id = data.find(({ description }) => description === "Menus")?.id ?? "";
-  expect((await page.request.post(`/api/v1/invoices/${id}/issue`)).ok()).toBe(true);
+  const { data } = (await list.json()) as {
+    data: { id: string; version: number; description: string }[];
+  };
+  const { id, version } = data.find(({ description }) => description === "Menus") ?? data[0];
+  const issue = () => page.request.post(`/api/v1/invoices/${id}/issue`, { data: { version } });
+  expect((await issue()).ok()).toBe(true);
+  expect((await issue()).status()).toBe(409);
   await page.goto(`/invoices/${id}`);
   await expect(page.getByText(/Not sent yet/)).toBeVisible();
+  await expect(page.getByRole("table").getByText("Less deposit")).toHaveCount(0);
+  await expect(page.getByText("-$200.00", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Finish sending" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "I sent it" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(/Not sent yet/)).toHaveCount(0);
   await expect(page.getByText("Marked as sent").first()).toBeVisible();
+});
+
+test("voiding stops when the invoice changed in another tab", async ({ page }) => {
+  await page.goto("/invoices");
+  await page.getByRole("link", { name: /INV-0042/ }).first().click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Void" }).click();
+  const question = page.getByRole("alertdialog");
+  await expect(question).toBeVisible();
+  const path = `/api/v1${new URL(page.url()).pathname}`;
+  const { version } = (await (await page.request.get(path)).json()) as { version: number };
+  await page.request.patch(path, { data: { version, description: "Menus and signs" } });
+  await question.getByRole("button", { name: "Void invoice" }).click();
+  await expect(question.getByText(/Nothing was done/)).toBeVisible();
+  await question.getByRole("button", { name: "Reload it" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(page.getByText(/Menus and signs/).first()).toBeVisible();
+  errors = errors.filter((message) => !message.includes("409"));
 });
 
 test("saving an invoice adds the client you were still typing", async ({ page }) => {
@@ -144,8 +168,8 @@ test("saving an invoice adds the client you were still typing", async ({ page })
   await drawer.getByRole("button", { name: /Client/ }).click();
   await page.getByRole("combobox", { name: "Search clients" }).fill("Quay Books");
   await page.keyboard.press("Enter");
-  await drawer.getByLabel("What is this invoice for").fill("Shelf labels");
-  await drawer.getByLabel("What for", { exact: true }).fill("Print");
+  await drawer.getByLabel("Invoice title").fill("Shelf labels");
+  await drawer.getByLabel("Item", { exact: true }).fill("Print");
   await drawer.getByLabel("Price each").fill("90");
   await drawer.getByRole("button", { name: "Save draft" }).click();
   await expect(drawer).toHaveCount(0);

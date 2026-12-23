@@ -1,7 +1,7 @@
 import type { Currency } from "@shared/contract";
 import { FieldGrid, TextAreaField, TextField } from "@/components/form";
 import type { BillingForm, FieldErrors } from "../../types/billing-form";
-import { previewTotals, toBillingBody } from "../../utils/billing-form";
+import { previewItems, previewTotals, toBillingBody } from "../../utils/billing-form";
 import { FormSection } from "../shared/section";
 import { TotalsList } from "../shared/totals-list";
 import { ItemsField } from "./items-field";
@@ -52,11 +52,14 @@ export function MoneyFields(props: MoneyFieldsProps) {
         </FieldGrid>
         <div className="rounded-xl bg-surface-sunken p-4">
           <TotalsList
-            totals={previewTotals(form)}
-            currency={currency}
-            discountPercent={discountPercent}
-            taxRate={taxRate}
-            taxLabel={taxLabel}
+            invoice={{
+              ...previewTotals(form),
+              items: previewItems(form),
+              currency,
+              discountPercent,
+              taxRate,
+              taxLabel,
+            }}
           />
         </div>
       </FormSection>

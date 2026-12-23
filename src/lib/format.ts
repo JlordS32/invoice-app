@@ -1,10 +1,10 @@
 import type { Currency } from "@shared/contract";
 import { MONTH_NAMES } from "./date";
+import { taxIdLabel } from "./region";
 
 const LOCALE = "en-AU";
 const THOUSAND = 1_000;
 const MILLION = 1_000_000;
-const AUSTRALIA = /^(au|aus|australia)$/i;
 const HAS_TAX_LABEL = /^(abn|acn|tax|vat|gst|ein|tin|nzbn)\b/i;
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})/;
 
@@ -42,14 +42,9 @@ export const fmtDate = (iso: string): string => {
   return short === "-" ? short : `${short} ${iso.slice(0, 4)}`;
 };
 
-export const isAustralian = (country: string | null, currency: Currency): boolean => {
-  const place = country?.trim();
-  return place ? AUSTRALIA.test(place) : currency === "AUD";
-};
-
 export const fmtTaxId = (taxId: string, country: string | null, currency: Currency): string => {
   if (HAS_TAX_LABEL.test(taxId.trim())) return taxId;
-  return `${isAustralian(country, currency) ? "ABN" : "Tax ID"} ${taxId}`;
+  return `${taxIdLabel(country, currency)} ${taxId}`;
 };
 
 const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;

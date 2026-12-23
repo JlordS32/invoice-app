@@ -5,6 +5,7 @@ export { InvoiceEmailDrawer } from "./components/email/invoice-email-drawer";
 export { RecordPaymentDialog } from "./components/detail/record-payment-dialog";
 export { ClientField } from "./components/form/client-field";
 export { MoneyFields } from "./components/form/money-fields";
+export { TitleField } from "./components/form/title-field";
 export { TermsField } from "./components/form/terms-field";
 export { Card } from "./components/shared/card";
 export { FormSection } from "./components/shared/section";

@@ -8,6 +8,7 @@ const PERCENT_WHOLE = 100;
 export interface InvoiceTotals {
   subtotal: number;
   discountAmount: number;
+  deductions: number;
   taxAmount: number;
   total: number;
 }
@@ -40,14 +41,16 @@ export const lineTotal = (quantity: number, price: number): number =>
 
 export const calcTotals = ({ items, discountPercent, taxRate }: TotalsInput): InvoiceTotals => {
   const lines = items.map((item) => lineCents(item.quantity, item.price));
-  const subtotal = lines.reduce((sum, line) => sum + line, 0);
-  const aboveZero = lines.reduce((sum, line) => sum + Math.max(line, 0), 0);
-  const discount = percentOfCents(aboveZero, discountPercent);
-  const tax = percentOfCents(subtotal - discount, taxRate);
+  const subtotal = lines.reduce((sum, line) => sum + Math.max(line, 0), 0);
+  const deductions = lines.reduce((sum, line) => sum + Math.max(-line, 0), 0);
+  const discount = percentOfCents(subtotal, discountPercent);
+  const beforeTax = subtotal - discount - deductions;
+  const tax = percentOfCents(beforeTax, taxRate);
   return {
     subtotal: subtotal / CENTS,
     discountAmount: discount / CENTS,
+    deductions: deductions / CENTS,
     taxAmount: tax / CENTS,
-    total: (subtotal - discount + tax) / CENTS,
+    total: (beforeTax + tax) / CENTS,
   };
 };

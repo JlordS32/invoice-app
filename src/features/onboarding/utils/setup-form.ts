@@ -7,6 +7,11 @@ export interface SetupForm {
   ownerName: string;
   currency: Currency;
   timezone: string;
+  email: string;
+  street: string;
+  city: string;
+  postCode: string;
+  country: string;
   taxRegistered: boolean;
   taxId: string;
   taxLabel: string;
@@ -22,22 +27,39 @@ export interface SetupForm {
 
 export type SetupErrors = Partial<Record<keyof SetupForm, string>>;
 
-const PATHS: Record<keyof SetupForm, keyof Settings> = {
-  displayName: "business",
-  ownerName: "business",
-  currency: "business",
-  timezone: "business",
-  taxId: "business",
-  taxRegistered: "invoicing",
-  taxLabel: "invoicing",
-  taxRate: "invoicing",
-  accountName: "banking",
-  bankName: "banking",
-  bsb: "banking",
-  accountNumber: "banking",
-  swift: "banking",
-  prefix: "invoicing",
-  nextNumber: "invoicing",
+const PATHS: Record<keyof SetupForm, string> = {
+  displayName: "business.displayName",
+  ownerName: "business.ownerName",
+  currency: "business.currency",
+  timezone: "business.timezone",
+  email: "business.email",
+  street: "business.address.street",
+  city: "business.address.city",
+  postCode: "business.address.postCode",
+  country: "business.address.country",
+  taxId: "business.taxId",
+  taxRegistered: "invoicing.taxRegistered",
+  taxLabel: "invoicing.taxLabel",
+  taxRate: "invoicing.taxRate",
+  accountName: "banking.accountName",
+  bankName: "banking.bankName",
+  bsb: "banking.bsb",
+  accountNumber: "banking.accountNumber",
+  swift: "banking.swift",
+  prefix: "invoicing.prefix",
+  nextNumber: "invoicing.nextNumber",
+};
+
+type Tree = { [key: string]: unknown };
+
+const readPath = (source: object, path: string): unknown =>
+  path.split(".").reduce<unknown>((part, key) => (part as Tree)[key], source);
+
+const writePath = (target: Tree, path: string, value: unknown) => {
+  const keys = path.split(".");
+  const last = keys.pop() ?? path;
+  const parent = keys.reduce<Tree>((part, key) => (part[key] ??= {}) as Tree, target);
+  parent[last] = value;
 };
 
 const FIELDS = Object.keys(PATHS) as (keyof SetupForm)[];
@@ -46,10 +68,7 @@ const MAX_TAX = 100;
 
 export const toSetupForm = (settings: Settings): SetupForm =>
   Object.fromEntries(
-    FIELDS.map((field) => [
-      field,
-      (settings[PATHS[field]] as unknown as Record<string, unknown>)[field],
-    ]),
+    FIELDS.map((field) => [field, readPath(settings, PATHS[field])]),
   ) as unknown as SetupForm;
 
 export const withCurrency = (form: SetupForm, currency: Currency): SetupForm => ({
@@ -68,17 +87,14 @@ export const startSetupForm = (settings: Settings, place = browserPlace()): Setu
 };
 
 export const toSetupPatch = (form: SetupForm): SettingsPatch => {
-  const patch: Record<string, Record<string, unknown>> = {
+  const patch: Tree = {
     template: { paperSize: paperSizeFor(form.currency) },
   };
   for (const field of FIELDS) {
     if (!form.taxRegistered && TAX_FIELDS.includes(field)) continue;
     const value = form[field];
-    const section = PATHS[field];
-    patch[section] = {
-      ...patch[section],
-      [field]: typeof value === "string" && field !== "prefix" ? value.trim() : value,
-    };
+    const isText = typeof value === "string" && field !== "prefix";
+    writePath(patch, PATHS[field], isText ? value.trim() : value);
   }
   return patch as SettingsPatch;
 };
@@ -97,9 +113,14 @@ export const validateSetup = (form: SetupForm): SetupErrors => {
   return errors;
 };
 
+export const CONTACT_FIELDS = ["email", "street", "city", "postCode", "country"] as const;
+
+export const senderOf = ({ email, street, city, postCode, country }: SetupForm) => ({
+  email: email.trim(),
+  address: { street, city, postCode, country },
+});
+
 export const toSetupErrors = (raw: Record<string, string>): SetupErrors =>
   Object.fromEntries(
-    Object.entries(raw)
-      .map(([path, message]) => [path.split(".")[1], message])
-      .filter(([field]) => field in PATHS),
+    FIELDS.filter((field) => raw[PATHS[field]]).map((field) => [field, raw[PATHS[field]]]),
   );

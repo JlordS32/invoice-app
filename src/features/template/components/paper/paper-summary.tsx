@@ -61,7 +61,7 @@ interface LeadFactProps {
 
 function LeadFact({ label, value, isQuiet = false }: LeadFactProps) {
   return (
-    <div className="min-w-0">
+    <div className="shrink-0 whitespace-nowrap">
       <PaperLabel>{label}</PaperLabel>
       <PaperNumber
         color={isQuiet ? PAPER_INK.strong : "var(--paper-accent-text)"}

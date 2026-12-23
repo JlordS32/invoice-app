@@ -28,6 +28,7 @@ export const invoice = (patch: Partial<InvoiceDetail> = {}): InvoiceDetail => ({
   discountPercent: 0,
   subtotal: 100,
   discountAmount: 0,
+  deductions: 0,
   taxAmount: 10,
   total: 110,
   amountPaid: 0,
@@ -38,6 +39,7 @@ export const invoice = (patch: Partial<InvoiceDetail> = {}): InvoiceDetail => ({
   paidOn: null,
   archived: false,
   notes: null,
+  clientEmail: client.email,
   sender: {
     name: "Park Studio",
     legalName: null,

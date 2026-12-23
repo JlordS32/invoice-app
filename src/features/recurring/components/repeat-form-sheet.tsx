@@ -3,26 +3,28 @@ import { toast } from "sonner";
 import type { RecurringDto, Settings } from "@shared/contract";
 import { ConfirmDialog } from "@/components/data-table";
 import { Drawer, DrawerBody, DrawerFooter, ProblemNote } from "@/components/drawer";
-import { FieldGrid, SelectField, TextField } from "@/components/form";
+import { FieldGrid } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import {
   ClientField,
   FormSection,
   MoneyFields,
   TermsField,
+  TitleField,
   useBillingSubmit,
   useNewClient,
   useUnsavedGuard,
   useValidatedForm,
 } from "@/features/invoices";
 import { useCreateRecurring, useUpdateRecurring } from "../api/recurring";
-import { FREQUENCY_OPTIONS } from "../constants/frequency";
+import { withDrafts } from "../utils/next-date";
 import {
   changedRepeatFields,
   toRepeatInput,
   validateRepeat,
   type RepeatForm,
 } from "../utils/repeat-form";
+import { ScheduleFields } from "./schedule-fields";
 
 interface RepeatFormSheetProps {
   initial: () => RepeatForm;
@@ -45,7 +47,6 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
   const { errors, errorCount, readyForm } = useBillingSubmit(billing, newClient);
   const guard = useUnsavedGuard(billing.isDirty || newClient.isOpen, onClose);
   const hasTax = settings.invoicing.taxRegistered || (repeat?.taxRate ?? 0) > 0;
-  const startsNow = form.active && Boolean(form.nextDate) && form.nextDate <= today;
 
   const submit = async () => {
     const ready = await readyForm();
@@ -53,10 +54,15 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
     const changes = changedRepeatFields(start, ready);
     if (repeat && Object.keys(changes).length === 0) return onClose();
     try {
-      if (repeat) {
-        await update.mutateAsync({ id: repeat.id, body: { ...changes, version: repeat.version } });
-      } else await create.mutateAsync(toRepeatInput(ready));
-      toast.success(repeat ? "Repeat invoice saved." : "Repeat invoice created.");
+      const { draftsMade } = repeat
+        ? await update.mutateAsync({
+            id: repeat.id,
+            clientId: ready.clientId ?? repeat.clientId,
+            body: { ...changes, version: repeat.version },
+          })
+        : await create.mutateAsync(toRepeatInput(ready));
+      const message = repeat ? "Repeat invoice saved." : "Repeat invoice created.";
+      toast.success(withDrafts(message, draftsMade));
       onClose();
     } catch (error) {
       billing.showServerErrors(error);
@@ -79,43 +85,12 @@ export function RepeatFormSheet(props: RepeatFormSheetProps) {
             onChange={(clientId) => patch({ clientId })}
           />
         </FormSection>
-        <FormSection title="Schedule">
-          <FieldGrid>
-            <SelectField
-              label="How often"
-              wide
-              value={form.frequency}
-              options={FREQUENCY_OPTIONS}
-              onChange={(frequency) => patch({ frequency })}
-            />
-            <TextField
-              label="Next date"
-              required
-              value={form.nextDate}
-              error={errors.nextDate}
-              hint={startsNow ? "The first draft is made as soon as you save." : undefined}
-              input={{ type: "date" }}
-              onChange={(nextDate) => patch({ nextDate })}
-            />
-            <TextField
-              label="End date"
-              value={form.endDate}
-              error={errors.endDate}
-              hint="Leave empty to keep going."
-              input={{ type: "date", min: form.nextDate || undefined }}
-              onChange={(endDate) => patch({ endDate })}
-            />
-          </FieldGrid>
-        </FormSection>
+        <ScheduleFields form={form} errors={errors} today={today} saved={repeat} onPatch={patch} />
         <FormSection title="Details">
           <FieldGrid>
-            <TextField
-              label="What is this invoice for"
-              wide
-              required
-              value={form.description}
+            <TitleField
+              form={form}
               error={errors.description}
-              input={{ placeholder: "For example: monthly support" }}
               onChange={(description) => patch({ description })}
             />
             <TermsField

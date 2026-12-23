@@ -14,6 +14,7 @@ import { useDeleteRecurring, useRecurring, useUpdateRecurring } from "../api/rec
 import { RepeatCard } from "../components/repeat-card";
 import { RepeatConfirm, type PendingConfirm } from "../components/repeat-confirm";
 import { RepeatDrawer } from "../components/repeat-drawer";
+import { withDrafts } from "../utils/next-date";
 
 const SOURCE_PARAM = "from";
 const GRID = "grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3";
@@ -42,11 +43,14 @@ export function RecurringPage() {
     if (latest) setEditing(latest);
     else closeDrawer();
   };
-  const setActive = ({ id, version }: RecurringDto, active: boolean) =>
+  const setActive = ({ id, clientId, version }: RecurringDto, active: boolean) =>
     update.mutate(
-      { id, body: { version, active } },
+      { id, clientId, body: { version, active } },
       {
-        onSuccess: () => toast.success(active ? "Repeat invoice resumed." : "Repeat invoice paused."),
+        onSuccess: ({ draftsMade }) =>
+          toast.success(
+            withDrafts(active ? "Repeat invoice resumed." : "Repeat invoice paused.", draftsMade),
+          ),
         onError: showApiError,
         onSettled: () => setConfirming(null),
       },
@@ -126,9 +130,10 @@ export function RecurringPage() {
           onReload={() => void reload()}
         />
       )}
-      {confirming && (
+      {confirming && system && (
         <RepeatConfirm
           confirming={confirming}
+          today={system.today}
           isPending={update.isPending || remove.isPending}
           onConfirm={confirm}
           onCancel={() => setConfirming(null)}

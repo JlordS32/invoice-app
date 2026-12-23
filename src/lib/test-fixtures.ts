@@ -98,6 +98,7 @@ export const invoiceFixture: InvoiceSummary = {
   discountPercent: 0,
   subtotal: 100,
   discountAmount: 0,
+  deductions: 0,
   taxAmount: 10,
   total: 110,
   amountPaid: 0,

@@ -7,8 +7,8 @@ import {
   PERCENT_DECIMALS,
 } from "../constants/form";
 import type { BillingForm, FieldErrors } from "../types/billing-form";
-import { itemErrors, newItemRow, toLineItem } from "./item-rows";
-import { calcTotals, type InvoiceTotals } from "./money";
+import { itemErrors, newItemRow, titleFrom, toLineItem } from "./item-rows";
+import { calcTotals, lineTotal, type InvoiceTotals } from "./money";
 import { parseDecimal } from "./number-input";
 
 export interface BillingSource {
@@ -57,8 +57,7 @@ const percentError = (text: string): string | null => {
 export const validateBilling = (form: BillingForm): FieldErrors => {
   const errors: FieldErrors = {};
   if (!form.clientId) errors.clientId = "Choose a client, or add a new one.";
-  if (!form.description.trim()) errors.description = "Say what the work was.";
-  else if (form.description.length > MAX_DESCRIPTION_LENGTH)
+  if (form.description.length > MAX_DESCRIPTION_LENGTH)
     errors.description = `Keep it under ${MAX_DESCRIPTION_LENGTH} characters.`;
   if (termsOf(form.paymentTerms) === null)
     errors.paymentTerms = `Use whole days, from 0 to ${MAX_PAYMENT_TERMS}.`;
@@ -68,15 +67,14 @@ export const validateBilling = (form: BillingForm): FieldErrors => {
   const tax = percentError(form.taxRate);
   if (discount) errors.discountPercent = discount;
   if (tax) errors.taxRate = tax;
-  const totals = previewTotals(form);
-  if (totals.subtotal < 0 || totals.total < 0)
+  if (previewTotals(form).total < 0)
     errors.items = "The lines add up to less than zero. Take off a smaller amount.";
   return Object.assign(errors, ...form.items.map(itemErrors)) as FieldErrors;
 };
 
 export const toBillingBody = (form: BillingForm) => ({
   clientId: form.clientId ?? "",
-  description: form.description.trim(),
+  description: form.description.trim() || titleFrom(form.items),
   paymentTerms: termsOf(form.paymentTerms) ?? 0,
   taxRate: percentOf(form.taxRate) ?? 0,
   discountPercent: percentOf(form.discountPercent) ?? 0,
@@ -85,3 +83,6 @@ export const toBillingBody = (form: BillingForm) => ({
 });
 
 export const previewTotals = (form: BillingForm): InvoiceTotals => calcTotals(toBillingBody(form));
+
+export const previewItems = (form: BillingForm) =>
+  form.items.map(toLineItem).map((item) => ({ ...item, total: lineTotal(item.quantity, item.price) }));

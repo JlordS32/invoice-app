@@ -50,7 +50,7 @@ export function OverdueCard({ invoices, today }: OverdueCardProps) {
               late
               actions={
                 <>
-                  <Button size="sm" variant="ghost" onClick={() => setEmailing(invoice)}>
+                  <Button size="sm" variant="outline" onClick={() => setEmailing(invoice)}>
                     {invoice.sentAt === null ? "Finish sending" : "Send reminder"}
                     <span className="sr-only"> for {invoice.number}</span>
                   </Button>

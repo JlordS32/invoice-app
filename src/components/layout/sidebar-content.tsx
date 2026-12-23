@@ -5,6 +5,7 @@ import { useSettings } from "@/features/settings";
 import { useLogout, useSession } from "@/features/system";
 import { showApiError } from "@/lib/api-error";
 import { initials } from "@/lib/format";
+import { isMac } from "@/lib/platform";
 import { useTheme } from "@/lib/use-theme";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
@@ -37,7 +38,7 @@ export function SidebarContent({ collapsed, onSearch, onNavigate, toggle }: Side
         )}
         {toggle}
       </div>
-      <SidebarButton icon={Search} label="Search" shortcut="/" collapsed={collapsed} onClick={onSearch} />
+      <SidebarButton icon={Search} label="Search" shortcut={isMac() ? "Cmd K" : "Ctrl K"} collapsed={collapsed} onClick={onSearch} />
       <NavGroup label="Workspace" items={WORKSPACE_ITEMS} collapsed={collapsed} onNavigate={onNavigate} />
       <div className="mt-auto flex flex-col gap-3">
         <NavGroup label="Configure" items={CONFIGURE_ITEMS} collapsed={collapsed} onNavigate={onNavigate} />
@@ -86,7 +87,7 @@ function SidebarButton({ icon: Icon, label, shortcut, collapsed, onClick }: Side
       <Icon className="size-[18px] shrink-0" strokeWidth={1.6} aria-hidden />
       {!collapsed && <span>{label}</span>}
       {!collapsed && shortcut && (
-        <kbd aria-hidden className="ml-auto rounded border border-white/15 px-1.5 text-[11px]">
+        <kbd aria-hidden className="ml-auto rounded whitespace-nowrap border border-white/15 px-1.5 text-[11px]">
           {shortcut}
         </kbd>
       )}

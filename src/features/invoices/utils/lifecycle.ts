@@ -6,6 +6,7 @@ export type InvoiceAction =
   | "remind"
   | "mark-sent"
   | "record-payment"
+  | "view"
   | "download"
   | "duplicate"
   | "repeat"
@@ -26,7 +27,7 @@ export const isWaitingToBeSent = (invoice: Pick<InvoiceSummary, "status" | "sent
   isOpen(invoice) && invoice.sentAt === null;
 
 export const availableActions = (invoice: ActionInput): Set<InvoiceAction> => {
-  const actions = new Set<InvoiceAction>(["download", "duplicate", "repeat"]);
+  const actions = new Set<InvoiceAction>(["view", "download", "duplicate", "repeat"]);
   actions.add(invoice.archived ? "unarchive" : "archive");
   if (invoice.status === "draft") {
     actions.add("edit").add("send").add("mark-sent").add("delete");

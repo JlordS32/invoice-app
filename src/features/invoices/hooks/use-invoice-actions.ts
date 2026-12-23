@@ -8,27 +8,21 @@ import { fmtMoney } from "@/lib/format";
 import { TOAST_WITH_ACTION_MS } from "@/lib/toast-time";
 import {
   useAddPayment,
-  useDeleteInvoice,
   useDuplicateInvoice,
-  useMarkSent,
   useRemovePayment,
   useUpdateInvoice,
-  useVoidInvoice,
 } from "../api/invoices";
 import type { InvoiceAction } from "../utils/lifecycle";
-import { downloadInvoice } from "../utils/pdf";
+import { downloadInvoice, openPaper } from "../utils/pdf";
+import { useConfirmedAction } from "./use-confirmed-action";
 
 export type OpenPanel = "edit" | "send" | "remind" | "record-payment" | null;
-export type Confirming = "mark-sent" | "void" | "delete" | null;
 
 export const useInvoiceActions = (invoice: InvoiceSummary) => {
   const navigate = useNavigate();
   const { data: system } = useSystem();
   const [panel, setPanel] = useState<OpenPanel>(null);
-  const [confirming, setConfirming] = useState<Confirming>(null);
-  const markSent = useMarkSent();
-  const voiding = useVoidInvoice();
-  const remove = useDeleteInvoice();
+  const { ask, ...confirmation } = useConfirmedAction(invoice);
   const duplicate = useDuplicateInvoice();
   const update = useUpdateInvoice();
   const addPayment = useAddPayment();
@@ -54,6 +48,7 @@ export const useInvoiceActions = (invoice: InvoiceSummary) => {
 
   const run = (action: InvoiceAction) => {
     if (action === "download") download();
+    else if (action === "view") openPaper(id);
     else if (action === "archive" || action === "unarchive") setArchived(action === "archive", invoice.version);
     else if (action === "repeat") void navigate(`/recurring?from=${encodeURIComponent(id)}`);
     else if (action === "duplicate")
@@ -65,32 +60,8 @@ export const useInvoiceActions = (invoice: InvoiceSummary) => {
         },
       });
     else if (action === "mark-sent" || action === "void" || action === "delete")
-      setConfirming(action);
+      ask(action);
     else setPanel(action);
-  };
-
-  const confirm = () => {
-    const onSettled = () => setConfirming(null);
-    if (confirming === "mark-sent")
-      markSent.mutate(id, {
-        onError,
-        onSettled,
-        onSuccess: (sent) => toast.success(`${sent.number ?? "Invoice"} is marked as sent.`),
-      });
-    if (confirming === "void")
-      voiding.mutate(id, {
-        onError,
-        onSettled,
-        onSuccess: () => toast.success(`${name} is void.`),
-      });
-    if (confirming === "delete")
-      remove.mutate(id, {
-        onSettled,
-        onSuccess: () => {
-          toast.success("Draft deleted.");
-          void navigate("/invoices", { replace: true });
-        },
-      });
   };
 
   const takeBackPayment = (payment: PaymentDto) => {
@@ -119,10 +90,7 @@ export const useInvoiceActions = (invoice: InvoiceSummary) => {
     run,
     panel,
     closePanel: () => setPanel(null),
-    confirming,
-    cancelConfirm: () => setConfirming(null),
-    confirm,
-    isConfirmPending: markSent.isPending || voiding.isPending || remove.isPending,
+    ...confirmation,
     isBusy: duplicate.isPending || update.isPending || removePayment.isPending,
     canDownload: Boolean(system),
     takeBackPayment,

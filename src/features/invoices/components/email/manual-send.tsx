@@ -5,16 +5,20 @@ import { toast } from "sonner";
 import type { InvoiceDetail } from "@shared/contract";
 import { ProblemNote } from "@/components/drawer";
 import { Button } from "@/components/ui/button";
+import { useAddressOffer } from "../../hooks/use-address-offer";
 import { useManualSend } from "../../hooks/use-manual-send";
 import { mailtoUrl, type EmailKind } from "../../utils/email-text";
 import { openPrintPage } from "../../utils/pdf";
 
 interface ManualSendProps {
   kind: EmailKind;
+  opened: InvoiceDetail;
   invoice: InvoiceDetail;
   hasPdf: boolean;
   mail: { to: string; cc: string; subject: string; body: string };
   onDone: () => void;
+  onReload: () => void;
+  children: ReactNode;
 }
 
 const fileStep = (isDraft: boolean, hasPdf: boolean) => {
@@ -29,8 +33,13 @@ const fileStatus = (isWorking: boolean, hasFile: boolean, hasPdf: boolean) => {
   return hasFile && hasPdf ? "PDF downloaded." : "";
 };
 
-export function ManualSend({ kind, invoice, hasPdf, mail, onDone }: ManualSendProps) {
-  const manual = useManualSend(invoice, hasPdf);
+const CHANGED_TEXT =
+  "Nothing was done, and what you typed is still here. Reloading brings the newest amounts and starts the message again.";
+
+export function ManualSend(props: ManualSendProps) {
+  const { kind, opened, invoice, hasPdf, mail, onDone, onReload, children } = props;
+  const manual = useManualSend(opened, hasPdf);
+  const offerToSave = useAddressOffer(opened);
   const { hasFile, isGettingFile } = manual;
   const mailRef = useRef<HTMLAnchorElement>(null);
   const isDraft = invoice.status === "draft";
@@ -40,11 +49,11 @@ export function ManualSend({ kind, invoice, hasPdf, mail, onDone }: ManualSendPr
 
   const finish = () => {
     if (kind === "remind") {
-      toast.success("Done. The reminder went from your own mail app.");
+      toast.success("Done. The reminder went from your own mail app.", offerToSave(mail.to));
       return onDone();
     }
     manual.markSent((sent) => {
-      toast.success(`${sent.number ?? "Invoice"} is marked as sent.`);
+      toast.success(`${sent.number ?? "Invoice"} is marked as sent.`, offerToSave(mail.to));
       onDone();
     });
   };
@@ -73,7 +82,7 @@ export function ManualSend({ kind, invoice, hasPdf, mail, onDone }: ManualSendPr
         <p role="status" className="pl-9 text-muted-foreground empty:hidden">
           {fileStatus(isGettingFile, hasFile, hasPdf)}
         </p>
-        <ProblemNote error={manual.fileError} />
+        <ProblemNote error={manual.fileError} onReload={onReload} changedText={CHANGED_TEXT} />
         {manual.canPrintInstead && (
           <Button variant="outline" className="self-start" onClick={() => openPrintPage(invoice.id)}>
             Print it instead
@@ -90,12 +99,18 @@ export function ManualSend({ kind, invoice, hasPdf, mail, onDone }: ManualSendPr
             )}
           </Button>
         </Step>
+        <fieldset className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:ml-9">
+          <legend className="float-left mb-3 w-full font-medium">
+            The message we open in your mail app
+          </legend>
+          {children}
+        </fieldset>
         <Step index={3} text="Come back here when it's gone.">
           <Button variant="outline" disabled={isDraft} busy={manual.isMarking} onClick={finish}>
             <Check aria-hidden />I sent it
           </Button>
         </Step>
-        <ProblemNote error={manual.markError} />
+        <ProblemNote error={manual.markError} onReload={onReload} changedText={CHANGED_TEXT} />
       </ol>
     </section>
   );

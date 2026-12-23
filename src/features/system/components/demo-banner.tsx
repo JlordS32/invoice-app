@@ -21,7 +21,10 @@ export function DemoBanner() {
   };
 
   return (
-    <div className="no-print flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-b border-status-pending/30 bg-status-pending-bg px-4 py-1.5 text-center text-[13px]">
+    <section
+      aria-label="Sample data"
+      className="no-print flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-b border-status-pending/30 bg-status-pending-bg px-4 py-1.5 text-center text-[13px]"
+    >
       <span>
         This is sample data<span className="max-sm:hidden">. None of these clients or invoices are real</span>.
       </span>
@@ -42,6 +45,6 @@ export function DemoBanner() {
         pending={clear.isPending}
         onConfirm={confirm}
       />
-    </div>
+    </section>
   );
 }

@@ -11,6 +11,7 @@ export const usePrintReady = (hasData: boolean) => {
     const root = ref.current;
     if (!hasData || !root) return;
     let cancelled = false;
+    root.getBoundingClientRect();
     const images = [...root.querySelectorAll("img")].map(waitForImage);
     void Promise.all([document.fonts?.ready, ...images]).then(() => {
       if (!cancelled) setReady(true);

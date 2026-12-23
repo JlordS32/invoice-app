@@ -7,8 +7,12 @@ export const PRINT_DIALOG_PARAM = "dialog";
 const DEFAULT_FILE_NAME = "invoice.pdf";
 const RELEASE_DELAY_MS = 60_000;
 
+export const paperUrl = (id: string) => `/print/${encodeURIComponent(id)}`;
+
+export const openPaper = (id: string) => window.open(paperUrl(id), "_blank", "noopener");
+
 export const openPrintPage = (id: string) =>
-  window.open(`/print/${encodeURIComponent(id)}?${PRINT_DIALOG_PARAM}=1`, "_blank", "noopener");
+  window.open(`${paperUrl(id)}?${PRINT_DIALOG_PARAM}=1`, "_blank", "noopener");
 
 export const fileNameFrom = (disposition: string | null): string =>
   /filename="?([^";]+)"?/i.exec(disposition ?? "")?.[1] ?? DEFAULT_FILE_NAME;

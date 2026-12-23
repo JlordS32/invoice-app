@@ -6,8 +6,8 @@ export function Toaster(props: ToasterProps) {
   const isNarrow = useIsNarrow();
   return (
     <SonnerToaster
-      position={isNarrow ? "bottom-center" : "top-right"}
-      offset={{ top: 12, right: 16 }}
+      position={isNarrow ? "bottom-center" : "bottom-right"}
+      offset={{ bottom: "var(--toast-bottom)", right: 16 }}
       mobileOffset={{ bottom: "var(--toast-bottom)", left: 12, right: 12 }}
       visibleToasts={2}
       closeButton

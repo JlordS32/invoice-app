@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useBlocker } from "react-router-dom";
 
+const MAIL_LINK = 'a[href^="mailto:"]';
+const MAIL_OPEN_MS = 1_000;
+
 export const useUnsavedGuard = (isDirty: boolean, onClose: () => void) => {
   const [isAsking, setIsAsking] = useState(false);
   const blocker = useBlocker(
@@ -10,9 +13,19 @@ export const useUnsavedGuard = (isDirty: boolean, onClose: () => void) => {
 
   useEffect(() => {
     if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    let mailOpenedAt = -Infinity;
+    const noteMailLink = ({ target, timeStamp }: MouseEvent) => {
+      if (target instanceof Element && target.closest(MAIL_LINK)) mailOpenedAt = timeStamp;
+    };
+    const warn = (event: BeforeUnloadEvent) => {
+      if (event.timeStamp - mailOpenedAt > MAIL_OPEN_MS) event.preventDefault();
+    };
+    window.addEventListener("click", noteMailLink, true);
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("click", noteMailLink, true);
+      window.removeEventListener("beforeunload", warn);
+    };
   }, [isDirty]);
 
   return {

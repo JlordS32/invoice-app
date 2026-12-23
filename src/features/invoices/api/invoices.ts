@@ -8,6 +8,7 @@ import type {
   InvoicePatch,
   InvoiceSummary,
   PaymentInput,
+  VersionInput,
 } from "@shared/contract";
 import { isChangedElsewhere, showApiError } from "@/lib/api-error";
 import { runBatch } from "@/lib/batch-result";
@@ -74,13 +75,16 @@ export const useUpdateInvoice = () =>
     http.patch<InvoiceDetail>(pathOf(id), body),
   );
 
-const useInvoiceAction = (action: "issue" | "mark-sent" | "void" | "duplicate") =>
-  useInvoiceMutation((id: string) => http.post<InvoiceDetail>(`${pathOf(id)}/${action}`));
+const useVersionedAction = (action: "issue" | "mark-sent" | "void") =>
+  useInvoiceMutation(({ id, version }: Pick<InvoiceDetail, "id" | "version">) =>
+    http.post<InvoiceDetail>(`${pathOf(id)}/${action}`, { version } satisfies VersionInput),
+  );
 
-export const useIssueInvoice = () => useInvoiceAction("issue");
-export const useMarkSent = () => useInvoiceAction("mark-sent");
-export const useVoidInvoice = () => useInvoiceAction("void");
-export const useDuplicateInvoice = () => useInvoiceAction("duplicate");
+export const useIssueInvoice = () => useVersionedAction("issue");
+export const useMarkSent = () => useVersionedAction("mark-sent");
+export const useVoidInvoice = () => useVersionedAction("void");
+export const useDuplicateInvoice = () =>
+  useInvoiceMutation((id: string) => http.post<InvoiceDetail>(`${pathOf(id)}/duplicate`));
 
 const useEmailInvoice = (action: "send" | "remind") =>
   useMoneyMutation(

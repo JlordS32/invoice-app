@@ -3,6 +3,7 @@ import type { InvoiceDetail } from "@shared/contract";
 import { Skeleton } from "@/components/data-table";
 import { useSettings } from "@/features/settings";
 import { invoiceName } from "../../utils/lifecycle";
+import { paperUrl } from "../../utils/pdf";
 
 const TemplateCanvas = lazy(() =>
   import("@/features/template").then((module) => ({ default: module.TemplateCanvas })),
@@ -13,7 +14,7 @@ export function PaperPreview({ invoice }: { invoice: InvoiceDetail }) {
   const placeholder = <Skeleton className="aspect-[1/1.414] w-full rounded-[4px]" />;
   return (
     <a
-      href={`/print/${encodeURIComponent(invoice.id)}`}
+      href={paperUrl(invoice.id)}
       target="_blank"
       rel="noopener"
       aria-label={`See ${invoiceName(invoice)} as your client gets it. Opens a new tab.`}

@@ -54,7 +54,8 @@ export function RestoreBackup({ label = "Restore a backup", variant = "outline" 
         body={
           <>
             Everything in Invoice App now will be replaced with what is in{" "}
-            <strong className="font-medium text-foreground wrap-anywhere">{file?.name}</strong>.
+            <strong className="font-medium text-foreground wrap-anywhere">{file?.name}</strong>. Invoice
+            numbers used since that backup won't be used again, so your next number can skip some.
           </>
         }
         confirmLabel="Replace everything"

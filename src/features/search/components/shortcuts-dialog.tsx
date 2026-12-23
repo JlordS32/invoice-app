@@ -5,9 +5,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { isMac } from "@/lib/platform";
 import { SHORTCUTS } from "../constants/shortcuts";
-
-const isMac = () => /mac|iphone|ipad/i.test(navigator.userAgent);
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (

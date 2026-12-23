@@ -53,9 +53,7 @@ export function ClientCard({ client, currency, recent, selected, onToggleSelect 
 
       <dl className="flex flex-col gap-1.5 border-y border-border py-3">
         <Figure label="Invoiced">{fmtMoney(stats.invoiced, currency)}</Figure>
-        <Figure label="Owed to you" danger={stats.outstanding > 0}>
-          {fmtMoney(stats.outstanding, currency)}
-        </Figure>
+        <Figure label="Owed to you">{fmtMoney(stats.outstanding, currency)}</Figure>
         <Figure label="Invoices">{stats.invoiceCount}</Figure>
       </dl>
 
@@ -70,16 +68,11 @@ export function ClientCard({ client, currency, recent, selected, onToggleSelect 
   );
 }
 
-function Figure({ label, danger, children }: { label: string; danger?: boolean; children: ReactNode }) {
+function Figure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
       <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd
-        className={cn(
-          "min-w-0 text-right font-mono text-[14px] font-medium tabular-nums wrap-anywhere",
-          danger && "text-status-overdue-fg",
-        )}
-      >
+      <dd className="min-w-0 text-right font-mono text-[14px] font-medium tabular-nums wrap-anywhere">
         {children}
       </dd>
     </div>
@@ -96,9 +89,9 @@ function RecentInvoices({ invoices }: { invoices: InvoiceSummary[] }) {
             to={`/invoices/${invoice.id}`}
             className="flex min-h-8 items-center gap-2.5 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-surface-hover hover:text-foreground pointer-coarse:min-h-11"
           >
-            <span className="shrink-0 font-mono text-xs">{invoice.number ?? "Draft"}</span>
+            {invoice.number && <span className="shrink-0 font-mono text-xs">{invoice.number}</span>}
             <span className="min-w-0 flex-1 truncate">{invoice.description}</span>
-            {invoice.number && <StatusPill status={invoice.status} />}
+            <StatusPill status={invoice.status} />
           </Link>
         </li>
       ))}

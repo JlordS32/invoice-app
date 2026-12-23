@@ -1,5 +1,6 @@
 import type { InvoiceDetail } from "@shared/contract";
 import { fmtMoney, fmtQuantity } from "@/lib/format";
+import { isDeduction } from "@/lib/total-steps";
 import { TotalsList } from "../shared/totals-list";
 
 const HEAD = "pb-3 font-mono text-[11px] font-normal tracking-wider text-muted-foreground uppercase";
@@ -27,7 +28,7 @@ export function DetailItems({ invoice }: { invoice: InvoiceDetail }) {
           </tr>
         </thead>
         <tbody>
-          {invoice.items.map((item) => (
+          {invoice.items.filter((item) => !isDeduction(item)).map((item) => (
             <tr
               key={item.id}
               className="border-b border-hairline align-top max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-4"
@@ -49,11 +50,7 @@ export function DetailItems({ invoice }: { invoice: InvoiceDetail }) {
       </table>
       <div className="w-full sm:ml-auto sm:max-w-[340px]">
         <TotalsList
-          totals={invoice}
-          currency={currency}
-          discountPercent={invoice.discountPercent}
-          taxRate={invoice.taxRate}
-          taxLabel={invoice.taxLabel}
+          invoice={invoice}
           amountPaid={invoice.amountPaid}
           amountDue={invoice.amountDue}
         />

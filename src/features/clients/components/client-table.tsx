@@ -108,7 +108,7 @@ function ClientRow({ client, currency, dense, selected, onToggle }: ClientRowPro
         </TableCell>
       )}
       <TableCell className={cn(figure, "hidden @2xl:table-cell")}>{fmtMoney(stats.invoiced, currency)}</TableCell>
-      <TableCell className={cn(figure, stats.outstanding > 0 && "text-status-overdue-fg")}>
+      <TableCell className={figure}>
         {fmtMoney(stats.outstanding, currency)}
       </TableCell>
       <TableCell className={cn(figure, "hidden @3xl:table-cell")}>{stats.invoiceCount}</TableCell>

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { InvoiceDetail } from "@shared/contract";
@@ -40,6 +40,32 @@ describe("InvoiceEmailDrawer", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(posts()[0].body).toMatchObject({ version: 4, to: "pay@harbour.example" });
     expect(await screen.findByText("INV-0042 emailed to pay@harbour.example.")).toBeTruthy();
+  });
+
+  it("uses the current address and offers to save another one", async () => {
+    const current = invoice({ clientEmail: "new@harbour.example" });
+    const { posts, user } = await open(current, {
+      "POST /invoices/i_1/send": { body: { invoice: current, refused: [] } },
+      "PATCH /clients/c_1": { body: {} },
+    });
+    const to = screen.getByLabelText("To");
+    expect(to).toHaveProperty("value", "new@harbour.example");
+    await user.clear(to);
+    await user.type(to, "books@harbour.example");
+    await user.click(send());
+    fireEvent.click(await screen.findByRole("button", { name: "Save address" }));
+    expect(await screen.findByText(/books@harbour.example is now the address/)).toBeTruthy();
+    expect(posts()).toHaveLength(1);
+  });
+
+  it("asks before it drops a changed message", async () => {
+    const { onClose, user } = await open(invoice());
+    await user.type(screen.getByLabelText("Message"), "Hello");
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Close without sending" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it("warns about refused copies instead of claiming success", async () => {
@@ -95,7 +121,7 @@ describe("InvoiceEmailDrawer", () => {
   });
 
   it("counts as sent only after the owner says so", async () => {
-    const issued = invoice({ sentAt: null });
+    const issued = invoice({ sentAt: null, version: 2 });
     const { all, posts, onClose, user } = await open(
       draft,
       {
@@ -112,10 +138,10 @@ describe("InvoiceEmailDrawer", () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("link", { name: "Open mail app" })),
     );
-    expect(posts().map(({ route }) => route)).toEqual(["POST /invoices/i_1/issue"]);
+    expect(posts()).toEqual([{ route: "POST /invoices/i_1/issue", body: { version: 1 } }]);
     await user.click(screen.getByRole("button", { name: "I sent it" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(posts().at(-1)?.route).toBe("POST /invoices/i_1/mark-sent");
+    expect(posts().at(-1)).toEqual({ route: "POST /invoices/i_1/mark-sent", body: { version: 2 } });
   });
 
   it("moves focus to the problem when numbering fails", async () => {

@@ -25,7 +25,7 @@ export function SwatchGrid({ label, value, options, onChange }: SwatchGridProps)
             onClick={() => onChange(option.value)}
             style={{ background: option.value }}
             className={cn(
-              "relative h-7 w-full cursor-pointer rounded-[7px] border border-border-strong transition-transform hover:scale-105 pointer-coarse:h-11",
+              "relative h-7 w-full cursor-pointer rounded-[7px] border border-border-strong transition-transform dark:border-ink-3 hover:scale-105 pointer-coarse:h-11",
               isActive &&
                 "after:absolute after:-inset-1 after:rounded-[9px] after:border-[1.5px] after:border-foreground",
             )}
@@ -39,7 +39,7 @@ export function SwatchGrid({ label, value, options, onChange }: SwatchGridProps)
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "h-7 w-full cursor-pointer rounded-[7px] border border-border-strong bg-card p-0.5 pointer-coarse:h-11",
+          "h-7 w-full cursor-pointer rounded-[7px] border border-border-strong bg-card dark:border-ink-3 p-0.5 pointer-coarse:h-11",
           custom && "outline-[1.5px] outline-offset-2 outline-foreground",
         )}
       />

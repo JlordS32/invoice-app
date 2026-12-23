@@ -3,7 +3,8 @@ import { fmtDate, fmtMoney } from "@/lib/format";
 
 export type EmailKind = "send" | "remind";
 
-export const NUMBER_PLACEHOLDER = "{number}";
+const NUMBER_PLACEHOLDER = "{number}";
+export const READABLE_NUMBER = "(number)";
 
 const TEMPLATE_KEYS: Record<EmailKind, { subject: keyof EmailSettings; body: keyof EmailSettings }> =
   {
@@ -54,8 +55,11 @@ export const buildEmail = (kind: EmailKind, invoice: InvoiceDetail, settings: Se
   };
 };
 
+export const readableNumber = (text: string): string =>
+  text.replaceAll(NUMBER_PLACEHOLDER, READABLE_NUMBER);
+
 export const withNumber = (text: string, number: string | null): string =>
-  number ? text.replaceAll(NUMBER_PLACEHOLDER, number) : text;
+  readableNumber(text).replaceAll(READABLE_NUMBER, number ?? NUMBER_PLACEHOLDER);
 
 export const mailtoUrl = (mail: { to: string; cc: string; subject: string; body: string }) => {
   const query = [

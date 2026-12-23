@@ -1,29 +1,20 @@
 import type { InvoiceDetail } from "@shared/contract";
 import { fmtMoney } from "@/lib/format";
+import { totalSteps } from "@/lib/total-steps";
+import { cn } from "@/lib/utils";
 import { PAPER_INK } from "../../utils/contrast";
 import { PaperNumber } from "./paper-text";
 
 export function PaperTotals({ invoice }: { invoice: InvoiceDetail }) {
   const { currency } = invoice;
-  const hasSteps = invoice.discountAmount > 0 || invoice.taxRate > 0;
   const isVoid = invoice.status === "void";
   const hasPayments = invoice.amountPaid > 0;
   return (
-    <section className="flex break-inside-avoid justify-end px-11 pt-4 [break-before:avoid]">
+    <section className="flex break-inside-avoid justify-end pt-4">
       <div className="flex w-[330px] flex-col gap-1.5">
-        {hasSteps && <Row label="Subtotal" value={fmtMoney(invoice.subtotal, currency)} />}
-        {invoice.discountAmount > 0 && (
-          <Row
-            label={`Discount (${invoice.discountPercent}%)`}
-            value={fmtMoney(-invoice.discountAmount, currency)}
-          />
-        )}
-        {invoice.taxRate > 0 && (
-          <Row
-            label={`${invoice.taxLabel} (${invoice.taxRate}%)`}
-            value={fmtMoney(invoice.taxAmount, currency)}
-          />
-        )}
+        {totalSteps(invoice).map(({ label, amount }, index) => (
+          <Row key={index} label={label} value={fmtMoney(amount, currency)} />
+        ))}
         <Row
           label="Total"
           value={`${fmtMoney(invoice.total, currency)} ${currency}`}
@@ -68,7 +59,7 @@ function Row({ label, value, strong = false, big = false, isQuiet = false }: Row
     >
       <span className="[overflow-wrap:anywhere]">{label}</span>
       <span
-        className={big ? "shrink-0 text-[17px] font-bold" : "shrink-0"}
+        className={cn("shrink-0 whitespace-nowrap", big && "text-[17px] font-bold")}
         style={{ color: big && !isQuiet ? "var(--paper-accent-text)" : undefined }}
       >
         <PaperNumber>{value}</PaperNumber>

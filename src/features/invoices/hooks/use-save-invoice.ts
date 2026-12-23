@@ -28,7 +28,7 @@ export const useSaveInvoice = (opened: InvoiceDetail | undefined) => {
       body: { version, ...rest, ...(isDraft && { clientId }) },
     });
     setVersion(updated.version);
-    return mode === "sent" ? markSent.mutateAsync(updated.id) : updated;
+    return mode === "sent" ? markSent.mutateAsync(updated) : updated;
   };
 
   const save = async (body: InvoiceInput, mode: SaveMode): Promise<InvoiceDetail> => {

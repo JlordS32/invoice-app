@@ -1,8 +1,7 @@
 import { useSettings } from "@/features/settings";
-import { isAustralian } from "@/lib/format";
+import { taxIdLabel } from "@/lib/region";
 
-export const useClientTaxLabel = (country: string): string => {
+export const useClientTaxLabel = (country: string | null): string => {
   const { data: settings } = useSettings();
-  if (!settings) return "Tax ID";
-  return isAustralian(country, settings.business.currency) ? "ABN" : "Tax ID";
+  return settings ? taxIdLabel(country, settings.business.currency) : "Tax ID";
 };

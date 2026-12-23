@@ -64,6 +64,22 @@ describe("InvoiceDetailPage", () => {
     await waitFor(() => expect(routesOf(calls)).toEqual(["POST /invoices/i_1/void"]));
   });
 
+  it("explains when the invoice changed before voiding, and reloads it", async () => {
+    const error = { code: "invoice_changed", message: "Changed", details: null };
+    const { calls, user } = await open(invoice({ version: 3 }), {
+      "POST /invoices/i_1/void": { status: 409, body: { error } },
+    });
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitem", { name: /void/i }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: /void/i }));
+    expect(await within(dialog).findByText(/Nothing was done/)).toBeTruthy();
+    expect(calls.find(({ route }) => route.startsWith("POST"))?.body).toEqual({ version: 3 });
+    await user.click(within(dialog).getByRole("button", { name: "Reload it" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(routesOf(calls)).toHaveLength(1);
+  });
+
   it("refuses a payment above the balance, then records a good one", async () => {
     const { calls, user } = await open(invoice(), {
       "POST /invoices/i_1/payments": { status: 201, body: partPaid() },
@@ -156,7 +172,7 @@ describe("InvoiceDetailPage", () => {
       "Open mail app",
       "I sent it",
     ]);
-    expect(within(dialog).getByLabelText("Subject")).toHaveProperty("value", "Invoice {number}");
+    expect(within(dialog).getByLabelText("Subject")).toHaveProperty("value", "Invoice (number)");
     expect(routesOf(calls)).toEqual([]);
   });
 

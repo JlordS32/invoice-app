@@ -1,5 +1,6 @@
 import type { RecurringDto } from "@shared/contract";
 import { ConfirmDialog } from "@/components/data-table";
+import { draftsText, dueNow } from "../utils/next-date";
 
 export interface PendingConfirm {
   kind: "delete" | "resume";
@@ -8,13 +9,16 @@ export interface PendingConfirm {
 
 interface RepeatConfirmProps {
   confirming: PendingConfirm;
+  today: string;
   isPending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export function RepeatConfirm({ confirming, isPending, onConfirm, onCancel }: RepeatConfirmProps) {
+export function RepeatConfirm(props: RepeatConfirmProps) {
+  const { confirming, today, isPending, onConfirm, onCancel } = props;
   const { kind, repeat } = confirming;
+  const due = dueNow(repeat, today);
   const text =
     kind === "delete"
       ? {
@@ -25,7 +29,7 @@ export function RepeatConfirm({ confirming, isPending, onConfirm, onCancel }: Re
         }
       : {
           title: "Resume and catch up?",
-          body: "Some dates passed while it was paused. A draft is made for each of them right away. To skip them, edit the next date first.",
+          body: `${draftsText(due)} will be made right away, ${due.most > 1 ? "one for each date" : "for the date"} that passed. To skip ${due.most > 1 ? "them" : "it"}, edit the next date first.`,
           confirmLabel: "Resume",
           destructive: false,
         };

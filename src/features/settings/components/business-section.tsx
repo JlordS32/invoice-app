@@ -1,5 +1,6 @@
 import { FieldGrid, SelectField, TextField } from "@/components/form";
 import { useReportSummary } from "@/features/reports";
+import { taxIdLabel } from "@/lib/region";
 import { CURRENCY_OPTIONS, TIMEZONE_OPTIONS } from "../constants/options";
 import type { SettingsFormApi } from "../types/form";
 import { LogoField } from "./logo-field";
@@ -47,7 +48,12 @@ export function BusinessSection({ draft, errors, update }: SettingsFormApi) {
             hint="Used to greet you and to sign invoices."
             {...text("ownerName")}
           />
-          <TextField label="Tax ID" hint="Such as an ABN or VAT number." mono {...text("taxId")} />
+          <TextField
+            label={taxIdLabel(business.address.country, business.currency)}
+            hint="Shown on your invoices."
+            mono
+            {...text("taxId")}
+          />
         </FieldGrid>
       </SettingsCard>
 

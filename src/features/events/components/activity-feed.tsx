@@ -32,33 +32,26 @@ function ActivityItem({ event, about }: { event: EventDto; about: ActivityFeedPr
   const Icon = meta.icon;
   const subject = about !== "invoice" && (event.invoiceNumber ?? (event.invoiceId ? "Draft" : null));
   return (
-    <li className="grid grid-cols-[28px_minmax(0,1fr)] items-start gap-3">
+    <li className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-3">
       <span className={cn("grid size-7 place-items-center rounded-full", meta.tone)} aria-hidden>
         <Icon className="size-3.5" />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
-            <span className="font-medium">{meta.label}</span>
-            {subject && event.invoiceId && (
-              <>
-                {" "}
-                <Link
-                  to={`/invoices/${event.invoiceId}`}
-                  className="font-mono text-xs text-primary underline-offset-4 hover:underline"
-                >
-                  {subject}
-                </Link>
-              </>
-            )}
-            {!about && event.clientName && <span className="text-ink-2"> for {event.clientName}</span>}
-          </p>
-          {event.amount !== null && settings && (
-            <span className="text-[13px] font-medium tabular-nums">
-              {fmtMoney(event.amount, settings.business.currency)}
-            </span>
+        <p className="text-sm [overflow-wrap:anywhere]">
+          <span className="font-medium">{meta.label}</span>
+          {subject && event.invoiceId && (
+            <>
+              {" "}
+              <Link
+                to={`/invoices/${event.invoiceId}`}
+                className="font-mono text-xs text-primary underline-offset-4 hover:underline"
+              >
+                {subject}
+              </Link>
+            </>
           )}
-        </div>
+          {!about && event.clientName && <span className="text-ink-2"> for {event.clientName}</span>}
+        </p>
         {event.message && (
           <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">{event.message}</p>
         )}
@@ -71,6 +64,11 @@ function ActivityItem({ event, about }: { event: EventDto; about: ActivityFeedPr
           </time>
         )}
       </div>
+      {event.amount !== null && settings && (
+        <span className="pt-0.5 text-right text-[13px] font-medium whitespace-nowrap tabular-nums">
+          {fmtMoney(event.amount, settings.business.currency)}
+        </span>
+      )}
     </li>
   );
 }

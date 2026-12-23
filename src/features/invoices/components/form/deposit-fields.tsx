@@ -34,7 +34,7 @@ export function DepositFields({ item, errorOf, currency, tax, onChange }: Deposi
   return (
     <>
       <TextField
-        label="What for"
+        label="Item"
         required
         className={hasQuantity ? "col-span-2 sm:col-span-1" : "col-span-2"}
         value={item.name}

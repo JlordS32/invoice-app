@@ -15,6 +15,8 @@ describe("format", () => {
     expect(fmtMoney(0, "EUR")).toBe("€0.00");
     expect(fmtMoney(9.99, "GBP")).toBe("£9.99");
     expect(fmtMoney(-5, "AUD")).toBe("-$5.00");
+    expect(fmtMoney(1234.5, "CHF")).toBe("CHF\u00a01,234.50");
+    expect(fmtMoney(1234.5, "INR")).toBe("₹1,234.50");
   });
 
   it("shortens money without odd steps", () => {
@@ -39,7 +41,9 @@ describe("format", () => {
   it("labels a tax number once", () => {
     expect(fmtTaxId("51 824 753 556", "Australia", "AUD")).toBe("ABN 51 824 753 556");
     expect(fmtTaxId("ABN 51 824 753 556", "Australia", "AUD")).toBe("ABN 51 824 753 556");
-    expect(fmtTaxId("GB123456789", "United Kingdom", "GBP")).toBe("Tax ID GB123456789");
+    expect(fmtTaxId("DE123", "Germany", "EUR")).toBe("Tax ID DE123");
+    expect(fmtTaxId("GB123456789", null, "GBP")).toBe("VAT number GB123456789");
+    expect(fmtTaxId("GB123456789", "United Kingdom", "GBP")).toBe("VAT number GB123456789");
   });
 
   it("builds initials", () => {

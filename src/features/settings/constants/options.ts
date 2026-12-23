@@ -9,6 +9,16 @@ const CURRENCY_NAMES: Record<Currency, string> = {
   CAD: "Canadian dollar",
   SGD: "Singapore dollar",
   PHP: "Philippine peso",
+  CHF: "Swiss franc",
+  SEK: "Swedish krona",
+  NOK: "Norwegian krone",
+  DKK: "Danish krone",
+  HKD: "Hong Kong dollar",
+  ZAR: "South African rand",
+  INR: "Indian rupee",
+  BRL: "Brazilian real",
+  MXN: "Mexican peso",
+  PLN: "Polish zloty",
 };
 
 export const CURRENCY_OPTIONS = CURRENCIES.map((value) => ({

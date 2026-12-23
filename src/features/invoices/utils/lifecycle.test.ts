@@ -32,6 +32,7 @@ describe("what an invoice allows", () => {
       "mark-sent",
       "repeat",
       "send",
+      "view",
     ]);
   });
 
@@ -46,6 +47,7 @@ describe("what an invoice allows", () => {
         "remind",
         "repeat",
         "send",
+        "view",
         "void",
       ]);
     }
@@ -74,8 +76,8 @@ describe("what an invoice allows", () => {
 
   it("offers nothing to collect on paid and void invoices", () => {
     const still = ["archive", "download", "duplicate", "repeat"];
-    expect(names({ status: "paid", amountDue: 0 })).toEqual([...still, "send"]);
-    expect(names({ status: "void", amountDue: 0 })).toEqual(still);
+    expect(names({ status: "paid", amountDue: 0 })).toEqual([...still, "send", "view"]);
+    expect(names({ status: "void", amountDue: 0 })).toEqual([...still, "view"]);
     expect(names({ status: "paid", archived: true })).toContain("unarchive");
   });
 });

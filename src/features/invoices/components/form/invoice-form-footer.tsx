@@ -25,7 +25,7 @@ interface InvoiceFormFooterProps {
   onReload: () => void;
 }
 
-const BUTTON = "short:px-3 max-sm:short:px-2.5 max-sm:short:text-[13px]";
+const BUTTON = "max-sm:px-3 short:px-3 max-sm:short:px-2.5 max-sm:short:text-[13px]";
 const MAIN_ON_TINY = "max-[359px]:not-short:order-first max-[359px]:not-short:min-w-full";
 
 export function InvoiceFormFooter(props: InvoiceFormFooterProps) {
@@ -86,13 +86,13 @@ function MoreWays({ isSaving, onMarkSent }: { isSaving: boolean; onMarkSent: () 
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
-          size="icon-lg"
+          variant="outline"
           busy={isSaving}
           aria-label="More ways to save"
-          className="rounded-full max-sm:flex-none"
+          className={cn(BUTTON, "max-sm:flex-none")}
         >
-          <MoreHorizontal aria-hidden />
+          <MoreHorizontal className="max-sm:hidden" aria-hidden />
+          More
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="z-[90] w-56">

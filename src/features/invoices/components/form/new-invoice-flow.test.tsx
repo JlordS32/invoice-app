@@ -20,7 +20,7 @@ const open = async (props = {}, shownSettings = settings, edited = draft) => {
   });
   const onClose = vi.fn();
   renderAt(<InvoiceFormDrawer open onClose={onClose} {...props} />);
-  await screen.findByLabelText("What is this invoice for");
+  await screen.findByLabelText("Invoice title");
   const saved = () => calls.filter(({ route }) => !route.startsWith("GET"));
   return { saved, onClose, user: userEvent.setup() };
 };
@@ -32,8 +32,8 @@ const startClient = async (user: ReturnType<typeof userEvent.setup>, name: strin
 };
 
 const fillWork = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(screen.getByLabelText("What is this invoice for"), "Menus");
-  await user.type(screen.getByLabelText("What for"), "Design");
+  await user.type(screen.getByLabelText("Invoice title"), "Menus");
+  await user.type(screen.getByLabelText("Item"), "Design");
   await user.type(screen.getByLabelText("Price each"), "1000");
 };
 
@@ -47,6 +47,15 @@ it("adds an unfinished new client first when the invoice is saved", async () => 
     { route: "POST /clients", body: { name: "Harbour Bakery" } },
     { route: "POST /invoices", body: { clientId: "c_2" } },
   ]);
+});
+
+it("names an untitled invoice after its first item", async () => {
+  const { saved, onClose, user } = await open({ clientId: client.id });
+  await fillWork(user);
+  await user.clear(screen.getByLabelText("Invoice title"));
+  await user.click(screen.getByRole("button", { name: "Save draft" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(saved()[0].body.description).toBe("Design");
 });
 
 it("shows what is wrong with the new client there and saves nothing", async () => {

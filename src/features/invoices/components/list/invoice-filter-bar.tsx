@@ -7,6 +7,7 @@ import {
   type LayoutOption,
 } from "@/components/data-table";
 import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
+import { useMedia } from "@/lib/use-media";
 import { DATE_RANGES, SORTS } from "../../constants/filters";
 import type { InvoiceFilters } from "../../hooks/use-invoice-filters";
 import { FilterPopover } from "./filter-popover";
@@ -20,6 +21,8 @@ const LAYOUTS: LayoutOption<InvoiceLayout>[] = [
   { id: "compact", label: "Compact", icon: Rows3 },
 ];
 
+const ROOM_FOR_LONG_HINT = "(min-width: 1280px)";
+
 interface InvoiceFilterBarProps {
   filters: InvoiceFilters;
   tabs: ReactNode;
@@ -29,6 +32,7 @@ interface InvoiceFilterBarProps {
 
 export function InvoiceFilterBar({ filters, tabs, layout, onLayoutChange }: InvoiceFilterBarProps) {
   const { filter } = filters;
+  const hasRoom = useMedia(ROOM_FOR_LONG_HINT);
   const search = {
     value: filter.query,
     onChange: filters.setQuery,
@@ -43,7 +47,7 @@ export function InvoiceFilterBar({ filters, tabs, layout, onLayoutChange }: Invo
     );
   return (
     <div className="flex flex-wrap items-center gap-2.5">
-      <SearchInput {...search} placeholder={search.label} />
+      <SearchInput {...search} placeholder={hasRoom ? search.label : "Search invoices"} />
       <StatusChips filters={filters} />
       <div className="flex flex-wrap items-center gap-2 md:ml-auto">
         <ChoiceChip

@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import type { ClientDto } from "@shared/contract";
+import { useClientTaxLabel } from "../hooks/use-client-tax-label";
 import { Panel } from "./panel";
 
 const LINK_CLASS = "text-primary underline-offset-4 hover:underline wrap-anywhere";
 
 export function ClientSidePanel({ client }: { client: ClientDto }) {
   const { street, city, postCode, country } = client.address;
+  const taxLabel = useClientTaxLabel(country);
   const addressLines = [street, [city, postCode].filter(Boolean).join(" "), country].filter(Boolean);
 
   return (
@@ -29,7 +31,7 @@ export function ClientSidePanel({ client }: { client: ClientDto }) {
           <Row label="Address">
             {addressLines.length > 0 && addressLines.map((line) => <div key={line}>{line}</div>)}
           </Row>
-          <Row label="Tax ID">{client.taxId}</Row>
+          <Row label={taxLabel}>{client.taxId}</Row>
         </dl>
       </Panel>
       <Panel title="Private notes">
@@ -43,7 +45,7 @@ export function ClientSidePanel({ client }: { client: ClientDto }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-3">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="wrap-anywhere">{children || <span className="text-muted-foreground">-</span>}</dd>
     </div>

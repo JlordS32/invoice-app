@@ -18,7 +18,7 @@ const FIELDS: { key: keyof ClientForm; label: string; wide?: boolean }[] = [
   { key: "taxId", label: "Tax ID" },
   { key: "street", label: "Street", wide: true },
   { key: "city", label: "City" },
-  { key: "postCode", label: "Post code" },
+  { key: "postCode", label: "State and post code" },
   { key: "country", label: "Country" },
 ];
 

@@ -1,9 +1,9 @@
 import { FieldGrid, TextField } from "@/components/form";
-import { DESCRIPTION_FIELD } from "../../constants/form";
 import type { FieldErrors, InvoiceForm } from "../../types/billing-form";
 import { changeDueDate, changeIssueDate, changeTerms } from "../../utils/invoice-form";
 import { FormSection } from "../shared/section";
 import { TermsField } from "./terms-field";
+import { TitleField } from "./title-field";
 
 interface DetailFieldsProps {
   form: InvoiceForm;
@@ -15,13 +15,9 @@ export function DetailFields({ form, errors, onPatch }: DetailFieldsProps) {
   return (
     <FormSection title="Details">
       <FieldGrid>
-        <TextField
-          label="What is this invoice for"
-          wide
-          required
-          value={form.description}
+        <TitleField
+          form={form}
           error={errors.description}
-          input={{ name: DESCRIPTION_FIELD, placeholder: "For example: website refresh" }}
           onChange={(description) => onPatch({ description })}
         />
         <TextField

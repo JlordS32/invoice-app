@@ -2,7 +2,7 @@ import type { InvoiceDetail, Settings, SystemInfo } from "@shared/contract";
 import { SwitchField, TextAreaField, TextField } from "@/components/form";
 import type { FieldErrors } from "../../types/billing-form";
 import type { EmailForm } from "../../utils/email-form";
-import { NUMBER_PLACEHOLDER } from "../../utils/email-text";
+import { READABLE_NUMBER } from "../../utils/email-text";
 
 interface EmailFieldsProps {
   invoice: InvoiceDetail;
@@ -17,7 +17,7 @@ export function EmailFields(props: EmailFieldsProps) {
   const { invoice, settings, system, form, errors, onPatch } = props;
   const canEmail = system.email.configured;
   const canAttach = system.pdf.available;
-  const hasPlaceholder = `${form.subject}${form.body}`.includes(NUMBER_PLACEHOLDER);
+  const hasPlaceholder = `${form.subject}${form.body}`.includes(READABLE_NUMBER);
   return (
     <div className="flex flex-col gap-4">
       <TextField
@@ -25,7 +25,7 @@ export function EmailFields(props: EmailFieldsProps) {
         required
         value={form.to}
         error={errors.to}
-        hint={invoice.client.email ? undefined : "This client has no email saved."}
+        hint={invoice.clientEmail ? undefined : "This client has no email saved."}
         input={{ inputMode: "email", autoComplete: "off" }}
         onChange={(to) => onPatch({ to })}
       />
@@ -55,7 +55,7 @@ export function EmailFields(props: EmailFieldsProps) {
         error={errors.body}
         hint={
           !invoice.number && hasPlaceholder
-            ? `Keep ${NUMBER_PLACEHOLDER} as it is. The invoice number goes there when you send.`
+            ? `Keep ${READABLE_NUMBER} as it is. The invoice number goes there when you send.`
             : undefined
         }
         textarea={{ rows: 10 }}

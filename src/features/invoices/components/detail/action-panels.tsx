@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import type { InvoiceDetail } from "@shared/contract";
 import { ConfirmDialog } from "@/components/data-table";
-import type { Confirming, InvoiceActions } from "../../hooks/use-invoice-actions";
+import type { ConfirmKind } from "../../hooks/use-confirmed-action";
+import type { InvoiceActions } from "../../hooks/use-invoice-actions";
 import { availableActions } from "../../utils/lifecycle";
 import { InvoiceEmailDrawer } from "../email/invoice-email-drawer";
 import { InvoiceFormDrawer } from "../form/invoice-form-drawer";
@@ -14,7 +15,7 @@ interface ConfirmText {
   destructive: boolean;
 }
 
-const confirmText = (kind: NonNullable<Confirming>, invoice: InvoiceDetail): ConfirmText => {
+const confirmText = (kind: ConfirmKind, invoice: InvoiceDetail): ConfirmText => {
   const name = invoice.number ?? "this draft";
   if (kind === "void")
     return {
@@ -40,6 +41,13 @@ const confirmText = (kind: NonNullable<Confirming>, invoice: InvoiceDetail): Con
     destructive: false,
   };
 };
+
+const outdatedText = (invoice: InvoiceDetail): ConfirmText => ({
+  title: "This was changed somewhere else",
+  body: `Nothing was done. ${invoice.number ?? "This draft"} changed after you opened it here. Reload it, check it, then try again.`,
+  confirmLabel: "Reload it",
+  destructive: false,
+});
 
 interface ActionPanelsProps {
   invoice: InvoiceDetail;
@@ -70,7 +78,7 @@ export function ActionPanels({ invoice, actions }: ActionPanelsProps) {
           onOpenChange={(open) => !open && actions.cancelConfirm()}
           pending={actions.isConfirmPending}
           onConfirm={actions.confirm}
-          {...confirmText(confirming, invoice)}
+          {...(confirming.isOutdated ? outdatedText(invoice) : confirmText(confirming.kind, invoice))}
         />
       )}
     </>
