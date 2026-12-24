@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h3 align="center">Invoicing for one business, on your own computer.</h3>
+<h3 align="center">Free invoice software for one business, on your own computer.</h3>
 
 <p align="center">
   <a href="https://github.com/JlordS32/invoice-app/actions/workflows/checks.yml"><img src="https://github.com/JlordS32/invoice-app/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
@@ -24,12 +24,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.webp" width="900" alt="The overview page, with what is overdue, due soon and collected">
+  <img src="docs/images/hero.webp" width="900" alt="The invoice app's overview page, with what is overdue, due soon and collected">
 </p>
 
 <p align="center"><sub>Every name and number in these pictures is made up.</sub></p>
 
-Make an invoice, send it from your own email, and see who still owes you. There is no subscription and no account. Your records are one file on your computer.
+Invoice App is a free, open source, self-hosted invoice app for freelancers and small businesses. Make an invoice, send it from your own email, and see who still owes you. There is no subscription and no account. Your records are one file on your computer.
 
 ## Start it
 
@@ -50,7 +50,7 @@ Open http://localhost:8787. Choose **Look around with sample data** to try it, o
 <table>
   <tr>
     <td width="50%"><img src="docs/images/invoice.webp" alt="One invoice with its payments and history"><br><p align="center"><b>One invoice, start to finish</b><br>Send, remind, take part payments, void</p></td>
-    <td width="50%"><img src="docs/images/template.webp" alt="Changing the colour and layout of the invoice"><br><p align="center"><b>Your own design</b><br>Colour, layout, fonts and logo, with a live preview</p></td>
+    <td width="50%"><img src="docs/images/template.webp" alt="Changing the colour and layout of an invoice template"><br><p align="center"><b>Your own design</b><br>Colour, layout, fonts and logo, with a live preview</p></td>
   </tr>
   <tr>
     <td><img src="docs/images/insights.webp" alt="Invoiced and collected by month"><br><p align="center"><b>Where the money is</b><br>By month, by client and by how late it is</p></td>
